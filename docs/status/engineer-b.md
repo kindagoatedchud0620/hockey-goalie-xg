@@ -73,6 +73,16 @@ For the record (not pass/fail), 2023 with only one training season:
 Note: D22 try was NOT run a second time. It ran once (previous round): KEEP.
 Tests: 38 pass (2 new: recipes use only earlier seasons; real oos file has right seasons and columns).
 
+## B10a: DONE. src/final_test.py written. Only the rehearsal was run. 2025 NOT touched.
+- `python src/final_test.py --rehearsal`: validation recipe on 2024, uses `load_dev()` only (2025 filtered inside the parquet read). Prints all 3 models, D17 and D18 as PASS/FAIL, every slice with 2000+ shots. Asserts ECE == 0.00523 (+-0.000005), else stops: "recipe changed".
+  Rehearsal result: ECE 0.00523 reproduced OK. log loss 0.28673, Brier 0.08314, AUC 0.75454. D17 PASS. D18 FAIL (tip-in +3.31 pts only; rebound +0.41 now passes). Same as D24. Plot: reports/reliability_rehearsal.png.
+- `python src/final_test.py --confirm-m5-approved`: the real run. Needs that long flag on purpose, so nobody runs it by accident. Steps: (1) atomically create reports/final_test.txt BEFORE loading anything; if it exists, exit with STOP. A crash mid-run leaves the file, so there is no second try even then. (2) `load_FINAL_TEST_ONLY()`, FINAL recipe (train 2022+2023, grouped isotonic on 2024, frozen settings). (3) print and save metrics + D17 + D18 + big slices into final_test.txt, plot reports/reliability_final.png. (4) append 2025 rows to predictions_oos.parquet, recipe `train2022-2023_cal2024` (refuses if 2025 already there).
+- Nothing in the script is chosen from data. Pass-line numbers (0.010, 2 pts, 2000 shots) are constants copied from D17 and D18.
+- Tests (tests/test_model_final_test.py, 5): rehearsal never calls the final loader and never arms the guard; the real path runs once end to end on FAKE data, appends only 2025 rows, and the second run is refused with nothing appended; guard stops before any data load; pass-line logic fails a bad model; CLI needs exactly one mode. 50 tests pass in the repo.
+- Review hint: the real path has only been exercised on fake data (tmp dirs), never on real 2025.
+- If the run crashes: final_test.txt will say STARTED only. Do not delete it on my own. Manager decides.
+- B10 NOT run. Waiting for M5.
+
 ## DOING
 - Nothing. B10 waits for M4/M5.
 
