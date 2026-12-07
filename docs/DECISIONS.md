@@ -198,3 +198,16 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - I7: README "How to run" matches the report exactly. I2 was already ticked; the intern's status note was stale.
 - Tiny Manager fix (logged here): the README Limits section still held its placeholder. Filled with five short points from report section 7.
 - User approved the push. Plan Phase 9.6 complete. **MVP done.** Next work is Version 2 (shooter skill, MoneyPuck comparison), only when the user asks.
+
+## VERSION 2
+
+**D37 — 2026-12-07 — V2 shooter-skill experiment: design agreed with the user (all choices A).**
+- Order: shooter skill first. MoneyPuck later.
+- **Feature `shooter_skill`** = (past goals + 100 × league rate) / (past shots + 100). The constant 100 is fixed now, before any result. "Past" = this shooter's shots on goal on game dates strictly before this game's date (earlier seasons included; same game and same day excluded). League rate = goal rate of the training seasons only. Shooter with no history = league rate. 2021 starts with no history (known weak spot, reported).
+- **Test:** validation recipe only. Train 2021+2022, calibrate 2023, test 2024. LightGBM settings frozen (D12), grouped isotonic as in the MVP (D24). Only change: one added feature. **2025 is never loaded** (`load_dev()` only). The hard rule "touch 2025 once" stands.
+- **"Helps" is pre-declared. All three must hold on 2024,** comparing the final calibrated model with and without the feature:
+  1. ECE goes down.
+  2. Log loss goes down by at least 0.0005.
+  3. No slice with 2,000+ shots that passed the 2-point check now fails it.
+  Plus a reported check (not part of the rule): 2024 shots split into thirds by `shooter_skill`, with predicted vs actual goal rate for both models.
+- **Report-only.** The MVP model, the goalie table and the Leafs answer stay official whatever the result. One new report section gives the answer and the numbers. Evidence strength: 2024 has been looked at many times, so this is validation evidence, not a clean held-out test. The report says so.
