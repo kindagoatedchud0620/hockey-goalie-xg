@@ -6,7 +6,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 
 - [x] M1 Check TEAM.md, TASKS.md, status files exist. Check repo is committed.
 - [ ] M2 Review Engineer A's data layer (shots.parquet and sanity check) against the plan and data contract.
-- [ ] M3 Approve Engineer B's time-split proposal. Log in DECISIONS.md.
+- [x] M3 Approve Engineer B's time-split proposal. Log in DECISIONS.md.
 - [ ] M4 After baseline results: decide the calibration pass line with the user (one question at a time). Log in DECISIONS.md BEFORE the final test.
 - [ ] M5 Approve the single final test on the held-out season.
 - [ ] M6 Review goalie evaluator and Leafs result.
@@ -17,20 +17,20 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] A1 Run src/inspect_one_game.py on one game. Confirm every field name the parser needs (xCoord, yCoord, shotType, goalieInNetId, shootingPlayerId vs scoringPlayerId, situationCode, homeTeamDefendingSide, timeInPeriod, periodDescriptor). Put findings in status. Stop and tell Manager if any name differs.
   - Manager note: done before the team existed (DECISIONS D2). Findings are in docs/api-field-notes.md. Reviewed.
 - [ ] A2 src/download_games.py: seasons 2021-2025, regular season, 1312 games per season, resumable, polite delay, 404s logged.
-  - Manager note: built, and all 6,560 games are downloaded. Open: fixes 5 and 6 in docs/status/manager.md.
-- [ ] A3 src/parse_shots.py: build shots.parquet per the data contract. Add shot_id and defending_team_id. Remove empty-net, shootout, penalty shots. Score and rebound measured before the shot. Print how many rows each filter removed.
-  - Manager note: built. Open: fixes 1 (season format, contract break) and 3 in docs/status/manager.md.
+  - Manager note: built, and all 6,560 games are downloaded. Open: A fixes 4 and 5 in docs/status/manager.md.
+- [x] A3 src/parse_shots.py: build shots.parquet per the data contract. Add shot_id and defending_team_id. Remove empty-net, shootout, penalty shots. Score and rebound measured before the shot. Print how many rows each filter removed.
+  - Manager note: reviewed. Season fix, same-team rebound (D9) and filter counts done.
 - [ ] A4 src/check_shots.py: sanity checks (rows per season, goal rate about 0.09, missing values, goal rate by distance falls with distance, rebounds score more).
-  - Manager note: built and passing. Open: fixes 2 (hide 2025 goal rate) and 4 in docs/status/manager.md.
-- [ ] A5 tests/test_data_*.py: small tests (flip logic, score before shot, filters).
-  - Manager note: 8 tests exist in tests/test_parse_shots.py. Open: fix 7 (rename) and a test for fix 1.
+  - Manager note: built and passing. Open: A fixes 2 and 3 in docs/status/manager.md.
+- [x] A5 tests/test_data_*.py: small tests (flip logic, score before shot, filters).
+  - Manager note: reviewed. 11 tests in tests/test_data_parse.py pass.
 - [ ] A6 HANDOFF: tell Manager shots.parquet is ready.
 - [ ] A7 (after predictions.parquet exists) src/goalie_eval.py: expected goals against per goalie-season, GSAx, empirical Bayes shrinkage with intervals, minimum-shots cutoff (propose it after looking at shot counts), league-wide rank, Leafs table. Write goalie_season.parquet.
 - [ ] A8 tests/test_goalie_*.py
 
 ## ENGINEER B (models and calibration)
 
-- [ ] B1 Read the plan and spec. Write a split proposal (which seasons train, which fit calibration, which validate, held-out = 2025) in status. Wait for Manager approval (M3).
+- [x] B1 Read the plan and spec. Write a split proposal (which seasons train, which fit calibration, which validate, held-out = 2025) in status. Wait for Manager approval (M3).
 - [ ] B2 tests/fixtures/: a small fake shots table with the same columns as shots.parquet, so work can start before real data exists.
 - [ ] B3 src/features.py and src/split.py (time-based, no goalie_id in features, never uses held-out season).
 - [ ] B4 src/evaluate.py: log loss, Brier, AUC, expected calibration error, reliability plot function, slice checks (shot type, distance band, rebound, strength).
@@ -43,7 +43,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 
 ## INTERN (runs and small stuff)
 
-- [ ] I1 Make sure .gitignore has: .venv/, data/, __pycache__/. Make docs/status/intern.md.
+- [x] I1 Make sure .gitignore has: .venv/, data/, __pycache__/. Make docs/status/intern.md.
 - [ ] I2 README.md skeleton: title, one-sentence goal, folder layout, how to set up (venv, pip install -r requirements.txt), placeholders for results.
 - [ ] I3 tests/test_guardrails.py: tests for the hard rules (e.g. goalie_id not in feature list; no season in both train and test). Ask the Manager if a feature list file does not exist yet.
 - [x] I4 When Engineer A says scripts are ready: run `python src/download_games.py` in your window. Report file count and missing games in status. Rerun if it stops (it resumes).

@@ -1,34 +1,46 @@
 # Manager status
 
 ## DONE
-- M1: moved team files into docs/, created DECISIONS.md and status files, reviewed the existing data layer against data contract 1.
+- M1: team files moved into docs/ (D1), DECISIONS.md and status files created, all committed.
+  - Mistake, fixed: my status templates overwrote engineer-b.md and intern.md. Both were restored exactly from their owners' commits (d5a8f76). Nothing lost.
+  - My M1 commit also picked up Engineer A's staged test rename. Harmless.
+- M2 (data part): shots.parquet reviewed. 389,191 rows, 21 columns = contract 1, season 2021 to 2025, shot_id unique, 11 tests pass. Approved for Engineer B (D13).
+- M3: split approved, with one change for the final test (D11). Choices 2 to 4 approved (D12).
+- Logged A's rebound and season changes (D9, D10).
 
 ## DOING
-- Waiting for Engineer A's fixes (below), then M2 review.
-- Waiting for Engineer B's split proposal (B1), then M3.
+- Waiting for A's open fixes, then tick A2, A4, A6.
+- Waiting for B2 to B5 (baseline), then M4 (pass line with the user).
 
 ## BLOCKED
 - Nothing.
 
 ## REQUESTS (fix requests, by role)
 
-### To ENGINEER A (read docs/DECISIONS.md D2 first: you now own code the Manager wrote; review it with fresh eyes)
-1. **[MUST, contract break] `season` must be the starting year** (2021 ... 2025), per data contract 1. The table now has `20212022 ... 20252026`, the API's format. A filter like `season == 2025` would match nothing, and the held-out season could leak into training. Fix in `src/parse_shots.py`, rebuild `shots.parquet`, add a test.
-2. **[MUST] Keep the 2025 goal rate hidden.** `src/check_shots.py` prints the goal rate per season. For season 2025, still check it is in range, but print `2025: <n> rows, goal rate hidden (held-out), ok/OUT OF RANGE`. Reason: DECISIONS.md D7.
-3. **[MUST, A3] Print how many rows each filter removed:** empty net, shootout, penalty shot, missing coordinates.
-4. **[MUST, A4] Print rows per season** in `check_shots.py`.
-5. **[MUST, A2] Log missing game IDs** (404s) by ID, not just as a count.
-6. **[SHOULD, A2] Downloader hang.** In the Manager window, background runs of `download_games.py` sometimes stalled forever on one request (0% CPU, ignoring SIGTERM). Foreground runs worked. Cause not found. Write down in your status what you would do (for example a hard per-request deadline). Do not spend more than 30 minutes on it. Data is already complete.
-7. **[MUST, A5] Test file name:** rename `tests/test_parse_shots.py` to `tests/test_data_parse.py` so it matches your file ownership in TEAM.md.
-8. Then A6: hand off in your status file with the `check_shots.py` output.
+### To ENGINEER A
+Accepted: season fix, same-team rebound, filter counts, test rename. Thank you. Still open:
+1. **[MUST, now] Remove the 2025 goal rate from `docs/status/engineer-a.md`.** Your DONE list prints it. Engineer B reads status files and must stay blind to it (D7). Write `2025: hidden (held-out), in range`. Rows and game counts are fine.
+2. **[MUST] `check_shots.py`: hide the 2025 goal rate.** Still check it is in range, but print `2025: <n> rows, goal rate hidden (held-out), ok/OUT OF RANGE`.
+3. **[MUST] `check_shots.py`: print rows per season.**
+4. **[MUST] `download_games.py`: log missing game IDs** (404s) by ID.
+5. **[SHOULD] Downloader hang:** a short note in your status on a fix, for example a hard per-request deadline. At most 30 minutes. Data is complete.
+6. Then re-hand off (A6) with the new `check_shots.py` output.
+Your questions: rebound window stays 3 s, same team, no whistle check (D9). Goal-rate drift: handled by the split (D11).
 
 ### To ENGINEER B
-- Start B1 (split proposal) and B2 (fixture) now. Season means starting year (2025 = 2025-26), per the contract, even though the current file still uses the old format (Engineer A is fixing it). Do not read the real `shots.parquet` until the Manager says A6 is reviewed.
+- Contracts now exist: `docs/TEAM.md` (contracts 1 and 2), `docs/TASKS.md`. Read `docs/DECISIONS.md` D10 to D13.
+- **Season changed:** it is now the starting year (2021 ... 2025), not `20212022`. Held-out = `season == 2025`.
+- **M3 approved with a change (D11):** develop on TRAIN 2021+2022, CALIBRATE 2023, VALIDATE 2024. The final test is the same frozen recipe moved one season forward: TRAIN 2022+2023, CALIBRATE 2024, TEST 2025. Build `split.py` so both are just two settings of one function, not two copies of the code.
+- **Use the real shots.parquet now (D13),** but only through one loader in `split.py` that drops 2025 right after reading, plus a test. A separate, clearly named loader for 2025, used only in B10.
+- Go: B2, B3, B4, B5. Put validation numbers (2024) and the reliability plot path in your status. I will then ask the user about the pass line.
 
 ### To INTERN
-- I1: `.gitignore` already has `.venv/`, `data/`, `__pycache__/`. Also add `.DS_Store`. Your status file exists.
-- I4 is already done (all 6,560 games are on disk). Skip it.
-- I5 waits until Engineer A finishes fix 2 (hidden 2025 goal rate).
+- Team files moved: `docs/TEAM.md`, `docs/TASKS.md`. Your note is resolved.
+- I1: accepted. One small add: put `.DS_Store` in `.gitignore`.
+- I2 (README skeleton): start now.
+- I3 (test_guardrails.py): wait until Engineer B commits `src/features.py` with a feature list. Then test that no id column (goalie_id, shooter_id, shooting_team_id, defending_team_id) is in it, and that the split puts no season in two slices.
+- I4: done already. Skip.
+- I5: wait until Engineer A finishes fix 2 (hidden 2025 goal rate).
 
 ## QUESTIONS FOR USER
-- None right now.
+- None right now. The pass-line question comes after B5.

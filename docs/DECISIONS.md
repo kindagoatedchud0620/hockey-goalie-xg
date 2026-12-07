@@ -33,3 +33,30 @@ Note for Engineer B: the goal rate rises every season (9.30%, 9.58%, 9.66%, 10.0
 **D8 — 2026-12-07 — The split question asked earlier in the Manager window is withdrawn.**
 Decision: Engineer B writes the split proposal (B1). The Manager approves it (M3).
 Reason: follows the team process.
+
+**D9 — 2026-12-07 — Rebound = same team only. Replaces D6.**
+Decision: a rebound is a shot on goal by the SAME team within 3 seconds before this shot. No whistle check. Window stays 3 s for the MVP.
+Reason (Engineer A's evidence): 487 old "rebounds" were the other team's shot, with a 0.8% goal rate, so they are not rebounds. New rebound goal rate 17.61% vs 9.21% for non-rebounds. Still uses only earlier events.
+
+**D10 — 2026-12-07 — `season` = starting year (2021 ... 2025). Contract 1 confirmed.**
+Reason: the table used the API's `20252026` format, so `season == 2025` would have matched nothing. Engineer A fixed it, with a test. Held-out = `season == 2025`.
+
+**D11 — 2026-12-07 — Time split (M3). Approves B1, with one change for the final test.**
+- Develop and validate (all choices made here):
+  - TRAIN 2021 + 2022: fit logistic and LightGBM.
+  - CALIBRATE 2023: fit isotonic on LightGBM scores only.
+  - VALIDATE 2024: all reported metrics, plots, slice checks, and the pass-line choice.
+- Final test (one run, after the pass line is logged and the user approves):
+  - The SAME recipe moved forward one season: TRAIN 2022 + 2023, CALIBRATE 2024, TEST 2025.
+  - Every setting (features, LightGBM settings and number of rounds, calibration method, ECE bins) is frozen from validation. Nothing is chosen using the forward fit.
+- Reason for the change: goal rate rises each season. Validation measures a one-season gap (calibrate 2023, test 2024). B's original final test would have used a two-season gap (calibrate 2023, test 2025), so validation would not preview the final test. Moving forward keeps the gap the same, so the validation number predicts the final one honestly.
+- Rules: whole seasons only, no shuffling, no season in two slices of the same fit.
+
+**D12 — 2026-12-07 — Engineer B's choices 2 to 4 approved.**
+- LightGBM settings chosen inside TRAIN only (fit 2021, check 2022), then refit on 2021 + 2022 with a fixed number of rounds. No early stopping on the calibrate or validate slices.
+- ECE: 10 equal-count (quantile) bins. Also show the reliability plot.
+- Features: distance, angle, shot_type, rebound, secs_since_last_event, last_event_type, shooter_skaters, defender_skaters, score_diff, shooter_is_home. No ids of any kind. `shooter_is_home` is a side flag, not an identity: allowed.
+
+**D13 — 2026-12-07 — Real shots.parquet approved for Engineer B's development (M2 data part).**
+Decision: B uses the real file. It must be loaded through ONE function in `src/split.py` that drops `season == 2025` immediately after reading, with a test proving no 2025 rows come out. The final test (B10) gets 2025 through a separate, clearly named function, and only after M5.
+Reason: the table matches contract 1 and passes the sanity check. A's open fixes (check script and downloader output) do not change the table.
