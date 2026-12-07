@@ -97,6 +97,19 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## V2-A1 DONE: `src/shooter_skill.py` (D37)
+- `add_shooter_skill(df, league_rate)` returns a copy of the frame plus `shooter_skill` = (past goals + 100 x league_rate) / (past shots + 100). K = 100 is a constant at the top of the file. Pure function: no file reads, nothing written, `shots.parquet` and contract 1 untouched.
+- "Past" = same shooter, game_date strictly before this shot's date (same game and same day left out). Earlier seasons count if they are in the frame you pass. No past = exactly `league_rate`. Built as a per-shooter-per-day running total minus the day itself, so row order cannot matter.
+- Tests, `tests/test_data_shooter_skill.py`, 6 pass (64 total): no past = league rate; 10 past shots with 2 goals = (2+10)/110; same-day shots do not count; changing later-game and same-day outcomes does not move earlier values; shuffled rows give the same values; the input frame is not changed and shooters do not mix.
+- Needs `game_date` as ISO text (it is, "YYYY-MM-DD"). Caller must pass `league_rate` from training seasons only (2021+2022 goal rate is 0.0943, read through `split.load_dev()`, so 2025 was never loaded).
+- **2024 shots by shooter history** (73,666 shots, history counted from 2021 on, in the dev frame):
+  - 0 past shots: 197 (0.3%)
+  - 1 to 99 past shots: 6,926 (9.4%)
+  - 100+ past shots: 66,543 (90.3%)
+  - `shooter_skill` on 2024: no nulls, min 0.037, median 0.100, max 0.191.
+  - Side note for the 2021 weak spot: only 2.5% of 2021 shots have no past at all (a shooter's first game), but history is thin for most of 2021, so the feature is close to the league rate there.
+HANDOFF to Manager (V2-B1 can start).
+
 ## A11 DONE (D33): `league_rank` now ranks on goals above the average goalie
 1. `build_goalie_season` computes `above_avg = gsax_shrunk - league_mean_gsax` (plus `above_low`, `above_high`) and `rank_above_average()` ranks on it. Same 500 cutoff, ties share a rank, rank restarts each season. One small function, used by the build.
 2. `reports/leafs_goalies.csv` now has `above_avg`, `above_low`, `above_high` (the numbers the chart plots). The chart and the verdicts read the same columns now. `goalie_season.parquet` still has exactly the 11 contract columns; the new ones are helpers and are dropped on write.
