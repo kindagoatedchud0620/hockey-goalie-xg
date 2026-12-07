@@ -47,7 +47,9 @@ def reliability_plot(y, preds, path, bins=10, title="Reliability (validation)"):
 
 def strength_state(df):
     d = df["shooter_skaters"] - df["defender_skaters"]
-    return np.select([d > 0, d < 0], ["power play", "short handed"], "even")
+    # 6 shooter skaters = own goalie pulled (extra attacker), not a power play
+    return np.select([df["shooter_skaters"] == 6, d > 0, d < 0],
+                     ["extra attacker", "power play", "short handed"], "even")
 
 
 def slices(df):
