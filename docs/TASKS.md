@@ -11,7 +11,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
   - Manager note: done. D17 (ECE ≤ 0.010) + D18 (slices with 2,000+ shots within 2 points), on 2025.
 - [x] M5 Approve the single final test on the held-out season.
   - Manager note: the user approved it in B's window (D30). Result in D29.
-- [ ] M6 Review goalie evaluator and Leafs result.
+- [x] M6 Review goalie evaluator and Leafs result.
 - [ ] M7 Own the final report. Tick the plan boxes.
 
 ## ENGINEER A (data, then goalie evaluator)
@@ -27,9 +27,10 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] A5 tests/test_data_*.py: small tests (flip logic, score before shot, filters).
   - Manager note: reviewed. 11 tests in tests/test_data_parse.py pass.
 - [x] A6 HANDOFF: tell Manager shots.parquet is ready.
-- [ ] A7 (after predictions.parquet exists) src/goalie_eval.py: expected goals against per goalie-season, GSAx, empirical Bayes shrinkage with intervals, minimum-shots cutoff (propose it after looking at shot counts), league-wide rank, Leafs table. Write goalie_season.parquet.
+- [x] A7 (after predictions.parquet exists) src/goalie_eval.py: expected goals against per goalie-season, GSAx, empirical Bayes shrinkage with intervals, minimum-shots cutoff (propose it after looking at shot counts), league-wide rank, Leafs table. Write goalie_season.parquet.
   - Manager note: input is predictions_oos.parquet only. Seasons 2023, 2024, 2025 (D23). Code accepted, cutoff 500 (D26). Open until 2025 rows exist.
 - [x] A8 tests/test_goalie_*.py
+- [ ] A9 Small follow-ups from M6 (D31): 3-season combined Toronto row printed by goalie_eval.py (sum of vs_league, noise combined as square root of summed squares, labelled), and fix the "barely" wording in status.
 
 ## ENGINEER B (models and calibration)
 

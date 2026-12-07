@@ -158,3 +158,13 @@ Crash rule (decided now, before the run):
 
 **D30 — 2026-12-07 — M5 approval confirmed by the user. Closes the D29 process gap.**
 The user confirms they told Engineer B, in B's window, to run the final test. So the run was approved by the user. It was just logged here afterwards. M5 is closed. Lesson for the team: an approval given in another window gets one line in DECISIONS.md before the irreversible step runs.
+
+**D31 — 2026-12-07 — M6: goalie evaluator and Leafs result reviewed and accepted.**
+Verified by the Manager (rerun): 51 of 51 tests pass. 299 goalie-seasons, 193 ranked (500+ shots). League mean GSAx per 100 shots: 2023 -0.51, 2024 -0.34, 2025 +0.23 (the 2025 model over-predicts slightly, the earlier ones under-predict; per-season fits absorb this). True-skill spread per 100 shots: 0.59, 0.85, 0.75.
+Verdict logic checked: "clearly below/above" means the 95% range sits entirely below/above that season's league mean for the goalie's workload. Correct.
+Leafs result (seasons 2023-24 to 2025-26, D23):
+- Per goalie: every Leafs goalie-season with 500+ shots has a range that includes average. Best rank: Stolarz 2024, 5 of 62. Worst: Samsonov 2023, 60 of 66 (his range includes average comfortably; Engineer A's "barely" was wrong, since average for his workload is about -5.5, not 0).
+- Team view (all Toronto goalies together, vs an average goalie on the same shots): 2023-24 -7.5 (-34.5 to +19.6), 2024-25 +25.8 (-0.9 to +52.5), 2025-26 -0.1 (-29.4 to +29.2). Three seasons together: about +18 (about -30 to +66). Every range includes average.
+- **Answer: no evidence Leafs goaltending was bad. Not clearly good either. The noise is large:** with about 2,400 shots a season, a real gap of 10 to 15 goals a season would not show up.
+The team view (`leafs_team()`) is accepted as part of the plan's Leafs section. It adds up existing predictions and is not a new model or feature.
+Follow-ups before the report (A9): put the 3-season combined row in the script output, so every report number comes from code. Fix the "barely" wording in A's status.
