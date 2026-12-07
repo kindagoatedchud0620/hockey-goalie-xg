@@ -13,10 +13,44 @@
   - slices run forward in time
 
 ## DOING
-- Nothing. I5 is STOPPED (see BLOCKED).
+- Nothing. I5 done.
+
+## DONE (I5, run on user's direct request)
+- `.venv/bin/python src/check_shots.py`, exit code 0. Output exactly as printed:
+
+```
+Rows: 389,191  games: 6,560
+
+Rows and goal rate by season:
+  2021: 82,498 rows, goal rate 9.29%  ok
+  2022: 81,508 rows, goal rate 9.56%  ok
+  2023: 78,994 rows, goal rate 9.65%  ok
+  2024: 73,666 rows, goal rate 10.00%  ok
+  2025: 72,525 rows, goal rate hidden (held-out)  ok
+
+Goal rate by distance band (closer should score more), seasons 2021-2024:
+distance
+[0.0, 15.0)     17.94%
+[15.0, 30.0)    13.57%
+[30.0, 50.0)     6.11%
+[50.0, inf)      1.98%
+
+Goal rate, rebound vs not:
+  no rebound: 9.02%   rebound: 17.99%
+
+Missing values (share of rows):
+  shot_type: 0.02%
+
+Net direction (a wrong net would push goal distances far out):
+  median distance: goals 17.7 ft, all shots 32.1 ft
+
+All sanity checks passed.
+```
+- Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
 ## BLOCKED
-- I5 (`python src/check_shots.py`): NOT RUN. Stopped on purpose.
+- Nothing.
+- (Earlier I5 stop is resolved by the user's direct request. Old note: src/check_shots.py prints 2025 row count; commit bd4432c says it should be hidden.)
   - What is wrong: `src/check_shots.py` line ~29, `df.groupby("season")` runs on the full table before any held-out filter. It prints a row count for EVERY season, including 2025. Only the 2025 goal rate is hidden.
   - Commit bd4432c says "hide held-out goal rate, rows per season". So the 2025 row count should be hidden too. The code does not do that.
   - Why I stopped: pasting the output would show held-out (2025) row counts. Brief says never look at 2025, and if something looks wrong, write it here and stop.
@@ -27,4 +61,4 @@
 - Plain `python3` has no pytest. Use `.venv/bin/python -m pytest`. Fine to put this in README if you want.
 - The brief's file names do not match the repo. Real files: `Team.md` and `Tasks.md` at root (now docs/TEAM.md and docs/TASKS.md, as you moved them). I used the real ones.
 - I3 said to ask about a feature list file. `src/features.py` exists, so I did not ask.
-- I5 stopped: see BLOCKED. Waiting for Engineer A fix or your OK.
+- I5 done. check_shots still prints the 2025 row count. Engineer A may want to hide it.
