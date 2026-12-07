@@ -26,7 +26,7 @@ Resolved by Manager: D9 (rebound = same team, 3 s) and D10 (season = start year)
 - `src/goalie_eval.py`, one command: `python src/goalie_eval.py`. Reads ONLY `predictions_oos.parquet` (D23, contract 4) and `p_boost_cal`. It uses whatever seasons are in the file, so 2025 will appear after the B10 run with no code change. (I first built on the 2024 `valid` rows as you said, then dropped that fallback because B9b landed the same hour.)
 - Writes `data/processed/goalie_season.parquet` (contract 3, exactly 11 columns, 201 goalie-seasons: 98 in 2023, 103 in 2024). Also `reports/leafs_goalies.csv` (not committed: `reports/` is yours, tell me if you want it tracked).
 - Method: GSAx = expected goals against minus actual (positive = good). Empirical Bayes, normal-normal, closed form (DerSimonian-Laird for the true-skill spread). Fitted SEPARATELY per season, because each season's model has its own small bias. Each goalie's noise comes from `sum p(1-p)` over the shots he faced. Interval = 95% posterior range. `league_rank` = 1 is best, within season, only for goalies at or over the cutoff, ties share a rank.
-- League "average" is not exactly 0: the models over-predict a little. Mean GSAx per 100 shots: 2023 -0.51, 2024 -0.34. So `gsax_*` are measured against the model's expectation, and the Leafs verdict compares each interval to the league mean for that workload (not to 0). True goalie skill spread (sd): 0.59 goals per 100 shots in 2023, 0.85 in 2024.
+- League "average" is not exactly 0: the models UNDER-predict a little (negative mean GSAx means more goals went in than expected; matches the rising goal rate). Mean GSAx per 100 shots: 2023 -0.51, 2024 -0.34. So `gsax_*` are measured against the model's expectation, and the Leafs verdict compares each interval to the league mean for that workload (not to 0). True goalie skill spread (sd): 0.59 goals per 100 shots in 2023, 0.85 in 2024.
 - Goalie on 2+ teams in one season: one row, `team` = the team he faced most shots for, shots from all teams are counted. The Leafs table matches on any Toronto shots and shows `tor_shots`.
 - Tests: `tests/test_goalie_eval.py`, 7 tests, 45 pass in total. They use fake shots where the true skill is known: contract columns, raw = expected minus actual, small samples are pulled harder, a no-skill league has no spread and the intervals cover the average, shrunk beats raw against the truth for small samples, rank only above the cutoff, rank restarts each season.
 
@@ -56,7 +56,7 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
 ## DOING
-- Nothing. Waiting for the Manager's OK on the 500-shot cutoff, then for the B10 run to add 2025.
+- Nothing. Cutoff 500 approved (D26). Wording fixed (models under-predict). Waiting for the B10 final test, then I rerun `python src/goalie_eval.py` and post the 2023-2025 table and Leafs verdicts. `reports/leafs_goalies.csv` stays untracked until then.
 
 ## BLOCKED
 - 2025 goalie rows and the full Leafs answer: need the B10 final test (not before the Manager and user approve).
