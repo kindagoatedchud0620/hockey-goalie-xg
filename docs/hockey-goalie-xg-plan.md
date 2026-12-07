@@ -129,7 +129,7 @@ REPORT + PLOTS
 - [x] Calibration **pass line** written down **before** touching the held-out season
 - [x] Held-out season tested **once**
 - [x] Goalie table and Leafs results exist
-- [ ] Someone else can clone and run it
+- [x] Someone else can clone and run it
 
 **Scope guard:** new idea shows up? Write it in Version 3 list. Do not build it now.
 
@@ -292,9 +292,9 @@ Small bit of code, test it, then next step. No giant untested pile.
 ### 9.6 Report and README (Week 4)
 - [x] Save plots to `reports/`
 - [x] Write `report.md` following the Phase 5 sketch
-- [ ] README: what it is, how to run it, key result, limits
+- [x] README: what it is, how to run it, key result, limits
 - [x] Fresh-clone test: new folder, clone, run, same numbers
-- [ ] Commit and push. **MVP done.**
+- [x] Commit and push. **MVP done.**
 
 ### 9.7 Version 2: experiments (Week 4 if time)
 - [ ] Shooter-skill feature built only from each shooter's past shots (no future leak). Report if calibration improves.

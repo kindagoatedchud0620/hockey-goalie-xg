@@ -193,3 +193,8 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Result: shots.parquet, predictions_oos.parquet and goalie_season.parquet are exactly equal to the originals (max difference 0.0). leafs_goalies.csv is byte-identical. No tracked file (report, plots, final_test.txt) changed. Rehearsal ECE 0.00523 OK. Reproduce: all 12 final-test metrics match. 58 of 58 tests pass. Combined Leafs row +18.2 (-29.8 to +66.1).
 - Repo hygiene: no data, venv, window prompt files or emails tracked. README results match the Manager's text (I6 accepted).
 - Gap found: README has no pipeline commands (only setup and pytest). Routed as I7.
+
+**D36 — 2026-12-07 — I7 accepted. MVP done and pushed.**
+- I7: README "How to run" matches the report exactly. I2 was already ticked; the intern's status note was stale.
+- Tiny Manager fix (logged here): the README Limits section still held its placeholder. Filled with five short points from report section 7.
+- User approved the push. Plan Phase 9.6 complete. **MVP done.** Next work is Version 2 (shooter skill, MoneyPuck comparison), only when the user asks.

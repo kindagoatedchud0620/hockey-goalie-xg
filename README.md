@@ -64,7 +64,13 @@ Full write-up, including limits: [reports/report.md](reports/report.md).
 
 ## Limits
 
-_To be written in the report. Planned points: no player tracking data, noisy goalie samples, public-data ceiling._
+- **Noise is big.** One season is about 2,400 shots per team; luck alone moves a team by roughly ±27 goals. A real gap of 10 to 15 goals a season would not show up.
+- **One calibration slice failed:** the model over-rates tip-ins by about 4 points on 2025-26 (tip-in goal rates fell every season).
+- **Drift:** goal rates change year to year, and each season's model learns from earlier ones.
+- **No tracking data:** no screens, passes before the shot, or goalie position. Public play-by-play has a ceiling.
+- **Goalie rankings cover 2023-24 to 2025-26 only:** earlier seasons have nothing before them to predict them honestly.
+
+Full list: [reports/report.md](reports/report.md#7-what-could-be-wrong-limits).
 
 ## More
 

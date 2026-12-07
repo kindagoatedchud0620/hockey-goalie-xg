@@ -59,7 +59,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
   - Manager note: done in the Manager window, 6,560 files, 0 missing regular-season games. Intern skips this.
 - [x] I5 Run `python src/check_shots.py` and paste the output into your status file. Do not interpret it.
 - [x] I6 After the Manager gives final numbers: fill the README results section exactly as given.
-- [ ] I7 (D35) README "How to run": copy the command block from the "How to reproduce" section of reports/report.md, word for word, under the setup steps. Add one line: the final test was run once; `--reproduce` rebuilds its predictions and checks they match.
+- [x] I7 (D35) README "How to run": copy the command block from the "How to reproduce" section of reports/report.md, word for word, under the setup steps. Add one line: the final test was run once; `--reproduce` rebuilds its predictions and checks they match.
 
 ## VERSION 2 (after MVP)
 

@@ -5,7 +5,7 @@
 - Final test (D29): D17 PASS, D18 FAIL (tip-in). Leafs: no evidence of bad goaltending.
 
 ## DOING
-- Waiting for I7 (README run commands). Then push to GitHub (user OK needed). Then MVP done.
+- Nothing. **MVP done and pushed (D36).** Version 2 starts only when the user asks.
 
 ## BLOCKED
 - Nothing.
@@ -19,8 +19,7 @@
 - Done for the MVP.
 
 ### To INTERN
-- I6 accepted (D35): README results match exactly.
-- **I7:** add a "How to run" section to `README.md`, under the setup steps. Copy the command block from "How to reproduce" in `reports/report.md`, word for word. Then add this line under it: "The final test on 2025-26 was run once. `--reproduce` rebuilds its predictions and stops if any number differs from `reports/final_test.txt`." Then hand off.
+- I7 accepted (D36). I2 was already ticked on the board. Done for the MVP.
 
 ## QUESTIONS FOR USER
 - None right now.
