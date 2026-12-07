@@ -269,3 +269,9 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Manager spec error, caught by Engineer A: the "average team with 5 extra goals gives goalie = +5" test cannot be exact, because the league ratio r includes the team itself (5 × 31/32 = 4.84). A tested the exact value. D43's formulas are unchanged.
 - Leafs, 3 seasons: total +20.8 goals against vs an average team = volume +43.4, quality −10.6, goalie −11.9 (range −60.5 to +36.6). 2025-26 volume is 32nd of 32. **Answer: the Leafs' goals-against problem is shot volume, not goaltending.**
 - Report section 11 written. Section 6 stays the official goalie number; the split's goalie piece is a cross-check. `reports/team_split.png` and `reports/team_split_leafs.csv` committed.
+
+**D45 — 2026-12-07 — V3 article: two pieces, agreed with the user.**
+- `article.md` for hockey fans (about 1,200 words, plain language, the Leafs story, a short "How it works" box) and `case-study.md` for recruiters (problem, approach, results, what I'd do differently, skills). Both in the repo root, linked from the README.
+- Written by the Manager. No new analysis: every number is copied from `reports/report.md`. The Intern checks every number against the report (V3-I3) before the push.
+- Posting anywhere outside the repo is the user's call. Neither file names the author.
+- Blender sim stays on the list, to be designed after the article.
