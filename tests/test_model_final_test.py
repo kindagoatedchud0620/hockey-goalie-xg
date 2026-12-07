@@ -57,4 +57,4 @@ def test_pass_line_logic():
 def test_cli_needs_exactly_one_mode(monkeypatch):
     import subprocess
     r = subprocess.run([sys.executable, "src/final_test.py"], capture_output=True, text=True)
-    assert r.returncode != 0 and not Path("reports/final_test.txt").exists()
+    assert r.returncode != 0 and "exactly one" in r.stderr  # fails before loading any data
