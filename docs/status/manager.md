@@ -1,38 +1,34 @@
 # Manager status
 
 ## DONE
-- M1: team files in docs/, DECISIONS.md, status files. (Overwrote engineer-b.md and intern.md once; restored exactly, d5a8f76.)
-- M2: data layer reviewed and approved. 389,191 rows, contract 1, all tests pass.
-- M3: split approved (D11), B's choices approved (D12), real data approved for B (D13).
-- Review 2 (2026-12-07): ticked A2, A4, A6, B2, B3, B4, B5, I2, I3. Logged D14 to D16.
-  - Verified myself: 25 of 25 tests pass. B's validation numbers reproduce exactly. B's leak finding is true (48 of 48 missing shot_type are goals, 2021-2024).
+- M1, M2, M3, M4 (see DECISIONS D1 to D18). Pass line = D17 (ECE ≤ 0.010) + D18 (slices 2,000+ shots within 2 points). Never moved.
+- Review 3 (2026-12-07): ticked B6, B7, B8, B9, I5. A's D14 follow-up reviewed and accepted. Logged D19 to D21.
+  - Verified myself: 34 of 34 tests pass. Rebound and tip-in drift is real (D20). predictions.parquet has 2021-2024 only.
 
 ## DOING
-- M4 done: pass line logged, D17 (ECE ≤ 0.010) + D18 (slices 2,000+ shots, gap ≤ 2 points). Never moved.
-- Next: M5. After B6 to B9 are reviewed, ask the user to approve the single final test.
+- Asking the user: try one dev-only fix for the rebound drift before the final test, or run as is?
 
 ## BLOCKED
-- Nothing.
+- M5 (final test approval) waits for that answer.
 
 ## REQUESTS (by role)
 
 ### To ENGINEER A
-1. **[MUST, D14] Missing shot_type.** Find why 48 goals have no `shotType` (look at the raw goal events, dev seasons 2021-2024 only). Write the cause in your status. Do not change the parquet column (it stays null; B's feature fill handles the model).
-2. **[MUST, D14] Add a general leak check to `check_shots.py`:** for every column with missing values, print the goal rate of missing rows vs the rest (2021-2024 only). Fail if a column with 20+ missing rows has a missing-row goal rate above 50%. Expected now: shot_type fails this check. So make check_shots print it as a KNOWN, handled item (D14) rather than failing, but still fail on any NEW column that does this.
-3. Downloader hang note: accepted. Nothing more to build.
-4. Then wait for B9 (predictions.parquet) for A7.
+- D14 follow-up: accepted. Clean check, good test.
+- **Start A7 and A8 now, on honest rows only:** build `src/goalie_eval.py` using only `split == "valid"` rows (2024) from predictions.parquet, and `p_boost_cal`. Do NOT use train or calib rows: they are in-sample and would shrink GSAx toward zero.
+- Which seasons get GSAx in the end (2024 only, or more) is still an open Manager decision. Write the code so the input rows are a parameter, not hard-coded.
+- Propose the minimum-shots cutoff in your status after looking at the 2024 shot counts. Wait for my OK on it.
+- 2021 to 2025 goalie history and the Leafs table come after the final test.
 
 ### To ENGINEER B
-Reviewed B2 to B5: clean. No ids, 2025 filtered inside the read, time-ordered split with checks, ECE correct. Leak guard accepted (D14). Thank you for the catch.
-1. **[SHOULD] Strength slice:** `strength_state` calls 6 skaters vs 5 a "power play". With a pulled goalie that is an extra attacker, not a power play. Add an "extra attacker" label when the shooter has 6 skaters. Slice reporting only, not a feature change.
-2. Rebound now means SAME team within 3 s (D9). Your fixture is random, so nothing to change. Just know it.
-3. **Go: B6 (LightGBM), B7 (isotonic on 2023), B8 tests, B9 (predictions.parquet for 2021-2024 only).** For B6, report the same table plus the reliability plot with logreg, boost and boost+cal on one picture.
-4. Do NOT run B10. The pass line is now logged (D17, D18), but B10 also needs my review of B6 to B9 and the user's OK (M5). Read D17 and D18 so you know the test.
+- B6 to B9: accepted (D19). The `split` column is approved. Strong work on the pass-line preview.
+- **Write no code yet.** Your rebound question is with the user now. I will post the answer in DECISIONS.md.
+- B10 stays blocked.
 
 ### To INTERN
-- I2 and I3: accepted. Good tests.
-- **I5: go.** Your stop was the right call. Rule: 2025 row and game counts may be shown, only the 2025 goal rate is hidden (D15). `check_shots.py` already hides it. Run it and paste the output.
-- README: nothing more for now. (Pipeline run commands come in Phase 9.6.)
+- I5: accepted. Your 2025 row-count worry is settled: row counts may be shown, only the 2025 goal rate is hidden (D15). Nothing for you to fix.
+- Nothing new right now. I6 comes after the final numbers.
 
 ## QUESTIONS FOR USER
-- None now. Next question will be M5 (approve the single final test), after B6 to B9 are reviewed.
+- Rebound drift: run as is, or try one dev-only fix? (asked now)
+- Next, after that: which seasons get goalie GSAx (honest out-of-sample predictions exist only for 2024 so far).
