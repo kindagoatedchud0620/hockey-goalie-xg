@@ -145,6 +145,41 @@ Some shooters finish better than others, and the MVP model has no idea who is sh
 
 **What it means for goalies:** a goalie who faced many shots from elite shooters is slightly under-credited by the MVP model. The effect is small next to the noise in section 6.
 
+## 9. Version 2 comparison: our model vs MoneyPuck
+
+**Source: MoneyPuck.com** (free shot data, non-commercial use). MoneyPuck is a public expected-goals model. It is used here as a yardstick only, never as training input (D39).
+
+- Seasons 2023-24 and 2024-25 only. **2025 was not downloaded or loaded.**
+- Their shots were matched to ours by game, period, second and shooter: 99.8% of our 2023 shots and 99.5% of 2024 matched. Goal flags agree on every matched shot but one. All numbers below use the same matched shots for both models.
+- MoneyPuck's xG covers all unblocked attempts, misses included, so raw it runs too low for shots on goal. It was converted with isotonic regression fitted on the **season before** (2022 converts 2023, 2023 converts 2024), the same step-forward rule our model follows.
+
+**Shot level:**
+
+| season | model | log loss | Brier | AUC | ECE |
+|---|---|---|---|---|---|
+| 2023-24 (78,839 shots) | ours | 0.28130 | 0.08111 | 0.753 | 0.0054 |
+| | MoneyPuck, converted | 0.26729 | 0.07675 | 0.783 | 0.0104 |
+| 2024-25 (73,329 shots) | ours | 0.28697 | 0.08325 | 0.755 | 0.0050 |
+| | MoneyPuck, converted | 0.27784 | 0.07984 | 0.769 | 0.0042 |
+
+- **MoneyPuck separates goals from saves better.** Its log loss is lower in both seasons, and the gap is well clear of luck: 0.014 in 2023 (95% range 0.012 to 0.016) and 0.009 in 2024 (0.008 to 0.011).
+- **Calibration is a tie.** Ours is better in 2023 (0.0054 vs 0.0104), theirs slightly better in 2024 (0.0042 vs 0.0050).
+- **They miss in different places.** MoneyPuck over-rates rebounds by 5 to 7 points; ours by 0.2 to 2.3. Ours over-rates tip-ins by 3.2 points in 2024; theirs by 1.9.
+
+![Reliability: ours vs MoneyPuck](reliability_moneypuck.png)
+
+**Goalie level** (same goalie method, run once on each model's numbers):
+
+| season | ranked goalies | rank agreement (Spearman) | goalies moving 15+ places |
+|---|---|---|---|
+| 2023-24 | 66 | 0.90 | 6 |
+| 2024-25 | 62 | 0.96 | 0 |
+
+- The two models rank goalies almost the same way. The biggest disagreement is Georgiev in 2023-24 (61st for us, 21st for MoneyPuck, a gap of 5.5 goals), well inside his range.
+- **No Leafs verdict changes.** Every Leafs goalie-season still includes average under both models. The largest Leafs shift is Woll 2024-25: +5.6 goals vs average for us, +8.2 for MoneyPuck. Samsonov stays near the bottom (64th vs 62nd of 66) and Stolarz near the top (8th vs 6th of 62).
+
+**Reading it:** MoneyPuck is the better shot model. That is expected: it likely uses more inputs per shot, and its model may have been trained on these same seasons, which would favour it. Our 2023 predictions also come from a model trained on one season only. **But the goalie answer barely moves when the shot model changes, so the Leafs answer does not depend on our model's weaknesses.**
+
 ## How to reproduce
 
 ```bash
@@ -158,6 +193,10 @@ python src/final_test.py --rehearsal   # repeats the validation numbers; never l
 python src/final_test.py --reproduce    # rebuilds the 2025 predictions and checks they match final_test.txt exactly
 python src/goalie_eval.py         # goalie table and Leafs tables
 python src/try_shooter_skill.py    # Version 2 experiment (validation 2024 only)
+python src/download_moneypuck.py   # MoneyPuck shot files 2022-2024 (free, credit MoneyPuck.com)
+python src/moneypuck_match.py      # match their shots to ours
+python src/compare_moneypuck.py    # shot-level comparison
+python src/moneypuck_goalies.py    # goalie-level comparison
 pytest
 ```
 

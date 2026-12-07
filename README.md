@@ -62,6 +62,8 @@ The final test on 2025-26 was run once. `--reproduce` rebuilds its predictions a
 
 Full write-up, including limits: [reports/report.md](reports/report.md).
 
+**Version 2:** a shooter-skill feature did not pass its pre-set rule (report section 8). Against MoneyPuck, our model scores shots less sharply but is about as well calibrated, and the goalie rankings agree closely; no Leafs verdict changes (section 9). MoneyPuck data: source MoneyPuck.com.
+
 ## Limits
 
 - **Noise is big.** One season is about 2,400 shots per team; luck alone moves a team by roughly ±27 goals. A real gap of 10 to 15 goals a season would not show up.

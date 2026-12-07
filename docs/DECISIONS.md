@@ -227,3 +227,12 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - **Shot level (2023, 2024):** our honest predictions (`predictions_oos.parquet`, `p_boost_cal`) vs converted MoneyPuck. Log loss, Brier, AUC, ECE, slice table. Report-only, no pass or fail rule.
 - **Goalie level (2023, 2024):** run `build_goalie_season` unchanged on each set of predictions, matched shots only. Report the rank correlation per season, goalies moving 15+ places, and any Leafs verdict change.
 - **Known limit:** MoneyPuck's model may have been trained on these seasons (in-sample for them), which favours them. Reported.
+
+**D40 — 2026-12-07 — V2 MoneyPuck comparison reviewed and accepted. Version 2 done.**
+- Reviewed V2-A2, V2-B2, V2-A3, V2-I2. Manager replay of `moneypuck_match.py`, `compare_moneypuck.py` and `moneypuck_goalies.py` (deterministic, chooses nothing) gives identical numbers. 79 of 79 tests pass. No 2025 data downloaded or read.
+- Match rate 99.92% / 99.80% / 99.54% (2022/2023/2024), far above the 95% line.
+- Shot level: MoneyPuck has clearly lower log loss (gap 0.014 and 0.009, ranges clear of zero). ECE is mixed (ours better in 2023, theirs in 2024). The two models miss in different slices.
+- Goalie level: Spearman 0.90 (2023) and 0.96 (2024). **0 of 7 Leafs verdicts change.**
+- Tiny Manager fix (logged here): `tests/test_guardrails.py` now also checks `src/moneypuck_goalies.py` for held-out-season use.
+- Report section 9 written with the "Source: MoneyPuck.com" credit (their terms). README gets a two-line Version 2 summary. `reports/moneypuck_goalies_leafs.csv` committed (Leafs rows only, derived numbers).
+- MVP model, goalie table and Leafs answer unchanged. Version 3 starts only when the user asks.

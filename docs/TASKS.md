@@ -68,12 +68,12 @@ Tick when done and reviewed. Statuses live in docs/status/.
   - [x] V2-B1 Engineer B: `src/try_shooter_skill.py`, one run on the validation recipe, the D37 rule, and the shooter-thirds check.
   - [x] V2-I1 Intern: guardrail test that the experiment never reads 2025.
   - [x] V2-M1 Manager: review, then add a report section.
-- [ ] MoneyPuck comparison (benchmark only). Design: D39.
-  - [ ] V2-A2 Engineer A: download (2022 to 2024), field check, `src/moneypuck_match.py`, match rate.
-  - [ ] V2-B2 Engineer B: `src/compare_moneypuck.py`, conversion and shot-level comparison.
-  - [ ] V2-A3 Engineer A: goalie-level comparison.
-  - [ ] V2-I2 Intern: guardrails (no MoneyPuck column in features; MoneyPuck code never loads 2025).
-  - [ ] V2-M2 Manager: review, report section 9, push V2.
+- [x] MoneyPuck comparison (benchmark only). Design: D39.
+  - [x] V2-A2 Engineer A: download (2022 to 2024), field check, `src/moneypuck_match.py`, match rate.
+  - [x] V2-B2 Engineer B: `src/compare_moneypuck.py`, conversion and shot-level comparison.
+  - [x] V2-A3 Engineer A: goalie-level comparison.
+  - [x] V2-I2 Intern: guardrails (no MoneyPuck column in features; MoneyPuck code never loads 2025).
+  - [x] V2-M2 Manager: review, report section 9, push V2.
 
 ## VERSION 3 (later, do not build)
 

@@ -63,7 +63,8 @@ def test_shooter_skill_not_in_mvp_features():
     assert "shooter_skill" not in features.FEATURES
 
 
-MONEYPUCK_FILES = ["src/download_moneypuck.py", "src/moneypuck_match.py", "src/compare_moneypuck.py"]
+MONEYPUCK_FILES = ["src/download_moneypuck.py", "src/moneypuck_match.py", "src/compare_moneypuck.py",
+                   "src/moneypuck_goalies.py"]
 BANNED_MONEYPUCK_NAMES = ("moneypuck", "xgoal", "p_moneypuck")
 
 
