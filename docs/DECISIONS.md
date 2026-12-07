@@ -255,3 +255,11 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Prediction test (fit 2023+2024, predict 2025, 64 goalies): current 1.19265, hierarchical 1.19721. **Not strictly lower, so it does not win.** Bootstrap range of the difference −0.22 to +0.20: a tie. Both barely beat "average" (1.22186).
 - tau_career 0.34, tau_season 0.47 (goals per 100 shots): season-to-season swings are as large as the steady skill gap.
 - No Leafs verdict changes. Report section 10 written. `reports/leafs_goalies_hier.csv` committed.
+
+**D43 — 2026-12-07 — V3 goalie vs defense split: design agreed with the user (all choices A).**
+- Three-piece split per team-season, every team, Leafs highlighted. Seasons 2023 to 2025 from `predictions_oos.parquet` (`p_boost_cal`), the same rows as the official goalie table. No shot model run.
+- Per team-season: N = shots on goal allowed, xGA = sum of p, GA = goals allowed. Per season (league): N̄ = mean N over teams, ḡ = league goals / league shots, r = league goals / league xG.
+  - Volume = (N − N̄) × ḡ. Quality = r × xGA − N × ḡ. Goalie = GA − r × xGA. Sum = GA − N̄ × ḡ exactly. Positive = more goals against than average (bad).
+- Goalie piece gets a 95% luck range: ± 1.96 × r × sqrt(sum p(1−p)). Volume and quality get no range.
+- Outputs: team-season table with the three pieces, total and rank (1 = best, fewest goals added) per piece within season; one chart (defense = volume + quality vs goalie, Leafs in blue); Leafs rows plus a 3-season Leafs total.
+- Limits reported: shots on goal only; defense and goalie effects can blur; the goalie piece uses the league ratio r, so it can differ slightly from section 6.
