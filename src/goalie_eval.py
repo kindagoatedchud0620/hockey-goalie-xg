@@ -115,6 +115,23 @@ def leafs_table(gs: pd.DataFrame, preds: pd.DataFrame, min_shots: int) -> pd.Dat
     return t.drop(columns=["league_mean_gsax", "tau2", "mu"]).sort_values(["season", "league_rank"])
 
 
+def leafs_team(gs: pd.DataFrame, preds: pd.DataFrame) -> pd.DataFrame:
+    """All Toronto shots against, per season, whoever was in net. Range is plain shot noise.
+
+    vs_league = Toronto's GSAx minus what an average goalie would add on the same shots.
+    """
+    t = preds[preds["defending_team_id"] == TORONTO_ID]
+    g = t.groupby("season").agg(shots=("is_goal", "size"), goals_against=("is_goal", "sum"),
+                                expected=(P_COL, "sum"),
+                                var=(P_COL, lambda p: (p * (1 - p)).sum()))
+    mu = gs.groupby("season")["mu"].first()
+    g["gsax"] = g["expected"] - g["goals_against"]
+    g["vs_league"] = g["gsax"] - mu * g["shots"]
+    g["low"] = g["vs_league"] - Z95 * np.sqrt(g["var"])
+    g["high"] = g["vs_league"] + Z95 * np.sqrt(g["var"])
+    return g.drop(columns="var").reset_index()
+
+
 def main() -> None:
     preds = pd.read_parquet(OOS)
     gs = build_goalie_season(preds)
@@ -128,6 +145,8 @@ def main() -> None:
             "interval_low", "interval_high", "league_rank"]
     r = gs.dropna(subset=["league_rank"]).sort_values(["season", "league_rank"])
     print("\nTop 5 / bottom 5:\n", pd.concat([r.head(5), r.tail(5)])[show].round(1).to_string(index=False))
+    print("\nToronto as a team (all goalies together; vs_league = GSAx minus the average goalie's on the same shots):\n",
+          leafs_team(gs, preds).round(1).to_string(index=False))
     lt = leafs_table(gs, preds, MIN_SHOTS)
     LEAFS_OUT.parent.mkdir(exist_ok=True)
     lt.to_csv(LEAFS_OUT, index=False)

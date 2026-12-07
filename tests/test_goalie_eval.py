@@ -73,3 +73,13 @@ def test_rank_restarts_each_season():
                       fake_preds([0.03, -0.03], [700, 700], season=2024, seed=5)])
     out = build_goalie_season(both, min_shots=500)
     assert out.groupby("season").league_rank.max().tolist() == [2, 2]
+
+
+def test_leafs_team_adds_up_all_toronto_shots():
+    from goalie_eval import leafs_team
+    preds = fake_preds([0.0, 0.02], [700, 600])  # team id 10 = Toronto in the fake data
+    gs = build_goalie_season(preds)
+    t = leafs_team(gs, preds).iloc[0]
+    assert t.shots == 1300 and t.goals_against == preds.is_goal.sum()
+    assert np.isclose(t.vs_league, t.gsax - gs.mu.iloc[0] * 1300)
+    assert t.low < t.vs_league < t.high

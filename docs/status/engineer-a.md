@@ -22,6 +22,48 @@ Resolved by Manager: D9 (rebound = same team, 3 s) and D10 (season = start year)
 - **Leak check** added to `check_shots.py`: for every column with missing values, prints goal rate of missing rows vs overall (2021-2024 only). Fails on a NEW column with 20+ missing rows and a missing-row goal rate above 50%. `shot_type` is listed in `KNOWN_LEAKS` (D14), so it prints as "KNOWN, handled" and does not fail. Parquet unchanged (null stays).
 - Earlier draft of this file gave a 2025 count for this issue. Removed: it was built from 2025 outcomes (D7). It came from reading all raw games once to find the cause. Nothing was tuned on it.
 
+## A7 FINAL: 2025 added. FULL LEAFS ANSWER, 2023-24 to 2025-26
+Rerun: `python src/goalie_eval.py` on `predictions_oos.parquet` (2023, 2024, 2025; 225,185 shots). `goalie_season.parquet`: 299 goalie-seasons, contract 3 columns, ranked at 500+ shots: 66 (2023), 62 (2024), 65 (2025). 51 tests pass. 2025 rows come from the single B10 run (`train2022-2023_cal2024`), nothing re-run.
+League mean GSAx per 100 shots: 2023 -0.51, 2024 -0.34, **2025 +0.23**. 2025 flips sign: the final model slightly OVER-predicted 2025 (more shots expected than went in), while 2023 and 2024 UNDER-predicted. Per-season fits handle this, so ranks are not hurt, but raw 2025 numbers are not comparable to 2024 without the league mean.
+
+### Leafs goalies (shrunk GSAx in goals, 95% range, rank among 500+ shot goalies; "average" = that season's league mean)
+| goalie | season | Toronto shots | raw GSAx | shrunk GSAx | 95% range | rank | verdict |
+|---|---|---|---|---|---|---|---|
+| Martin Jones | 2023 | 574 | -1.2 | -2.6 | -8.5 to +3.3 | 18 of 66 | overlaps average |
+| Joseph Woll | 2023 | 770 | +0.8 | -2.7 | -10.5 to +5.0 | 19 of 66 | overlaps average |
+| Ilya Samsonov | 2023 | 1085 | -19.5 | -10.2 | -20.5 to +0.1 | 60 of 66 | overlaps average (barely) |
+| Anthony Stolarz | 2024 | 955 | +17.7 | +6.7 | -4.7 to +18.2 | 5 of 62 | overlaps average |
+| Joseph Woll | 2024 | 1216 | +6.1 | +1.3 | -12.7 to +15.2 | 18 of 62 | overlaps average |
+| Matt Murray | 2024 | 58 | -2.2 | -0.3 | -1.2 to +0.6 | none | too few shots |
+| Dennis Hildeby | 2024 | 157 | -3.9 | -0.9 | -3.4 to +1.5 | none | too few shots |
+| Dennis Hildeby | 2025 | 548 | +11.1 | +3.9 | -3.0 to +10.8 | 28 of 65 | overlaps average |
+| Joseph Woll | 2025 | 1220 | +0.8 | +1.9 | -11.4 to +15.2 | 36 of 65 | overlaps average |
+| Anthony Stolarz | 2025 | 708 | +0.7 | +1.4 | -7.3 to +10.0 | 41 of 65 | overlaps average |
+| Cayden Primeau | 2025 | 80 | -6.0 | -0.2 | -1.3 to +1.0 | none | too few shots |
+| Artur Akhtyamov | 2025 | 82 | -0.5 | +0.2 | -1.0 to +1.3 | none | too few shots |
+No Leafs goalie is clearly below or clearly above average in any season. Ranks: best 5 of 62 (Stolarz 2024), worst 60 of 66 (Samsonov 2023). Woll is in the middle three years running (19, 18, 36). Full file: `reports/leafs_goalies.csv` (untracked, as agreed).
+
+### Toronto as a team (all goalies together, new `leafs_team()` in `goalie_eval.py`, test added)
+| season | shots | goals against | expected | GSAx | vs average goalie | 95% shot-noise range |
+|---|---|---|---|---|---|---|
+| 2023-24 | 2429 | 246 | 226.1 | -19.9 | -7.5 | -34.5 to +19.6 |
+| 2024-25 | 2386 | 209 | 226.7 | +17.7 | +25.8 | -0.9 to +52.5 |
+| 2025-26 | 2638 | 271 | 277.1 | +6.1 | -0.1 | -29.4 to +29.2 |
+| 3 seasons | 7453 | 726 | 730.0 | +3.9 | about +18 | about -30 to +66 |
+(3-season row: I added the three seasons' "vs average goalie" and combined their noise as a square root of summed squares. Not computed by the script.)
+
+### Answer: bad or unlucky?
+- **Not bad, by this model.** Over 3 seasons Toronto allowed 726 goals; the model expected 730. Against an average goalie on the same shots they were about +18 goals, with a range wider than that (about -30 to +66). Every year's range includes average.
+- **Not clearly good either.** 2024-25 looked good (+26) and 2023-24 looked poor (-7.5), but both are inside the noise.
+- **Honest limit:** about 2,400 shots a season gives a shot-noise range of roughly +/-27 goals. A real gap of 10 to 15 goals a season would NOT show up. So "no evidence of bad" is not "proof of average". Across the league, only 3 of 193 ranked goalie-seasons are clearly above average (2 in 2024, 1 in 2025) and none are clearly below, so one season is rarely enough for anyone.
+- 2023-24 is the weakest season to trust: its predictions come from a model trained on one season only (D23).
+
+### Limits to put in the report
+- Final test result (D29): D17 passed, D18 failed on tip-ins (+4.0 pts, model over-rates tip-ins). Tip-ins are about 7% of shots, so GSAx shifts a little for goalies who face many tips. Not corrected.
+- Shrinkage treats every goalie-season as independent. A goalie who repeats across seasons is not pooled (Version 3 hierarchical model).
+- No shooter or screen data, so shot quality has a public-data ceiling.
+- Goalie on 2+ teams in a season: one row, `team` = most shots; Leafs table uses any Toronto shot, and `tor_shots` shows the Toronto share.
+
 ## A7 and A8: BUILT, on honest rows (2023 and 2024). Waiting on cutoff OK, and on 2025.
 - `src/goalie_eval.py`, one command: `python src/goalie_eval.py`. Reads ONLY `predictions_oos.parquet` (D23, contract 4) and `p_boost_cal`. It uses whatever seasons are in the file, so 2025 will appear after the B10 run with no code change. (I first built on the 2024 `valid` rows as you said, then dropped that fallback because B9b landed the same hour.)
 - Writes `data/processed/goalie_season.parquet` (contract 3, exactly 11 columns, 201 goalie-seasons: 98 in 2023, 103 in 2024). Also `reports/leafs_goalies.csv` (not committed: `reports/` is yours, tell me if you want it tracked).
@@ -56,10 +98,10 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
 ## DOING
-- Nothing. Cutoff 500 approved (D26). Wording fixed (models under-predict). Waiting for the B10 final test, then I rerun `python src/goalie_eval.py` and post the 2023-2025 table and Leafs verdicts. `reports/leafs_goalies.csv` stays untracked until then.
+- Nothing. A7 and A8 are complete with 2025. Waiting for Manager review (M6).
 
 ## BLOCKED
-- 2025 goalie rows and the full Leafs answer: need the B10 final test (not before the Manager and user approve).
+- Nothing.
 
 ## Downloader hang (fix request 6): what I would do
 - Likely cause: `requests` timeout is per socket read, not a total deadline. A server that drips bytes, or a stuck DNS lookup (not covered by any timeout), can stall one call forever at 0% CPU. A stalled blocking call also delays SIGTERM handling in Python.
