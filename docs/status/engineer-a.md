@@ -31,7 +31,7 @@ League mean GSAx per 100 shots: 2023 -0.51, 2024 -0.34, **2025 +0.23**. 2025 fli
 |---|---|---|---|---|---|---|---|
 | Martin Jones | 2023 | 574 | -1.2 | -2.6 | -8.5 to +3.3 | 18 of 66 | overlaps average |
 | Joseph Woll | 2023 | 770 | +0.8 | -2.7 | -10.5 to +5.0 | 19 of 66 | overlaps average |
-| Ilya Samsonov | 2023 | 1085 | -19.5 | -10.2 | -20.5 to +0.1 | 60 of 66 | overlaps average (barely) |
+| Ilya Samsonov | 2023 | 1085 | -19.5 | -10.2 | -20.5 to +0.1 | 60 of 66 | overlaps average (average for his workload is about -5.6, inside his range) |
 | Anthony Stolarz | 2024 | 955 | +17.7 | +6.7 | -4.7 to +18.2 | 5 of 62 | overlaps average |
 | Joseph Woll | 2024 | 1216 | +6.1 | +1.3 | -12.7 to +15.2 | 18 of 62 | overlaps average |
 | Matt Murray | 2024 | 58 | -2.2 | -0.3 | -1.2 to +0.6 | none | too few shots |
@@ -49,11 +49,11 @@ No Leafs goalie is clearly below or clearly above average in any season. Ranks: 
 | 2023-24 | 2429 | 246 | 226.1 | -19.9 | -7.5 | -34.5 to +19.6 |
 | 2024-25 | 2386 | 209 | 226.7 | +17.7 | +25.8 | -0.9 to +52.5 |
 | 2025-26 | 2638 | 271 | 277.1 | +6.1 | -0.1 | -29.4 to +29.2 |
-| 3 seasons | 7453 | 726 | 730.0 | +3.9 | about +18 | about -30 to +66 |
-(3-season row: I added the three seasons' "vs average goalie" and combined their noise as a square root of summed squares. Not computed by the script.)
+| 3 seasons | 7453 | 726 | 729.9 | +3.9 | +18.2 | -29.8 to +66.1 |
+(3-season row now comes from code: `leafs_combined()` in `goalie_eval.py`, run `python src/goalie_eval.py`. It prints 7453 shots, 726 goals against, 729.9 expected, GSAx +3.9, vs average goalie +18.2, range -29.8 to +66.1. Range = sum +/- 1.96 x square root of the summed variances. Test added.)
 
 ### Answer: bad or unlucky?
-- **Not bad, by this model.** Over 3 seasons Toronto allowed 726 goals; the model expected 730. Against an average goalie on the same shots they were about +18 goals, with a range wider than that (about -30 to +66). Every year's range includes average.
+- **Not bad, by this model.** Over 3 seasons Toronto allowed 726 goals; the model expected 730. Against an average goalie on the same shots they were +18.2 goals, with a range wider than that (-29.8 to +66.1). Every year's range includes average.
 - **Not clearly good either.** 2024-25 looked good (+26) and 2023-24 looked poor (-7.5), but both are inside the noise.
 - **Honest limit:** about 2,400 shots a season gives a shot-noise range of roughly +/-27 goals. A real gap of 10 to 15 goals a season would NOT show up. So "no evidence of bad" is not "proof of average". Across the league, only 3 of 193 ranked goalie-seasons are clearly above average (2 in 2024, 1 in 2025) and none are clearly below, so one season is rarely enough for anyone.
 - 2023-24 is the weakest season to trust: its predictions come from a model trained on one season only (D23).
@@ -77,7 +77,7 @@ No Leafs goalie is clearly below or clearly above average in any season. Ranks: 
 |---|---|---|---|---|---|---|
 | Martin Jones | 2023 | 574 | -2.6 | -8.5 to +3.3 | 18 of 66 | overlaps average |
 | Joseph Woll | 2023 | 770 | -2.7 | -10.5 to +5.0 | 19 of 66 | overlaps average |
-| Ilya Samsonov | 2023 | 1085 | -10.2 | -20.5 to +0.1 | 60 of 66 | overlaps average (barely) |
+| Ilya Samsonov | 2023 | 1085 | -10.2 | -20.5 to +0.1 | 60 of 66 | overlaps average (average for his workload is about -5.6, inside his range) |
 | Anthony Stolarz | 2024 | 955 | +6.7 | -4.7 to +18.2 | 5 of 62 | overlaps average |
 | Joseph Woll | 2024 | 1216 | +1.3 | -12.7 to +15.2 | 18 of 62 | overlaps average |
 | Matt Murray | 2024 | 58 | -0.3 | -1.2 to +0.6 | none | too few shots |
@@ -97,8 +97,13 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## A9 DONE (D31 follow-ups)
+1. `goalie_eval.py` prints the 3-season combined Toronto row (`leafs_combined()`), labelled, with a test (52 tests pass).
+2. Samsonov 2023 wording fixed: his range (-20.5 to +0.1) includes his workload's average (about -5.6) comfortably, so it is plain "overlaps average".
+Method and cutoff unchanged. HANDOFF to Manager for M7.
+
 ## DOING
-- Nothing. A7 and A8 are complete with 2025. Waiting for Manager review (M6).
+- Nothing. A1 to A9 complete.
 
 ## BLOCKED
 - Nothing.

@@ -129,7 +129,16 @@ def leafs_team(gs: pd.DataFrame, preds: pd.DataFrame) -> pd.DataFrame:
     g["vs_league"] = g["gsax"] - mu * g["shots"]
     g["low"] = g["vs_league"] - Z95 * np.sqrt(g["var"])
     g["high"] = g["vs_league"] + Z95 * np.sqrt(g["var"])
-    return g.drop(columns="var").reset_index()
+    return g.reset_index()  # keeps `var` (sum of p(1-p)) so seasons can be combined
+
+
+def leafs_combined(t: pd.DataFrame) -> pd.DataFrame:
+    """All seasons in `t` added up. Noise = square root of the summed variances."""
+    vs, half = t["vs_league"].sum(), Z95 * np.sqrt(t["var"].sum())
+    return pd.DataFrame([{"seasons": f'{t["season"].min()}-{t["season"].max()} combined',
+                          "shots": t["shots"].sum(), "goals_against": t["goals_against"].sum(),
+                          "expected": t["expected"].sum(), "gsax": t["gsax"].sum(),
+                          "vs_league": vs, "low": vs - half, "high": vs + half}])
 
 
 def main() -> None:
@@ -145,8 +154,11 @@ def main() -> None:
             "interval_low", "interval_high", "league_rank"]
     r = gs.dropna(subset=["league_rank"]).sort_values(["season", "league_rank"])
     print("\nTop 5 / bottom 5:\n", pd.concat([r.head(5), r.tail(5)])[show].round(1).to_string(index=False))
+    team = leafs_team(gs, preds)
     print("\nToronto as a team (all goalies together; vs_league = GSAx minus the average goalie's on the same shots):\n",
-          leafs_team(gs, preds).round(1).to_string(index=False))
+          team.drop(columns="var").round(1).to_string(index=False))
+    print("\nToronto, all seasons added up (noise = square root of summed variances):\n",
+          leafs_combined(team).round(1).to_string(index=False))
     lt = leafs_table(gs, preds, MIN_SHOTS)
     LEAFS_OUT.parent.mkdir(exist_ok=True)
     lt.to_csv(LEAFS_OUT, index=False)

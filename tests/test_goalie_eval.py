@@ -83,3 +83,16 @@ def test_leafs_team_adds_up_all_toronto_shots():
     assert t.shots == 1300 and t.goals_against == preds.is_goal.sum()
     assert np.isclose(t.vs_league, t.gsax - gs.mu.iloc[0] * 1300)
     assert t.low < t.vs_league < t.high
+
+
+def test_leafs_combined_adds_seasons_and_combines_noise_in_quadrature():
+    from goalie_eval import leafs_combined, leafs_team
+    preds = pd.concat([fake_preds([0.0, 0.02], [700, 600], season=2023),
+                       fake_preds([0.0, 0.02], [800, 500], season=2024, seed=7)])
+    t = leafs_team(build_goalie_season(preds), preds)
+    c = leafs_combined(t).iloc[0]
+    assert c.shots == 2600 and np.isclose(c.vs_league, t.vs_league.sum())
+    half = (c.high - c.low) / 2
+    each = (t.high - t.low) / 2
+    assert np.isclose(half, np.sqrt((each**2).sum()))
+    assert half < each.sum()  # narrower than just adding the two ranges
