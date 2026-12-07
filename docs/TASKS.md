@@ -10,6 +10,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] M4 After baseline results: decide the calibration pass line with the user (one question at a time). Log in DECISIONS.md BEFORE the final test.
   - Manager note: done. D17 (ECE ≤ 0.010) + D18 (slices with 2,000+ shots within 2 points), on 2025.
 - [ ] M5 Approve the single final test on the held-out season.
+  - Manager note: the test ran (D29) before approval was logged. Waiting for the user to confirm whether they approved it in B's window.
 - [ ] M6 Review goalie evaluator and Leafs result.
 - [ ] M7 Own the final report. Tick the plan boxes.
 
@@ -43,7 +44,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] B9 Write predictions.parquet (held-out season excluded).
 - [x] B9b (after D22 is settled) Write predictions_oos.parquet for 2023 and 2024 (D23, contract 4). Report 2023 metrics for the record.
 - [x] B10a Write src/final_test.py per D27: rehearsal on 2024 reproduces ECE 0.00523, one-run guard, D17 and D18 printed as PASS/FAIL. Do NOT run it on 2025. Hand off for review.
-- [ ] B10 WAIT for the Manager's approval, then run the single final test on the held-out season. Log the exact result. Do not re-run.
+- [x] B10 WAIT for the Manager's approval, then run the single final test on the held-out season. Log the exact result. Do not re-run.
 
 ## INTERN (runs and small stuff)
 

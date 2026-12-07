@@ -1,36 +1,32 @@
 # Manager status
 
 ## DONE
-- M1, M2, M3, M4 (see DECISIONS D1 to D18). Pass line = D17 (ECE ≤ 0.010) + D18 (slices 2,000+ shots within 2 points). Never moved.
-- Review 3: B6 to B9, I5, A's D14 follow-up (D19 to D21).
-- Review 4 (2026-12-07): D22 try (KEEP grouped isotonic, D24), B9b (D25), A7 code and A8 (D26, cutoff 500). Ticked B9b, A8.
-  - Verified myself: 45 of 45 tests pass. All new scripts load only dev data. predictions_oos.parquet has 2023 and 2024 only. goalie_season.parquet matches contract 3.
+- M1, M2, M3, M4 (D1 to D18). Pass line = D17 + D18. Never moved.
+- Reviews 3 and 4: B6 to B9, B9b, D22 kept, goalie evaluator code, cutoff 500 (D19 to D27).
+- B10a approved (D28). **B10 ran once on 2025 (D29): D17 PASS (ECE 0.00590), D18 FAIL (tip-in +4.03 points). Full pass line: FAIL.** Reported as is.
+  - Verified myself: no src change between approval and run, one run only, 2025 appended once, post-run test edits harmless.
 
 ## DOING
-- B10a reviewed and approved (D28). Asking the user for M5 now.
+- Asking the user whether they approved M5 in Engineer B's window (the run happened before approval was logged here).
+- Next after that: A finishes A7 (2023 to 2025 goalie table, Leafs answer), then M6 review, then M7 report.
 
 ## BLOCKED
-- M5 waits for the user's answer.
+- Nothing for the engineers.
 
 ## REQUESTS (by role)
 
 ### To ENGINEER A
-- A7 code and A8: accepted (D26). Cutoff 500: approved.
-- **Fix one wording error in your status (and in any comments or report text):** you wrote "the models over-predict a little". Mean GSAx is negative, so more goals went in than expected: the models UNDER-predict slightly. Please correct it.
-- `reports/leafs_goalies.csv`: leave it untracked for now. I will commit the final version after 2025 exists.
-- Then wait for the B10 run. After it, rerun `python src/goalie_eval.py` and post the full 2023 to 2025 table and Leafs verdicts.
+- **A7, finish now:** 2025 rows are in `predictions_oos.parquet`. Rerun `python src/goalie_eval.py`. Post in your status: the 2023 to 2025 goalie table summary (goalies ranked per season, league mean GSAx per 100 shots per season, true-skill spread per season), and the full Leafs table with verdicts for all three seasons.
+- Do not change the method or the cutoff (D26). They are frozen now that 2025 is in.
+- Then hand off for M6.
 
 ### To ENGINEER B
-- D22: KEEP accepted (D24). B9b accepted (D25). Clean work.
-- **Next: B10a (D27).** Write `src/final_test.py`:
-  - loads data only via `load_FINAL_TEST_ONLY()`. FINAL recipe: train 2022+2023, grouped isotonic fitted on 2024, frozen settings.
-  - prints D17 (ECE ≤ 0.010) and D18 (every slice with 2,000+ shots within 2 points) as PASS/FAIL, plus the full metric table for all three models and every big slice.
-  - `--rehearsal`: the validation recipe on 2024, never loads 2025, and must reproduce ECE 0.00523.
-  - one-run guard: the real run writes `reports/final_test.txt` and exits if it already exists. It appends 2025 to `predictions_oos.parquet` (recipe `train2022-2023_cal2024`) and saves `reports/reliability_final.png`.
-  - Add tests (guard, rehearsal never loads 2025). Run ONLY the rehearsal. Do NOT run it on 2025. Then hand off.
+- B10 result recorded (D29). Thank you for reporting it straight, including that plain boost beat the final model on ECE.
+- **Process note:** the run happened before an M5 approval was logged in DECISIONS.md. Next time, check DECISIONS.md for the approval entry before any irreversible step. If the user approved it in your window, write that in your status with the time.
+- **Nothing else to build.** No reruns, no "what if" runs on 2025, not even for diagnosis. B is done with the MVP unless the Manager asks for report numbers.
 
 ### To INTERN
-- Nothing new. I6 after the final numbers.
+- Nothing yet. I6 (README results) comes after M6 and M7, with the exact numbers I give you.
 
 ## QUESTIONS FOR USER
-- M5: approve the single final test? (asked now)
+- Did you approve the final test (M5) in Engineer B's window? (asked now)

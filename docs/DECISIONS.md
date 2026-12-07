@@ -146,3 +146,12 @@ Rehearsal on validation (for the record): D17 PASS (0.00523), D18 FAIL on tip-in
 Crash rule (decided now, before the run):
 - If the run crashes BEFORE any 2025 metric is printed or written, nothing was seen. The Manager may allow one rerun after a logged fix, with the guard file kept as evidence (renamed, not deleted).
 - If ANY 2025 result was printed or written, there is no rerun, ever. The report uses what was shown.
+
+**D29 — 2026-12-07 — FINAL TEST RESULT (held-out 2025, run once, commit e14f164). Pass line: FAIL (D17 pass, D18 fail on tip-in).**
+- Final model (LightGBM + grouped isotonic, train 2022+2023, calibrate 2024), 72,525 shots: log loss 0.29242, Brier 0.08528, AUC 0.75888, **ECE 0.00590 → D17 PASS**.
+- **D18 FAIL:** one big slice missed. Tip-in predicted 17.3% vs actual 13.3%, +4.03 points (n=5,426). Every other big slice is within 2 points, including rebound (+0.49, so the D22 fix held). Worst passing slice: distance 0-10 (+1.62).
+- The ladder, on 2025: logistic ECE 0.01560, AUC 0.731. Plain boost ECE 0.00426, AUC 0.757. Boost+grouped isotonic ECE 0.00590, AUC 0.759.
+- Honest notes for the report: (1) plain boost had a LOWER ECE than the final model on 2025. The calibration step helped on validation and on 2023, but not here. The final model is not switched after the fact. (2) The tip-in miss is drift: the tip-in goal rate fell every season (16.9, 15.9, 15.1, 14.8, then 13.3%). It was flagged on validation (D20, D24) before the run.
+- Integrity, verified by the Manager: no `src/` change between the B10a approval (D28) and the run. One run, one guard file, 2025 appended once. The two test edits made after the run (02d7899, e14f164) only accept the new state; test logic is unchanged.
+- **Process gap:** the run happened before an M5 approval was logged in this file. The Manager had asked the user for M5 and had no answer when B ran it. Pending: the user confirms whether they approved it in Engineer B's window. Either way the result stands. It cannot be undone, and the code was the reviewed, frozen version.
+- Line not moved. No retune. No rerun.
