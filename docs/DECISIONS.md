@@ -60,3 +60,17 @@ Reason: the table used the API's `20252026` format, so `season == 2025` would ha
 **D13 — 2026-12-07 — Real shots.parquet approved for Engineer B's development (M2 data part).**
 Decision: B uses the real file. It must be loaded through ONE function in `src/split.py` that drops `season == 2025` immediately after reading, with a test proving no 2025 rows come out. The final test (B10) gets 2025 through a separate, clearly named function, and only after M5.
 Reason: the table matches contract 1 and passes the sanity check. A's open fixes (check script and downloader output) do not change the table.
+
+**D14 — 2026-12-07 — Missing `shot_type` leaks the answer. Keep the rows, fill the feature.**
+Finding (Engineer B, confirmed by the Manager on 2021-2024 only): 48 of 48 shots with a missing `shot_type` are goals. As a feature, "missing" would reveal the answer.
+Decision: keep these rows in `shots.parquet` with `shot_type` left null (the goalie evaluator needs every goal). `src/features.py` fills missing `shot_type` with "wrist" (B's guard, accepted). Slice tables may still show them as "unknown".
+Follow-up: Engineer A finds the cause in the raw feed (dev seasons only) and adds a general check to `check_shots.py`: for every column with missing values, the goal rate of missing rows must not be far from the rest (2021-2024 only).
+Reason: a missing value that only happens on goals is a future-information leak, the same kind of thing as a post-shot feature.
+
+**D15 — 2026-12-07 — Held-out row counts may be shown. Reaffirms D7.**
+Decision: the 2025 row count and game count may be printed and pasted. Only the 2025 goal rate (or anything built from 2025 outcomes) stays hidden until the final test.
+Reason: the intern stopped I5, correctly, out of caution. Counts reveal nothing about outcomes.
+
+**D16 — 2026-12-07 — Old 2025 goal rate in git history: accepted, no history rewrite.**
+Decision: commit 59d9d98 (Engineer A's first status) showed the 2025 goal rate. It is now removed from the file. History is not rewritten. Engineer B reports never reading it. All model settings are frozen on validation (D11), so the base rate cannot have been tuned on. The report will say this in its limits section.
+Reason: rewriting shared history while four windows commit to the same repo risks more harm than a base rate nobody used.
