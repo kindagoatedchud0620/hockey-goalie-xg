@@ -97,6 +97,24 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## V2-A2 DONE: MoneyPuck data, field check, matching (D39)
+**Match rate is far above the 95% line. No stop needed.**
+| season | our shots | matched | rate | our goals (matched) | MoneyPuck goals (matched) | `is_goal` disagrees |
+|---|---|---|---|---|---|---|
+| 2022 (fit only) | 81,508 | 81,442 | 99.92% | 7,787 | 7,787 | 0 |
+| 2023 | 78,994 | 78,839 | 99.80% | 7,619 | 7,619 | 0 |
+| 2024 | 73,666 | 73,329 | 99.54% | 7,351 | 7,352 | 1 |
+Goal counts agree on 233,610 matched shots except ONE shot in 2024. 3 MoneyPuck shots in 2022 had no shooter id and were dropped (cannot be matched).
+- **Download:** `src/download_moneypuck.py`, 2022, 2023, 2024 only (2025 never requested), the three files the MoneyPuck data page lists, one request each, 69 MB each, in `data/external/moneypuck/` (ignored by git). Resumable.
+- **Fields:** checked against a real file, written under "MoneyPuck" in `docs/api-field-notes.md` (the file you asked me to put it in). Nothing missing. Key facts: `time` is seconds since GAME start (same as our `game_seconds`); `game_id` is the last 5 digits of ours; `event` is SHOT, GOAL or MISS, no blocked shots; period 5 is the shootout; playoffs have game ids from 30001.
+- **Terms:** free for non-commercial use and journalists; "clearly credit MoneyPuck.com in all cases where you are showing anything using our data as an input"; non-approved scraping gets blocked, so only the listed files are fetched. This project is non-commercial. The report must carry the credit line.
+- **Matching** (`src/moneypuck_match.py`, one command): their on-goal regular-season shots (no empty net, no shootout, shooter present) matched to our shots on (game, period, seconds, shooter). When several shots share that key (rebounds in one second) the n-th pairs with the n-th, so no shot matches twice. It stops with an error if any season falls under 95%.
+- **Output:** `data/processed/moneypuck_matched.parquet`, 233,610 rows, 2022 to 2024. Columns: `shot_id`, `game_id`, `season`, `is_goal`, `goalie_id`, `defending_team_id`, `mp_is_goal`, `mp_xgoal`, `p_boost_cal`. The three extra id columns are so V2-A3 can feed `build_goalie_season` without another join. `p_boost_cal` is filled for 2023 and 2024 and empty for 2022 (81,442 rows), as asked. No duplicate `shot_id`s.
+- **Reading 2025:** none. Our shots come from `split.load_dev()`. Predictions are read with `filters=[("season", "in", [2023, 2024])]` inside the parquet read.
+- **For B's conversion:** MoneyPuck raw xG averages 0.075, 0.072, 0.072 (2022-2024) while the on-goal goal rate is 0.096, 0.097, 0.100. Raw xG is not on our footing, as D39 expected.
+- **Tests:** `tests/test_data_moneypuck_match.py`, 4 tests (exact match, unmatched shot left out, wrong shooter or time does not match, no double matching in a one-second pile-up). 73 pass in total.
+HANDOFF to Manager (V2-B2 can start; V2-A3 waits for B2).
+
 ## V2-A1 DONE: `src/shooter_skill.py` (D37)
 - `add_shooter_skill(df, league_rate)` returns a copy of the frame plus `shooter_skill` = (past goals + 100 x league_rate) / (past shots + 100). K = 100 is a constant at the top of the file. Pure function: no file reads, nothing written, `shots.parquet` and contract 1 untouched.
 - "Past" = same shooter, game_date strictly before this shot's date (same game and same day left out). Earlier seasons count if they are in the frame you pass. No past = exactly `league_rate`. Built as a per-shooter-per-day running total minus the day itself, so row order cannot matter.
