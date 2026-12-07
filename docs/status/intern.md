@@ -48,7 +48,27 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
-## DONE (V2-I2) with one FAILING check, needs Manager decision
+## DONE (V3-I1): PyMC pinned and tested
+- Python in .venv: 3.14.10. Newest PyMC release: 6.4.0. Installs fine on Python 3.14.
+- Dry run first: 6.4.0 changes NO other pinned package (numpy, pandas, scipy, scikit-learn, lightgbm, pyarrow, requests, matplotlib, pytest all unchanged). Only adds PyMC and its own dependencies (pytensor, arviz, numba, etc.).
+- Added `pymc==6.4.0` to requirements.txt (only change; file kept alphabetical).
+- Installed into .venv. Pins re-checked after install: numpy 2.5.5, pandas 3.1.2, scipy 1.18.1, scikit-learn 1.9.1, lightgbm 4.7.0, pyarrow 26.0.1, requests 2.34.2, matplotlib 3.11.2, pytest 9.2.0. All unchanged.
+- Output of import + tiny test model (2 chains, 500 tune, 500 draws, seed 42), exactly as printed:
+
+```
+Initializing NUTS using jitter+adapt_diag...
+Sequential sampling (2 chains in 1 job)
+NUTS: [mu, sigma]
+Sampling 2 chains for 500 tune and 500 draw iterations (1_000 + 1_000 draws total) took 0 seconds.
+pymc.__version__ = 6.4.0
+mu mean = 1.472  (true 1.5)
+sigma mean = 0.888  (true 1.0)
+divergences = 0
+```
+- Whole process took about 10.5 s wall time.
+- Guardrail tests: 12 passed (MoneyPuck "2025" check is green now after Engineer A's rewording in 92f0a8b).
+
+## DONE (V2-I2) with one FAILING check (now resolved by 92f0a8b)
 - Added to tests/test_guardrails.py (now 13 tests; 11 pass, 1 fails):
   - `test_no_moneypuck_feature_names`: no feature has "moneypuck", "xgoal" or "p_moneypuck". PASS.
   - `test_moneypuck_code_never_loads_2025`: for the 3 MoneyPuck files: no `load_FINAL_TEST_ONLY`, and no text "2025". Missing file = pytest.skip. All 3 files exist, so none skipped.
