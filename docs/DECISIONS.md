@@ -248,3 +248,10 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - **If it wins AND passes the fit checks:** it becomes the official goalie table and Leafs answer. Otherwise it is a second view in the report and the current table stays official.
 - The 2025 goalie rows are already in the official table (D31). This uses no new shot-model run, so the "touch 2025 once" rule for the shot model holds.
 - PyMC is allowed in V3 (CLAUDE.md). Free.
+
+**D42 — 2026-12-07 — V3 hierarchical model reviewed. Does not win the D41 test. Current table stays official.**
+- **Fit-check deviation, approved by the user:** A's first fit failed (205 divergences at the default `target_accept` 0.8). A stopped as D41 requires. Raising `target_accept` (0.95, then 0.99) was approved by the user in A's window, but it was not recorded here before A acted. The user confirmed it to the Manager. It is a sampler step-size setting only: model, priors, data and the pass thresholds are unchanged. At 0.99: 0 divergences, R-hat 1.003, ESS 1,007. Habit for everyone: approvals given in another window get one line in your status before you act on them.
+- Manager replay of `goalie_hier.py` and `hier_prediction_check.py` gives identical numbers. 85 of 85 tests pass. PyMC pinned at 6.4.0 (V3-I1), no other pin changed.
+- Prediction test (fit 2023+2024, predict 2025, 64 goalies): current 1.19265, hierarchical 1.19721. **Not strictly lower, so it does not win.** Bootstrap range of the difference −0.22 to +0.20: a tie. Both barely beat "average" (1.22186).
+- tau_career 0.34, tau_season 0.47 (goals per 100 shots): season-to-season swings are as large as the steady skill gap.
+- No Leafs verdict changes. Report section 10 written. `reports/leafs_goalies_hier.csv` committed.

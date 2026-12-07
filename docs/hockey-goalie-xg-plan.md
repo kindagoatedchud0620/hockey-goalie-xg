@@ -302,7 +302,7 @@ Small bit of code, test it, then next step. No giant untested pile.
 
 ### 9.8 Version 3: later
 - [ ] Goalie vs defense split
-- [ ] Hierarchical model, check if rankings change
+- [x] Hierarchical model, check if rankings change
 - [ ] Blender 3D sim (decide: pre-rendered video or web export)
 - [ ] Published article
 

@@ -77,11 +77,11 @@ Tick when done and reviewed. Statuses live in docs/status/.
 
 ## VERSION 3
 
-- [ ] Hierarchical model. Design: D41.
-  - [ ] V3-I1 Intern: pin PyMC in requirements.txt, confirm it installs and imports.
-  - [ ] V3-A1 Engineer A: `src/goalie_hier.py`, fit, fit checks, comparison with the current table, Leafs.
-  - [ ] V3-B1 Engineer B: `src/hier_prediction_check.py`, the 2025 prediction test.
-  - [ ] V3-M1 Manager: review, report section 10, decide official table by the D41 rule.
+- [x] Hierarchical model. Design: D41.
+  - [x] V3-I1 Intern: pin PyMC in requirements.txt, confirm it installs and imports.
+  - [x] V3-A1 Engineer A: `src/goalie_hier.py`, fit, fit checks, comparison with the current table, Leafs.
+  - [x] V3-B1 Engineer B: `src/hier_prediction_check.py`, the 2025 prediction test.
+  - [x] V3-M1 Manager: review, report section 10, decide official table by the D41 rule.
 - [ ] Goalie vs defense split
 - [ ] Blender 3D sim
 - [ ] Article or web page

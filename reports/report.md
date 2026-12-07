@@ -180,6 +180,40 @@ Some shooters finish better than others, and the MVP model has no idea who is sh
 
 **Reading it:** MoneyPuck is the better shot model. That is expected: it likely uses more inputs per shot, and its model may have been trained on these same seasons, which would favour it. Our 2023 predictions also come from a model trained on one season only. **But the goalie answer barely moves when the shot model changes, so the Leafs answer does not depend on our model's weaknesses.**
 
+## 10. Version 3: pooling each goalie's seasons (hierarchical model)
+
+Until now each goalie-season stood alone. A hierarchical model (PyMC) gives each goalie a **career level** plus a **season wobble**, so a goalie's other seasons inform each one (D41). Same inputs as section 5: goals above the average goalie per goalie-season, 2023-24 to 2025-26, with its known luck noise. No shot model was rerun.
+
+- **Fit checks** (0 divergences, R-hat under 1.01, effective samples 400+): passed after raising the sampler's `target_accept` setting to 0.99 (the default 0.8 gave 205 divergences, 0.95 gave 2). This setting makes the sampler take more careful steps; it does not change the model or the data. The user approved the change (D42).
+- **How big is real goalie skill?** Career spread between goalies: 0.34 goals per 100 shots (95% range 0.03 to 0.61). Year-to-year wobble for one goalie: 0.47 (0.14 to 0.73). **A goalie's swing from one season to the next is as big as the steady gap between goalies.**
+
+**The test, fixed before the run:** fit on 2023-24 and 2024-25 only, then predict each goalie's 2025-26 number (64 goalies with 500+ shots). The hierarchical model becomes official only if its error is strictly lower.
+
+| method | prediction error (lower is better) |
+|---|---|
+| current (each goalie's latest earlier season, shrunk) | 1.193 |
+| hierarchical (career level) | 1.197 |
+| always guess "average" | 1.222 |
+
+**Result: it does not win.** It is a tie in practice (the difference is far inside its 95% range of −0.22 to +0.20). Neither method beats "everyone is average" by much (about 2%). **Last season's goalie numbers barely predict next season's.** The section 5 table stays official.
+
+**The Leafs under both methods:** no verdict changes. Every range still includes average.
+
+| goalie | season | current | hierarchical |
+|---|---|---|---|
+| Ilya Samsonov | 2023-24 | −4.6, 64th | −5.3, 63rd |
+| Joseph Woll | 2023-24 | +1.2, 24th | +1.6, 26th |
+| Martin Jones | 2023-24 | +0.3, 36th | +0.3, 35th |
+| Anthony Stolarz | 2024-25 | +10.0, 8th | +7.5, 7th |
+| Joseph Woll | 2024-25 | +5.4, 17th | +3.7, 16th |
+| Anthony Stolarz | 2025-26 | −0.3, 36th | +2.1, 21st |
+| Joseph Woll | 2025-26 | −0.9, 44th | +0.6, 35th |
+| Dennis Hildeby | 2025-26 | +2.6, 22nd | +1.7, 27th |
+
+**Career levels** (goals above average per 1,000 shots, 95% range): Stolarz +3.7 (−2.1 to +12.2), Woll +1.1 (−4.5 to +7.7), Hildeby +0.8 (−5.9 to +8.3), Samsonov −2.3 (−9.8 to +3.6). All four include zero.
+
+**Reading it:** pooling seasons does not sharpen the Leafs answer. It backs it: goalie seasons are mostly noise, and no Leafs goalie is clearly good or bad, by season or by career.
+
 ## How to reproduce
 
 ```bash
@@ -197,6 +231,8 @@ python src/download_moneypuck.py   # MoneyPuck shot files 2022-2024 (free, credi
 python src/moneypuck_match.py      # match their shots to ours
 python src/compare_moneypuck.py    # shot-level comparison
 python src/moneypuck_goalies.py    # goalie-level comparison
+python src/goalie_hier.py          # Version 3 hierarchical goalie model
+python src/hier_prediction_check.py   # its 2025-26 prediction test
 pytest
 ```
 
