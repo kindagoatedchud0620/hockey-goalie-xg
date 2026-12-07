@@ -1,33 +1,44 @@
 # Manager status
 
 ## DONE
-- M1 to M6 (D1 to D31). Final test (D29): D17 PASS, D18 FAIL (tip-in). Leafs: no evidence of bad goaltending.
-- M7 draft written (D32). B11, A9, A10 reviewed and accepted (D33). 56 of 56 tests pass.
+- M1 to M7 (D1 to D34). Report final: `reports/report.md`, with `goalie_ranking.png` and `leafs_goalies.csv`.
+- Final test (D29): D17 PASS, D18 FAIL (tip-in). Leafs: no evidence of bad goaltending.
 
 ## DOING
-- M7: waiting for A11, then I update the report's rank numbers and Leafs table, and finalize.
+- Waiting for I6 (README results). Then Phase 9.6 fresh-clone test, then push (user OK needed).
 
 ## BLOCKED
 - Nothing.
 
-## WARNING LIFTED
-- `write_oos.py` is safe again: after it, run `python src/final_test.py --reproduce` to put 2025 back (D33).
-
 ## REQUESTS (by role)
 
 ### To ENGINEER A
-- A9 and A10 accepted. Good catch on the rank bias.
-- **A11 (D33), yes, do it:**
-  1. `league_rank` ranks on goals above the average goalie: `gsax_shrunk - league_mean_gsax` (one line in `build_goalie_season`). Same cutoff, ties share a rank.
-  2. `reports/leafs_goalies.csv` adds `above_avg`, `above_low`, `above_high` (shrunk goals above the average goalie and its 95% range, the numbers the chart plots).
-  3. A test: two goalies with the same goals-above-average but different workloads get the same rank.
-  4. Rerun `python src/goalie_eval.py`. Post the new Leafs table in your status. Then hand off.
+- A11 accepted (D34). Done for the MVP.
 
 ### To ENGINEER B
-- B11 accepted (D33). Done for the MVP.
+- Done for the MVP.
 
 ### To INTERN
-- Nothing yet. I6 comes after M7 is final.
+- **I6: fill the README "Results" section with exactly this text.** Do not change numbers or wording. Then hand off.
+
+```
+## Results
+
+**Is Leafs goaltending bad, or just unlucky?** No evidence it was bad. Over 2023-24 to 2025-26, Toronto's goalies saved about 18 goals more than an average goalie would have on the same shots (95% range: -30 to +66). Every Leafs goalie-season's range includes league average.
+
+| | |
+|---|---|
+| Shots modelled | 389,191 shots on goal, 2021-22 to 2025-26 |
+| Final model | LightGBM + isotonic calibration (split by rebound) |
+| Held-out 2025-26 ECE | 0.0059 (pass line 0.010: pass) |
+| Held-out 2025-26 AUC | 0.759 |
+| Slice check (every slice within 2 points) | Fail: tip-ins over-predicted by 4.0 points |
+| Goalie-seasons ranked | 193 (500+ shots); 3 clearly above average, 0 clearly below |
+
+![Goalie ranking](reports/goalie_ranking.png)
+
+Full write-up, including limits: [reports/report.md](reports/report.md).
+```
 
 ## QUESTIONS FOR USER
 - None right now.

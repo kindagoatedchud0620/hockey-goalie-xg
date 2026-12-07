@@ -12,7 +12,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] M5 Approve the single final test on the held-out season.
   - Manager note: the user approved it in B's window (D30). Result in D29.
 - [x] M6 Review goalie evaluator and Leafs result.
-- [ ] M7 Own the final report. Tick the plan boxes.
+- [x] M7 Own the final report. Tick the plan boxes.
 
 ## ENGINEER A (data, then goalie evaluator)
 
@@ -32,7 +32,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] A8 tests/test_goalie_*.py
 - [x] A9 Small follow-ups from M6 (D31): 3-season combined Toronto row printed by goalie_eval.py (sum of vs_league, noise combined as square root of summed squares, labelled), and fix the "barely" wording in status.
 - [x] A10 reports/goalie_ranking.png (D32): one panel per season, ranked goalies, shrunk GSAx with 95% ranges, league-mean line, Leafs highlighted.
-- [ ] A11 (D33) league_rank on goals above the average goalie; Leafs CSV adds above_avg, above_low, above_high; test; rerun goalie_eval.py.
+- [x] A11 (D33) league_rank on goals above the average goalie; Leafs CSV adds above_avg, above_low, above_high; test; rerun goalie_eval.py.
 
 ## ENGINEER B (models and calibration)
 

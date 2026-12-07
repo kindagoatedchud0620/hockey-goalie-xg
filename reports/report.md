@@ -71,7 +71,7 @@ ECE (expected calibration error) is the average gap between predicted and actual
 ## 5. Goalie ranking
 
 - GSAx needs honest predictions: shots the model never trained on. So each season is predicted only from earlier seasons (D23): 2023 from 2021 (calibrated on 2022), 2024 from the validation recipe, 2025 from the final test. **2021 and 2022 get no ranking:** nothing earlier exists to predict them honestly.
-- Each goalie's GSAx is shrunk toward the league average with empirical Bayes, fitted per season. Goalies with few shots are pulled harder. Each gets a 95% range. Only goalies with 500+ shots in a season get a rank (D26).
+- Each goalie's GSAx is shrunk toward the league average with empirical Bayes, fitted per season. Goalies with few shots are pulled harder. Each gets a 95% range. Only goalies with 500+ shots in a season get a rank (D26). Ranks are by goals above the average goalie on the same workload (D33).
 - 299 goalie-seasons; **193 ranked** (66, 62, 65).
 - Size of real goalie skill (spread of true GSAx per 100 shots): 0.59, 0.85, 0.75.
 - League "average" is not exactly zero: each season's model has a small bias (mean GSAx per 100 shots: -0.51, -0.34, +0.23). Every verdict compares a goalie to that season's league mean, not to 0.
@@ -81,18 +81,18 @@ ECE (expected calibration error) is the average gap between predicted and actual
 
 ## 6. The Leafs
 
-**Each goalie** (shrunk GSAx in goals, 95% range, rank among goalies with 500+ shots):
+**Each goalie** (goals saved above an average goalie on the same shots, shrunk, with 95% range; rank among goalies with 500+ shots):
 
-| goalie | season | shots | GSAx | 95% range | rank | verdict |
+| goalie | season | shots | vs average goalie | 95% range | rank | verdict |
 |---|---|---|---|---|---|---|
-| Martin Jones | 2023-24 | 574 | -2.6 | -8.5 to +3.3 | 18 of 66 | includes average |
-| Joseph Woll | 2023-24 | 770 | -2.7 | -10.5 to +5.0 | 19 of 66 | includes average |
-| Ilya Samsonov | 2023-24 | 1,085 | -10.2 | -20.5 to +0.1 | 60 of 66 | includes average |
-| Anthony Stolarz | 2024-25 | 955 | +6.7 | -4.7 to +18.2 | 5 of 62 | includes average |
-| Joseph Woll | 2024-25 | 1,216 | +1.3 | -12.7 to +15.2 | 18 of 62 | includes average |
-| Dennis Hildeby | 2025-26 | 548 | +3.9 | -3.0 to +10.8 | 28 of 65 | includes average |
-| Joseph Woll | 2025-26 | 1,220 | +1.9 | -11.4 to +15.2 | 36 of 65 | includes average |
-| Anthony Stolarz | 2025-26 | 708 | +1.4 | -7.3 to +10.0 | 41 of 65 | includes average |
+| Joseph Woll | 2023-24 | 770 | +1.2 | -6.5 to +8.9 | 24 of 66 | includes average |
+| Martin Jones | 2023-24 | 574 | +0.3 | -5.6 to +6.3 | 36 of 66 | includes average |
+| Ilya Samsonov | 2023-24 | 1,085 | -4.6 | -14.9 to +5.7 | 64 of 66 | includes average |
+| Anthony Stolarz | 2024-25 | 955 | +10.0 | -1.5 to +21.5 | 8 of 62 | includes average |
+| Joseph Woll | 2024-25 | 1,216 | +5.4 | -8.6 to +19.3 | 17 of 62 | includes average |
+| Dennis Hildeby | 2025-26 | 548 | +2.6 | -4.3 to +9.5 | 22 of 65 | includes average |
+| Anthony Stolarz | 2025-26 | 708 | -0.3 | -8.9 to +8.3 | 36 of 65 | includes average |
+| Joseph Woll | 2025-26 | 1,220 | -0.9 | -14.2 to +12.3 | 44 of 65 | includes average |
 
 Not ranked (under 500 shots): Murray and Hildeby in 2024-25, Primeau and Akhtyamov in 2025-26. Full table: `leafs_goalies.csv`.
 
@@ -105,7 +105,7 @@ Not ranked (under 500 shots): Murray and Hildeby in 2024-25, Primeau and Akhtyam
 | 2025-26 | 2,638 | 271 | 277.1 | -0.1 | -29.4 to +29.2 |
 | **3 seasons** | **7,453** | **726** | **729.9** | **+18.2** | **-29.8 to +66.1** |
 
-**Verdict: not bad, not proven good.** Samsonov's 2023-24 was the weakest season (60th of 66), but even his range includes average. Stolarz's 2024-25 was the best (5th of 62), and his range includes average too.
+**Verdict: not bad, not proven good.** Samsonov's 2023-24 was the weakest season (64th of 66), but even his range includes average. Stolarz's 2024-25 was the best (8th of 62), and his range includes average too.
 
 ## 7. What could be wrong (limits)
 
@@ -114,6 +114,7 @@ Not ranked (under 500 shots): Murray and Hildeby in 2024-25, Primeau and Akhtyam
 - **Drift.** Goal rates change year to year (all shots up, rebounds and tip-ins down). Each season's model inherits some of last year's world.
 - **2023-24 is the weakest season to trust:** its model learned from only one season (D23).
 - **No tracking data:** no screens, passes before the shot, or goalie position. Public play-by-play has a ceiling.
+- **Rank fix after seeing results (D33):** ranks first sorted on goals vs the model, which pushed busy goalies down in seasons where the model ran low. They were changed to goals vs an average goalie, the same measure the verdicts and the chart use. It moved Leafs ranks both ways (Jones 18th to 36th, Hildeby 28th to 22nd). No verdict or GSAx value changed.
 - **Shrinkage treats each goalie-season on its own.** A goalie's other seasons are not pooled (a hierarchical model is on the Version 3 list).
 - **Data quirks handled:** the feed leaves shot type off some goals. Left as is, "missing" would have revealed the answer, so the model fills it with "wrist" (D14). Goals and penalty shots also needed special handling (D3, D5).
 - **Held-out season exposure, recorded:** before the final test, the 2025 goal rate appeared once in a status file and in the sanity-check output. No model setting was chosen with it (D7, D16).

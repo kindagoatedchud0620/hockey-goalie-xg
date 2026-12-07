@@ -181,3 +181,8 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - **Rank fix (Engineer A's finding):** `league_rank` sorted on `gsax_shrunk` (goals vs the model), but an average goalie scores `mu × shots`, not 0. With mu = -0.51 per 100 shots in 2023, busy average goalies ranked too low (rank correlation with the fixed order: 0.81 in 2023). Decision: rank on `gsax_shrunk - league mean for that workload`, the same measure the verdicts (D26) and the chart already use.
   - This is a bug fix, made after the results were seen, so it is disclosed. It moves Leafs ranks both ways (Jones 2023: 18 → 36; Hildeby 2025: 28 → 22), so it does not favour one answer. Verdicts and GSAx values do not change.
 - Report consistency: the Leafs CSV adds `above_avg`, `above_low`, `above_high` (goals above the average goalie, shrunk, 95% range). The report's Leafs table uses these, matching the chart.
+
+**D34 — 2026-12-07 — A11 accepted. M7 report final.**
+- A11 verified by rerun: 58 of 58 tests pass. Ranks now on goals above the average goalie. Leafs ranks: Woll 24, Jones 36, Samsonov 64 (of 66, 2023); Stolarz 8, Woll 17 (of 62, 2024); Hildeby 22, Stolarz 36, Woll 44 (of 65, 2025). Verdicts and GSAx unchanged; 3 of 193 still clearly above, 0 below.
+- `reports/report.md` final. Leafs table shows goals vs an average goalie (matches the chart). The rank fix is disclosed in the limits section.
+- `reports/goalie_ranking.png` and `reports/leafs_goalies.csv` are committed as final outputs.
