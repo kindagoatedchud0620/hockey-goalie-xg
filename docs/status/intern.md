@@ -13,7 +13,7 @@
   - slices run forward in time
 
 ## DOING
-- Nothing. I6 waiting.
+- Nothing. I6 done. Handed off.
 
 ## DONE (I5, run on user's direct request)
 - `.venv/bin/python src/check_shots.py`, exit code 0. Output exactly as printed:
@@ -48,8 +48,12 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## DONE (I6)
+- README "Results" section filled with the Manager's exact text from docs/status/manager.md (REQUESTS, To INTERN). Checked: block matches README verbatim. Links checked: reports/goalie_ranking.png and reports/report.md exist.
+
 ## BLOCKED
-- I6 (fill README results): WAITING. Not started.
+- Nothing.
+- (Old I6 wait note removed.)
   - Manager note in TASKS.md: "I6 comes after M7, with the exact numbers I give you."
   - M7 (Manager report) is still open. No "final numbers" have been handed to intern.
   - I will not copy numbers from DECISIONS.md or the Manager status. Brief says fill exactly as given.
