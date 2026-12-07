@@ -166,6 +166,79 @@ D37 RULE
 VERDICT: shooter skill DOES NOT HELP (rule not met)
 ```
 
+## V2-B2: DONE. MoneyPuck shot-level comparison, run ONCE (report-only, no pass rule)
+Command: `python src/compare_moneypuck.py`. Reads A's `moneypuck_matched.parquet` (2022-2024 only) and `load_dev()` for slice columns. Never loads the held-out season, never calls `load_FINAL_TEST_ONLY` (a test checks the source text). MoneyPuck is a yardstick only.
+Conversion (D39): isotonic regression of MoneyPuck xG onto actual goals, fitted on the PRIOR season's matched shots (2022 converts 2023, 2023 converts 2024). Same shots for both models. Saved `data/processed/moneypuck_converted.parquet` (contract-2 style columns + `p_boost_cal` + `p_moneypuck`, 2023 and 2024, 152,168 shots) for A3. Plot: reports/reliability_moneypuck.png (two panels). Tests: tests/test_model_moneypuck.py (3), 76 pass.
+
+Summary (matched shots, both models on the same shots):
+| season | model | log loss | Brier | AUC | ECE |
+|---|---|---|---|---|---|
+| 2023 (78,839) | ours | 0.28130 | 0.08111 | 0.75301 | 0.00538 |
+| | MoneyPuck converted | 0.26729 | 0.07675 | 0.78292 | 0.01039 |
+| 2024 (73,329) | ours | 0.28697 | 0.08325 | 0.75493 | 0.00502 |
+| | MoneyPuck converted | 0.27784 | 0.07984 | 0.76884 | 0.00416 |
+Plain reading:
+- MoneyPuck is the better ranker and the better scorer. Log loss gap (ours minus theirs): +0.01401 in 2023 (95% range +0.01237 to +0.01565) and +0.00914 in 2024 (+0.00760 to +0.01067). Positive = ours worse. Both ranges are clear of zero. AUC 0.783 vs 0.753 (2023), 0.769 vs 0.755 (2024).
+- Calibration is closer. 2023: ours ECE 0.0054 vs theirs 0.0104 (ours better). 2024: ours 0.0050 vs theirs 0.0042 (theirs a hair better). Not a clear winner on ECE.
+- Raw (unconverted) MoneyPuck xG has a much worse ECE (0.030 and 0.034). Conversion is needed for a fair test. It also helps their log loss in 2023 (0.27606 -> 0.26729) and 2024 (0.28948 -> 0.27784).
+- Slices (2000+ shots): the two models miss in different places. MoneyPuck over-rates rebounds by +6.9 pts (2023) and +5.4 pts (2024); ours is +2.3 and +0.2. MoneyPuck under-rates snap shots by -2.8 and -1.4 pts and 20-30 ft shots by -3.1 and -1.9; ours -1.5/-0.4 and -1.6/-0.6. Ours misses tip-in +3.2 in 2024 (as in the MVP). MoneyPuck tip-in +1.9. 2023 short-handed ours -2.1.
+- Why MoneyPuck may be better (not proven here): it likely uses more inputs per shot than our table, and its model may have been trained on these same seasons (in-sample), which favours them (D39 known limit). Our 2023 model had only one training season. So this is not a fair fight and says nothing about the final test.
+- Nothing here changes the MVP model, the final-test result, the goalie table or the Leafs answer.
+
+```
+
+===== 2023: 78839 matched shots, 7619 goals (conversion fitted on 2022: 81442 shots) =====
+                               log_loss    brier      auc      ece
+ours (p_boost_cal)              0.28130  0.08111  0.75301  0.00538
+MoneyPuck converted             0.26729  0.07675  0.78292  0.01039
+MoneyPuck raw (not converted)   0.27606  0.07832  0.78287  0.02992
+log loss, ours minus MoneyPuck converted: +0.01401 (95% range +0.01237 to +0.01565); negative = ours better
+Slices with 2000+ shots (gap = predicted - actual):
+        slice        value     n    obs  pred_ours  gap_ours  pred_mp  gap_mp
+    shot_type     backhand  5887 0.1091     0.1138    0.0047   0.1200  0.0110
+    shot_type         slap  8683 0.0769     0.0710   -0.0059   0.0644 -0.0125
+    shot_type         snap 11514 0.1283     0.1137   -0.0146   0.1001 -0.0282
+    shot_type       tip-in  5569 0.1510     0.1665    0.0155   0.1545  0.0035
+    shot_type        wrist 44520 0.0815     0.0746   -0.0068   0.0781 -0.0034
+distance_band         0-10 11191 0.1903     0.1910    0.0007   0.2068  0.0165
+distance_band        10-20 13117 0.1646     0.1493   -0.0153   0.1490 -0.0156
+distance_band        20-30 11796 0.1308     0.1145   -0.0163   0.1003 -0.0305
+distance_band        30-45 20045 0.0647     0.0652    0.0005   0.0566 -0.0081
+distance_band        45-60 13375 0.0289     0.0277   -0.0012   0.0290  0.0001
+distance_band          60+  9315 0.0111     0.0118    0.0007   0.0205  0.0094
+      rebound   no rebound 73233 0.0917     0.0847   -0.0070   0.0802 -0.0114
+      rebound      rebound  5606 0.1614     0.1839    0.0225   0.2300  0.0686
+     strength         even 63126 0.0886     0.0834   -0.0052   0.0813 -0.0073
+     strength   power play 11755 0.1380     0.1365   -0.0015   0.1337 -0.0043
+     strength short handed  2234 0.0927     0.0719   -0.0207   0.0888 -0.0039
+
+===== 2024: 73329 matched shots, 7351 goals (conversion fitted on 2023: 78839 shots) =====
+                               log_loss    brier      auc      ece
+ours (p_boost_cal)              0.28697  0.08325  0.75493  0.00502
+MoneyPuck converted             0.27784  0.07984  0.76884  0.00416
+MoneyPuck raw (not converted)   0.28948  0.08194  0.76909  0.03369
+log loss, ours minus MoneyPuck converted: +0.00914 (95% range +0.00760 to +0.01067); negative = ours better
+Slices with 2000+ shots (gap = predicted - actual):
+        slice      value     n    obs  pred_ours  gap_ours  pred_mp  gap_mp
+    shot_type   backhand  5355 0.1165     0.1093   -0.0072   0.1264  0.0099
+    shot_type       slap  7919 0.0773     0.0739   -0.0034   0.0681 -0.0092
+    shot_type       snap 15668 0.1222     0.1185   -0.0038   0.1079 -0.0144
+    shot_type     tip-in  5103 0.1487     0.1804    0.0317   0.1681  0.0193
+    shot_type      wrist 36886 0.0838     0.0766   -0.0072   0.0818 -0.0020
+distance_band       0-10 10079 0.1966     0.2041    0.0075   0.2101  0.0134
+distance_band      10-20 11491 0.1707     0.1629   -0.0079   0.1642 -0.0066
+distance_band      20-30 11017 0.1382     0.1323   -0.0058   0.1195 -0.0187
+distance_band      30-45 19089 0.0725     0.0710   -0.0014   0.0663 -0.0061
+distance_band      45-60 12203 0.0311     0.0267   -0.0044   0.0306 -0.0005
+distance_band        60+  9450 0.0129     0.0102   -0.0027   0.0227  0.0098
+      rebound no rebound 68483 0.0956     0.0927   -0.0029   0.0892 -0.0064
+      rebound    rebound  4846 0.1659     0.1679    0.0020   0.2203  0.0544
+     strength       even 59815 0.0914     0.0886   -0.0028   0.0889 -0.0025
+     strength power play  9869 0.1515     0.1528    0.0013   0.1435 -0.0080
+
+wrote data/processed/moneypuck_converted.parquet
+```
+
 ## DOING
 - Nothing. B tasks all done. Waiting for Manager review.
 
