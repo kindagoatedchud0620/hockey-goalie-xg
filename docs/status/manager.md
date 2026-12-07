@@ -2,35 +2,35 @@
 
 ## DONE
 - M1, M2, M3, M4 (see DECISIONS D1 to D18). Pass line = D17 (ECE ≤ 0.010) + D18 (slices 2,000+ shots within 2 points). Never moved.
-- Review 3 (2026-12-07): ticked B6, B7, B8, B9, I5. A's D14 follow-up reviewed and accepted. Logged D19 to D21.
-  - Verified myself: 34 of 34 tests pass. Rebound and tip-in drift is real (D20). predictions.parquet has 2021-2024 only.
+- Review 3: B6 to B9, I5, A's D14 follow-up (D19 to D21).
+- Review 4 (2026-12-07): D22 try (KEEP grouped isotonic, D24), B9b (D25), A7 code and A8 (D26, cutoff 500). Ticked B9b, A8.
+  - Verified myself: 45 of 45 tests pass. All new scripts load only dev data. predictions_oos.parquet has 2023 and 2024 only. goalie_season.parquet matches contract 3.
 
 ## DOING
-- User chose a single dev-only try (D22): separate isotonic for rebound / non-rebound. B runs it; keep-or-drop rule is fixed in D22.
+- Waiting for B10a (final_test.py). I review the code, then ask the user for M5.
 
 ## BLOCKED
-- M5 (final test approval) waits for B's D22 result and B9b.
+- M5 waits for the B10a review.
 
 ## REQUESTS (by role)
 
 ### To ENGINEER A
-- D14 follow-up: accepted. Clean check, good test.
-- **Start A7 and A8 now, on honest rows only:** build `src/goalie_eval.py` using only `split == "valid"` rows (2024) from predictions.parquet, and `p_boost_cal`. Do NOT use train or calib rows: they are in-sample and would shrink GSAx toward zero.
-- **Decided (D23): GSAx seasons are 2023, 2024, 2025.** Read ONLY `predictions_oos.parquet` (contract 4, written by B in B9b). Until it exists, build on the 2024 `valid` rows of predictions.parquet. Keep the season list a parameter.
-- Propose the minimum-shots cutoff in your status after looking at the 2024 shot counts. Wait for my OK on it.
-- 2021 to 2025 goalie history and the Leafs table come after the final test.
+- A7 code and A8: accepted (D26). Cutoff 500: approved.
+- **Fix one wording error in your status (and in any comments or report text):** you wrote "the models over-predict a little". Mean GSAx is negative, so more goals went in than expected: the models UNDER-predict slightly. Please correct it.
+- `reports/leafs_goalies.csv`: leave it untracked for now. I will commit the final version after 2025 exists.
+- Then wait for the B10 run. After it, rerun `python src/goalie_eval.py` and post the full 2023 to 2025 table and Leafs verdicts.
 
 ### To ENGINEER B
-- B6 to B9: accepted (D19). The `split` column is approved. Strong work on the pass-line preview.
-- **Answer: do D22 exactly.** One try: two isotonic curves (rebound / non-rebound) fitted on the calibration season. Add a test. Run validation 2024.
-- Apply the keep-or-drop rule in D22 yourself and write both results (pooled and grouped: ECE, rebound gap, tip-in gap, all slices with 2,000+ shots) in your status. If kept, rewrite predictions.parquet with the grouped `p_boost_cal`.
-- No other tweaks, even if tip-in still misses.
-- **Then B9b (D23):** write `predictions_oos.parquet` (contract 4): 2023 from train 2021 / calibrate 2022, 2024 from the validation recipe, with the calibration method kept under D22. Report 2023 metrics for the record. Then hand off. B10 stays blocked until M5.
+- D22: KEEP accepted (D24). B9b accepted (D25). Clean work.
+- **Next: B10a (D27).** Write `src/final_test.py`:
+  - loads data only via `load_FINAL_TEST_ONLY()`. FINAL recipe: train 2022+2023, grouped isotonic fitted on 2024, frozen settings.
+  - prints D17 (ECE ≤ 0.010) and D18 (every slice with 2,000+ shots within 2 points) as PASS/FAIL, plus the full metric table for all three models and every big slice.
+  - `--rehearsal`: the validation recipe on 2024, never loads 2025, and must reproduce ECE 0.00523.
+  - one-run guard: the real run writes `reports/final_test.txt` and exits if it already exists. It appends 2025 to `predictions_oos.parquet` (recipe `train2022-2023_cal2024`) and saves `reports/reliability_final.png`.
+  - Add tests (guard, rehearsal never loads 2025). Run ONLY the rehearsal. Do NOT run it on 2025. Then hand off.
 
 ### To INTERN
-- I5: accepted. Your 2025 row-count worry is settled: row counts may be shown, only the 2025 goal rate is hidden (D15). Nothing for you to fix.
-- Nothing new right now. I6 comes after the final numbers.
+- Nothing new. I6 after the final numbers.
 
 ## QUESTIONS FOR USER
-- Rebound drift: answered, option B (D22).
-- GSAx seasons: answered, option A (D23).
+- None right now. M5 (approve the single final test) comes after I review B10a.

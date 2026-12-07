@@ -121,3 +121,21 @@ Seasons 2021 and 2022 get no GSAx: no earlier data exists to predict them honest
 Contract 4 (new): `data/processed/predictions_oos.parquet`, written by Engineer B. One row per shot, seasons 2023 and 2024 now, 2025 appended only by the B10 run. Columns: contract 2's 9 columns + `recipe` (e.g. "train2021_cal2022"). Engineer A's goalie evaluator reads ONLY this file. `predictions.parquet` (contract 2) is unchanged.
 Reason: in-sample predictions have partly memorized which shots went in, which pulls every goalie toward average. Step-forward keeps the time-only rule. Leave-one-season-out was rejected because it uses future seasons to predict the past.
 Note: the 2023 model learns from only one season, so its predictions are noisier. Engineer B reports its validation-style metrics on 2023 for the record. This is not a pass/fail test.
+
+**D24 — 2026-12-07 — D22 result: KEEP grouped isotonic. Frozen.**
+Validation 2024, run once (commit 9686191): pooled vs grouped. ECE 0.00502 vs 0.00523. Rebound gap +4.29 vs +0.41 points. Tip-in gap +2.58 vs +3.31 points. The D22 rule (rebound |gap| ≤ 2 AND ECE ≤ 0.010) is met, so grouped is kept as `p_boost_cal`.
+On validation, D18 still misses on tip-in. Per D22: no second try. The final test may fail on tip-in, and the report will say so.
+
+**D25 — 2026-12-07 — B9b accepted.** `predictions_oos.parquet`: 2023 (train 2021, calibrate 2022) and 2024 (validation recipe), grouped isotonic, frozen LightGBM. For the record, 2023 boost+grouped ECE 0.00517.
+
+**D26 — 2026-12-07 — Goalie evaluator (A7 code, A8) accepted. Cutoff = 500 shots.**
+- Minimum-shots cutoff for a printed rank: 500 shots faced in a goalie-season (Engineer A's proposal, approved). Reason: no natural gap in the counts. At 500 shots, luck alone moves GSAx by about 6 goals. 500 keeps 92.9% of shots and most starters. Shrinkage already handles small samples, so the cutoff only decides who gets a rank.
+- Empirical Bayes fitted separately per season. Leafs verdicts compare each goalie's range to that season's league mean, not to 0, because each season's model has a small bias. Mean GSAx per 100 shots is negative (-0.51 in 2023, -0.34 in 2024): more goals went in than the model expected, so the models UNDER-predict slightly (matches the rising goal rate).
+- A7 stays open until 2025 rows exist (after the final test).
+
+**D27 — 2026-12-07 — How the final test runs (before M5).**
+- Engineer B writes `src/final_test.py`, reviewed by the Manager BEFORE it ever runs on 2025.
+- It loads data only via `load_FINAL_TEST_ONLY()`, uses the FINAL recipe (train 2022+2023, grouped isotonic on 2024, frozen settings), scores 2025, and applies D17 and D18 automatically, printing PASS/FAIL for each and listing every slice with 2,000+ shots.
+- Rehearsal mode (required): the same script with the validation recipe on 2024 must reproduce the known numbers (ECE 0.00523). Rehearsal never loads 2025.
+- One-run guard: the real run writes `reports/final_test.txt` and refuses to run again if that file exists. It also appends the 2025 rows to `predictions_oos.parquet` (recipe `train2022-2023_cal2024`).
+- Then the Manager asks the user for M5. Only then does B run it, once.

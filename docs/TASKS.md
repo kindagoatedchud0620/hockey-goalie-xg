@@ -27,8 +27,8 @@ Tick when done and reviewed. Statuses live in docs/status/.
   - Manager note: reviewed. 11 tests in tests/test_data_parse.py pass.
 - [x] A6 HANDOFF: tell Manager shots.parquet is ready.
 - [ ] A7 (after predictions.parquet exists) src/goalie_eval.py: expected goals against per goalie-season, GSAx, empirical Bayes shrinkage with intervals, minimum-shots cutoff (propose it after looking at shot counts), league-wide rank, Leafs table. Write goalie_season.parquet.
-  - Manager note: input is predictions_oos.parquet only. Seasons 2023, 2024, 2025 (D23).
-- [ ] A8 tests/test_goalie_*.py
+  - Manager note: input is predictions_oos.parquet only. Seasons 2023, 2024, 2025 (D23). Code accepted, cutoff 500 (D26). Open until 2025 rows exist.
+- [x] A8 tests/test_goalie_*.py
 
 ## ENGINEER B (models and calibration)
 
@@ -41,7 +41,8 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] B7 src/calibrate.py: isotonic (or Platt) calibration fitted on its own time slice. Same checks.
 - [x] B8 tests/test_model_*.py (no goalie_id in features, split is by time, calibration works on fake perfect data).
 - [x] B9 Write predictions.parquet (held-out season excluded).
-- [ ] B9b (after D22 is settled) Write predictions_oos.parquet for 2023 and 2024 (D23, contract 4). Report 2023 metrics for the record.
+- [x] B9b (after D22 is settled) Write predictions_oos.parquet for 2023 and 2024 (D23, contract 4). Report 2023 metrics for the record.
+- [ ] B10a Write src/final_test.py per D27: rehearsal on 2024 reproduces ECE 0.00523, one-run guard, D17 and D18 printed as PASS/FAIL. Do NOT run it on 2025. Hand off for review.
 - [ ] B10 WAIT for the Manager's approval, then run the single final test on the held-out season. Log the exact result. Do not re-run.
 
 ## INTERN (runs and small stuff)
