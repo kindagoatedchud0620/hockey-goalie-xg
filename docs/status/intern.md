@@ -48,6 +48,77 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## V3-I3 number check: article.md and case-study.md vs reports/report.md
+
+Checked by reading both files line by line and the whole report. Also checked DECISIONS.md, src/download_games.py, and `pytest --collect-only` (93 tests). Nothing edited. "§" = section of reports/report.md. "L" = line number in the file.
+
+**MISMATCH (6), for you to fix:**
+
+| # | file | claim | where checked | status |
+|---|---|---|---|---|
+| 1 | article.md L13 | "A shot from the slot might be 15%; a point shot might be 3%" | Not in report. Closest: §2 distance table has 0-15 ft 17.9% (not in report, but in check_shots output) and 50+ ft 2.0% (report has no such table, check_shots prints it). Illustrative numbers, no source. | MISMATCH (unsupported) |
+| 2 | article.md L31 | "Joseph Woll: middle of the pack all three seasons" | §6 L88, L92, L95: ranks 24 of 66, 17 of 62, 44 of 65. 44 of 65 is lower half. | MISMATCH (wording) |
+| 3 | article.md L39 | "I matched over 99.5% of shots" | §9 L153: 99.8% (2023), 99.5% (2024). 2024 is exactly 99.5%, not over. | MISMATCH (wording) |
+| 4 | article.md L39 | "re-ranked every goalie with MoneyPuck's numbers" | §9 L152, L173-176: MoneyPuck comparison covers 2023-24 and 2024-25 only. 2025-26 is not covered. | MISMATCH (scope) |
+| 5 | case-study.md L8 | "One season is about 1,000 to 1,800 shots per goalie" | §6 L88-95: Leafs goalie-seasons have 548 to 1,220 shots. Report has no 1,000-1,800 range. | MISMATCH (not supported) |
+| 6 | case-study.md L30 | "Tip-ins and rebounds score less every year" | §4 L65: tip-in rates year by year (16.9, 15.9, 15.1, 14.8, 13.3). Rebounds only given as endpoints (21.4% to 16.4%, §4 L68). "Every year" for rebounds is not in report. | MISMATCH (wording) |
+
+**NOT CHECKABLE (chart only):**
+- article.md L21-25: "almost every goalie's range crosses the red league average line", "Leafs goalies in blue". Only in reports/goalie_ranking.png. I did not check the picture.
+
+**OK (all other claims):**
+
+| file | claim | backed up by | status |
+|---|---|---|---|
+| article L5 | 389,191 shots, five regular seasons | §2 L17, L19 | OK |
+| article L17 | 2025-26 held out, pass line written before, tested once | §4 L54-58; D17, D18, D29 | OK |
+| article L17 | off by about 0.6 goals per 100 shots overall | §3 L50 (ECE 0.0059 = about 0.6 per 100) | OK |
+| article L21 | every goalie with 500+ shots, 2023-24 to 2025-26 | §5 L75 (193 ranked), D26 | OK |
+| article L25 | 3 of 193 clearly above, none clearly below | §5 L78 | OK |
+| article L29 | Stolarz 2024-25: 8th of 62, range includes average | §6 L91 | OK |
+| article L30 | Samsonov 2023-24: 64th of 66, the worst, range includes average | §6 L90, L108 | OK |
+| article L33 | about 18 goals more, range -30 to +66 | §6 L106 (+18.2, -29.8 to +66.1) | OK |
+| article L33 | "about average, maybe a little better", "Not bad" | §1 L3 | OK |
+| article L39 | MoneyPuck scores shots more sharply than ours | §9 L181 ("the better shot model"), L165 (lower log loss). "Sharper" is a paraphrase. | OK |
+| article L39 | rankings almost the same; no Leafs verdict changed | §9 L175-179 (Spearman 0.90 and 0.96) | OK |
+| article L40 | a goalie's year-to-year swing is as big as the gap between goalies | §10 L188 | OK |
+| article L40 | last season's numbers barely predict next season's | §10 L198 | OK |
+| article L40 | pooling seasons: Leafs verdicts did not change | §10 L200 | OK |
+| article L41 | shooter skill helped a little for best shooters, missed the bar | §8 L134, L144 | OK |
+| article L53 | about 21 more goals than an average team | §11 L234 (+20.8), L239 | OK |
+| article L55-59 | table: volume +43, quality -11, goalies -12 | §11 L234 (+43.4, -10.6, -11.9) | OK (rounded) |
+| article L63 | 2025-26: 2,638 shots, most in league, average 2,266 | §11 L239 | OK |
+| article L63 | volume cost about 39 goals in 2025-26 | §11 L233 (+38.8) | OK |
+| article L69 | one season about 2,400 shots | §7 L112 | OK |
+| article L69 | luck moves a team about ±27 goals | §7 L112 | OK |
+| article L70 | tip-ins over-rated by about 4 points, failed the pass line | §4 L58, L60 (+4.0) | OK |
+| article L70 | tip-ins have scored less every season | §4 L65 | OK |
+| article L78 | 6,560 games, 2021-22 to 2025-26, shots on goal only, no empty-net, shootout or penalty shots | §2 L17-19 | OK |
+| article L79 | LightGBM + isotonic, fitted per rebound group; ECE 0.0059 (passed at 0.010); slice failed on tip-ins | §3 L32, L48; §4 L55-60 | OK |
+| article L79 | trained on earlier seasons only, time-based splits | §3 L25 | OK |
+| article L80 | goalie method: honest predictions, empirical Bayes, 95% ranges | §5 L73-74 | OK |
+| article L81 | checks: MoneyPuck, hierarchical model, shooter skill, team split | §8-§11 | OK |
+| case L14 | 6,560 games; 389,191-row shots table | §2 L17, L19 | OK |
+| case L14 | resumable, atomic writes | src/download_games.py L4, L69-71 (temp file, then os.replace). Not in report. | OK (code) |
+| case L14 | every API field name checked against a real response | docs/status/manager.md and DECISIONS D2. Not in report. | OK (DECISIONS) |
+| case L14 | goals are a separate event type; penalty shots needed their own filter | §2 L18-19 | OK |
+| case L14 | missing shot types were only ever goals | DECISIONS D14: 48 of 48 missing shot types are goals (2021-2024 only). Report §7 L119 says only "the feed leaves shot type off some goals". | OK (DECISIONS; the "only goals" fact is for 2021-2024) |
+| case L15 | splits by whole season, never shuffled | §3 L25 | OK |
+| case L16 | pass line ECE ≤ 0.010, every slice 2,000+ within 2 points; ran once | §4 L54-56; D29 | OK |
+| case L19 | decision log over 40 entries | DECISIONS.md has 45 entries (D1-D45) | OK |
+| case L19 | test suite of 93 tests | `pytest --collect-only`: 93 collected | OK |
+| case L19 | fresh-clone test rebuilt every output identically | DECISIONS D35 (max difference 0.0; leafs csv byte-identical). Not in report. | OK (DECISIONS) |
+| case L23 | ECE 0.0059 pass, AUC 0.759, tip-ins +4.0 fail | §3 L48; §4 L58-60 | OK |
+| case L24 | 3 of 193 clearly above, none below | §5 L78 | OK |
+| case L25 | about 18 better, range -30 to +66; unchanged under MoneyPuck and hierarchical | §6 L106; §9 L179; §10 L200 | OK |
+| case L26 | about 21 more goals; volume +43; most shots in 2025-26 | §11 L234, L239 | OK |
+| case L31 | plain LightGBM ECE 0.0043 vs calibrated 0.0059 | §3 L47-48 | OK |
+| case L32 | ranking bug, moved Leafs ranks both ways | §7 L117 (Jones 18th to 36th, Hildeby 28th to 22nd) | OK |
+| case L33 | shooter skill missed log-loss bar; hierarchical tied | §8 L134; §10 L198 | OK |
+| case L34 | twice an approval was not written down before the step ran | DECISIONS D29-D30 and the note on the target_accept change (line 253). Not in report. | OK (DECISIONS) |
+
+**Summary:** 6 MISMATCH, 1 chart-only check not done, all other claims OK. Mismatches are in article.md L13, L31, L39 (x2) and case-study.md L8, L30.
+
 ## DONE (V3-I2): team split guardrails on real output
 - Added 2 tests to tests/test_guardrails.py (now 14 tests, all pass: `.venv/bin/python -m pytest tests/test_guardrails.py -q` → 14 passed).
   - `test_team_split_pieces_add_up_on_real_output`: per season, N̄ = mean N over teams, ḡ = league GA / league N (D43). Checks volume + quality + goalie = GA − N̄×ḡ for every row, to 1e-6.
