@@ -30,6 +30,19 @@ Rebounds stay over-rated by every model. Likely drift: rebound goal rate is lowe
 - Caveat for A7: out-of-sample predictions exist only for 2024 so far. 2021-2023 GSAx would need out-of-time or cross-fit predictions. Manager decide if worth a later task.
 - Pass-line hint: ECE of boost+isotonic is 0.005, logreg is 0.015. Slices with rebound are the weak spot.
 
+## D17/D18 PASS-LINE PREVIEW ON VALIDATION 2024 (dev data only, nothing from 2025)
+Note: B6-B9 were already done in my last round (commit 55ca193). I did not redo them. This round: read D14-D18 and checked the final model against the pass line on validation.
+- D17 (ECE <= 0.010): boost+isotonic = 0.00502. PASS on validation.
+- D18 (slices with 2000+ shots within 2 pts): FAIL on validation. Two slices miss:
+  - rebound: predicted 20.7% vs actual 16.4% (+4.3 pts, n=4,917)
+  - tip-in: predicted 17.4% vs actual 14.8% (+2.6 pts, n=5,165)
+  All other 13 big slices pass (worst: distance 0-10 at +1.5).
+- Cause, from dev data only: goal rate of rebounds FALLS each season: 21.4% (2021), 18.3% (2022), 16.1% (2023), 16.4% (2024). Tip-ins fall too: 16.9, 15.9, 15.1, 14.8. Validation trains on 2021+22, the old high years, so it over-rates both. Isotonic is fitted on all shots pooled, so it cannot fix one group.
+- Why the final test may do better: the D11 forward recipe trains on 2022+2023 and calibrates on 2024, so rebound training rates (18.3, 16.1) sit closer to 2024 (16.4). It is still a guess. If 2025 keeps falling, rebounds could still miss.
+- So validation does NOT predict the final slice result well here (D11 hoped it would). I am not changing anything: settings stay frozen, line stays put (D18).
+
+QUESTION for Manager (no code until you answer): before the final test, do you want a dev-only fix to try on validation (example: weight recent seasons more, or fit isotonic per rebound/non-rebound), or accept the risk and run as is? Any change must be logged in DECISIONS.md BEFORE B10, and is allowed only because 2025 is untouched. I recommend: try recency weighting on validation only, since drift is the cause. It adds no new feature.
+
 ## DOING
 - Nothing. B10 waits for M4/M5.
 
