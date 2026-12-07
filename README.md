@@ -28,6 +28,23 @@ Run the tests:
 pytest
 ```
 
+## How to run
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python src/download_games.py      # 6,560 games into data/raw/ (resumable; rerun if it stalls)
+python src/parse_shots.py         # data/processed/shots.parquet
+python src/check_shots.py         # sanity check
+python src/train_models.py        # validation 2024, predictions.parquet
+python src/write_oos.py           # honest predictions for 2023 and 2024
+python src/final_test.py --rehearsal   # repeats the validation numbers; never loads 2025
+python src/final_test.py --reproduce    # rebuilds the 2025 predictions and checks they match final_test.txt exactly
+python src/goalie_eval.py         # goalie table and Leafs tables
+pytest
+```
+
+The final test on 2025-26 was run once. `--reproduce` rebuilds its predictions and stops if any number differs from `reports/final_test.txt`.
+
 ## Results
 
 **Is Leafs goaltending bad, or just unlucky?** No evidence it was bad. Over 2023-24 to 2025-26, Toronto's goalies saved about 18 goals more than an average goalie would have on the same shots (95% range: -30 to +66). Every Leafs goalie-season's range includes league average.

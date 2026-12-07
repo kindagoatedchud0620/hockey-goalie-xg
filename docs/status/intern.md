@@ -48,6 +48,9 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## DONE (I7)
+- README "How to run" section added under Setup, before Results. Command block copied from "How to reproduce" in reports/report.md by script (verbatim check: True). Added the Manager's one line under it. Handed off.
+
 ## DONE (I6)
 - README "Results" section filled with the Manager's exact text from docs/status/manager.md (REQUESTS, To INTERN). Checked: block matches README verbatim. Links checked: reports/goalie_ranking.png and reports/report.md exist.
 
