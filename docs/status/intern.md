@@ -48,6 +48,32 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## V3-I4 number check: Blender end card and counters
+
+Checked the rendered MP4 (`reports/shot_flood.mp4`) by pulling frames with ffmpeg and reading them: frame 899 (last frame with counters), frame 900 (end card), and frame at 29.9 s. Also checked `data/processed/sim_shots.csv` and `reports/report.md` §11. Frames are in my scratchpad, not in the repo. Nothing edited.
+
+| number | where it shows | source | value | status |
+|---|---|---|---|---|
+| Leafs shots, end card | end card (frame 900) | sim_shots.csv: group leafs, row count | 2,638 | OK |
+| Leafs shots, final counter | counter, frame 899 | sim_shots.csv row count; report §11 L239 (2,638) | 2,638 | OK |
+| League-average shots, end card | end card | sim_shots.csv row count; report §11 L239 (average 2,266) | 2,266 | OK |
+| League-average shots, final counter | counter, frame 899 | sim_shots.csv row count | 2,266 | OK |
+| Leafs goals, final counter | counter, frame 899 | sim_shots.csv is_goal sum; report §6 L105 (goals against 271) | 271 | OK |
+| League-average goals, final counter | counter, frame 899 | sim_shots.csv is_goal sum (236). Not in report (see note). | 236 | OK (CSV) |
+| Leafs xG, final counter | counter, frame 899 | sim_shots.csv xg sum 277.0637, shown to 1 dp = 277.1; report §6 L105 expected 277.1 | 277.1 | OK |
+| League-average xG, final counter | counter, frame 899 | sim_shots.csv xg sum 250.3057, shown to 1 dp = 250.3 | 250.3 | OK |
+| "extra shots cost about 39 goals" | end card | team_split.parquet 2025 Leafs volume 38.796 (rounds to 38.8, report §11 L233 +38.8, rounds to 39) | 39 | OK |
+| Leafs average-group row count | CSV | 2,638 (equals Leafs 2025 N in team_split) | 2,638 | OK |
+| League-average row count | CSV | 2,266 (team_split 2025 mean N = 2,266.41, rounds to 2,266) | 2,266 | OK |
+
+**Notes (not mismatches):**
+1. The frame at 29.9 s shows average goals 235. That is a count taken before the last goal arrives, not an error. Frame 899 shows the final 236.
+2. The counters are removed the moment the end card appears (frame 900). So the final counts are on screen for the last frame before the card only, and viewers do not see them held. The end card does not repeat the goal counts. If you want the final counts held on screen, that is a Blender change for Engineer B.
+3. Average goals 236 and average xG 250.3 are not in the report. They come only from the CSV, which is the draw from the 2025 shots. Report §11 does not show them, so the video is the only place they appear.
+4. The video uses the 2025 shots by design (D47). This is not a model run.
+
+**Summary:** all numbers on screen match the CSV and the report. 0 mismatches.
+
 ## V3-I3 number check: article.md and case-study.md vs reports/report.md
 
 Checked by reading both files line by line and the whole report. Also checked DECISIONS.md, src/download_games.py, and `pytest --collect-only` (93 tests). Nothing edited. "§" = section of reports/report.md. "L" = line number in the file.
