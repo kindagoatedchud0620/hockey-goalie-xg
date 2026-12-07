@@ -1,0 +1,29 @@
+FINAL TEST on held-out 2025 (D11 forward recipe)
+train seasons [2022, 2023], calibrate [2024], test [2025], shots 72525
+
+             log_loss    brier      auc      ece
+p_logreg      0.30269  0.08826  0.73121  0.01560
+p_boost       0.29271  0.08540  0.75747  0.00426
+p_boost_cal   0.29242  0.08528  0.75888  0.00590
+
+D17  ECE 0.00590 <= 0.01  -> PASS
+D18  every slice with 2000+ shots within 2 points -> FAIL
+     slices with 2000+ shots (gap = predicted - actual):
+        slice      value     n   pred    obs     gap    ok
+    shot_type   backhand  5476 0.1130 0.1205 -0.0075  True
+    shot_type       slap  7690 0.0811 0.0832 -0.0021  True
+    shot_type       snap 18726 0.1255 0.1190  0.0065  True
+    shot_type     tip-in  5426 0.1730 0.1327  0.0403 False
+    shot_type      wrist 32805 0.0875 0.0901 -0.0026  True
+distance_band       0-10 11641 0.2054 0.1892  0.0162  True
+distance_band      10-20 11274 0.1741 0.1692  0.0050  True
+distance_band      20-30 10908 0.1434 0.1419  0.0014  True
+distance_band      30-45 18625 0.0765 0.0758  0.0007  True
+distance_band      45-60 11437 0.0314 0.0351 -0.0037  True
+distance_band        60+  8640 0.0119 0.0118  0.0001  True
+      rebound no rebound 67444 0.1032 0.1002  0.0031  True
+      rebound    rebound  5081 0.1655 0.1606  0.0049  True
+     strength       even 58290 0.0984 0.0965  0.0019  True
+     strength power play 10636 0.1586 0.1474  0.0111  True
+     MISSED: shot_type=tip-in (+4.03 pts)
+FULL PASS LINE (D17 and D18): FAIL

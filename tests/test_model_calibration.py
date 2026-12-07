@@ -94,6 +94,6 @@ def test_oos_recipes_only_use_earlier_seasons():
 @pytest.mark.skipif(not Path("data/processed/predictions_oos.parquet").exists(), reason="not written yet")
 def test_real_oos_file():
     d = pd.read_parquet("data/processed/predictions_oos.parquet")
-    assert set(d.season) == {2023, 2024}
+    assert set(d.season) <= {2023, 2024, 2025} and {2023, 2024} <= set(d.season)  # 2025 added by B10
     assert list(d.columns) == CONTRACT_2 + ["recipe"]
     assert d.shot_id.is_unique

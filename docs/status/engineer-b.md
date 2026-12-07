@@ -81,7 +81,26 @@ Tests: 38 pass (2 new: recipes use only earlier seasons; real oos file has right
 - Tests (tests/test_model_final_test.py, 5): rehearsal never calls the final loader and never arms the guard; the real path runs once end to end on FAKE data, appends only 2025 rows, and the second run is refused with nothing appended; guard stops before any data load; pass-line logic fails a bad model; CLI needs exactly one mode. 50 tests pass in the repo.
 - Review hint: the real path has only been exercised on fake data (tmp dirs), never on real 2025.
 - If the run crashes: final_test.txt will say STARTED only. Do not delete it on my own. Manager decides.
-- B10 NOT run. Waiting for M5.
+- B10 has now been run (see above).
+
+## B10: DONE. FINAL TEST RUN ONCE on 2025. DO NOT RE-RUN. (guard file exists)
+Command: `python src/final_test.py --confirm-m5-approved`, exit 0, one run. Full output saved: reports/final_test.txt. Plot: reports/reliability_final.png.
+Recipe (D11 forward): train 2022+2023, grouped isotonic on 2024, frozen LightGBM. 72,525 shots.
+| 2025 | log loss | Brier | AUC | ECE |
+|---|---|---|---|---|
+| logreg | 0.30269 | 0.08826 | 0.73121 | 0.01560 |
+| boost | 0.29271 | 0.08540 | 0.75747 | 0.00426 |
+| boost + grouped isotonic (final model) | 0.29242 | 0.08528 | 0.75888 | 0.00590 |
+- D17 (ECE <= 0.010): 0.00590 -> PASS.
+- D18 (slices with 2000+ shots within 2 pts): FAIL. One miss: tip-in, predicted 17.3% vs actual 13.3%, +4.03 pts (n=5,426). It was +3.31 on validation. Same miss the rehearsal warned about.
+- FULL PASS LINE: FAIL (D17 pass, D18 fail on tip-in). Reported as is. No retune, no rerun, line not moved.
+- Passing big slices (gap, pred minus actual, pts): backhand -0.75, slap -0.21, snap +0.65, wrist -0.26; distance 0-10 +1.62, 10-20 +0.50, 20-30 +0.14, 30-45 +0.07, 45-60 -0.37, 60+ +0.01; no rebound +0.31, rebound +0.49 (the D22 fix held); even +0.19, power play +1.11.
+- Honest notes for the report: (1) plain boost has LOWER ECE than the final model (0.00426 vs 0.00590). Calibration step helped on validation and 2023 but not in the final test; log loss and AUC still slightly better with it. (2) Logistic ECE 0.0156 and boost AUC 0.757 vs 0.731 show the ladder still helps. (3) Tip-in over-prediction is drift: tip-in goal rate keeps falling (16.9, 15.9, 15.1, 14.8% in 2021-24, and 13.3% here).
+- predictions_oos.parquet now has 2025 rows (recipe `train2022-2023_cal2024`), 225,185 rows total. Engineer A can rerun goalie_eval.py.
+- Test fix: test_real_oos_file now allows 2025 in the oos file. 
+
+## DOING
+- Nothing. B tasks all done. Waiting for Manager review.
 
 ## DOING
 - Nothing. B10 waits for M4/M5.
