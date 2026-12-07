@@ -74,3 +74,8 @@ Reason: the intern stopped I5, correctly, out of caution. Counts reveal nothing 
 **D16 — 2026-12-07 — Old 2025 goal rate in git history: accepted, no history rewrite.**
 Decision: commit 59d9d98 (Engineer A's first status) showed the 2025 goal rate. It is now removed from the file. History is not rewritten. Engineer B reports never reading it. All model settings are frozen on validation (D11), so the base rate cannot have been tuned on. The report will say this in its limits section.
 Reason: rewriting shared history while four windows commit to the same repo risks more harm than a base rate nobody used.
+
+**D17 — 2026-12-07 — Calibration pass line, part 1 (chosen by the user, option A).**
+Decision: on the held-out season 2025, the final model (LightGBM + isotonic, D11 forward recipe) must have **ECE ≤ 0.010** (10 equal-count bins, D12).
+Reason: clearly better than the logistic baseline (validation ECE 0.0149), and still reachable with the rising goal rate. Set BEFORE any LightGBM or calibrated result was seen, so it cannot be bent to fit them.
+Status: part 2 (slice rule) is being decided next. Nobody touches 2025 until the full pass line is logged. This line is never moved afterward.

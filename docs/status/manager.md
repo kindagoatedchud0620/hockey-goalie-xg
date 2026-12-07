@@ -8,7 +8,7 @@
   - Verified myself: 25 of 25 tests pass. B's validation numbers reproduce exactly. B's leak finding is true (48 of 48 missing shot_type are goals, 2021-2024).
 
 ## DOING
-- M4: asking the user for the calibration pass line, one question at a time. Nobody touches 2025 until it is logged.
+- M4: pass line part 1 logged (D17: ECE ≤ 0.010). Asking the user part 2 (slice rule). Nobody touches 2025 until it is logged.
 
 ## BLOCKED
 - Nothing.
