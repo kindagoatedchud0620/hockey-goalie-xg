@@ -279,3 +279,9 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 **D46 — 2026-12-07 — V3-I3 number check accepted; 6 wording fixes made.**
 - The Intern found 6 mismatches, all wording or scope, none touching a conclusion: illustrative shot percentages with no source (removed); Woll "middle all three seasons" (2025-26 was 44th of 65); "over 99.5%" matched (now "more than 99%"); MoneyPuck re-ranking covers 2023-24 and 2024-25 only (now stated); an unsourced 1,000-1,800 shots range (now the report's Leafs range); rebounds "every year" (only endpoints are in the report). All fixed by the Manager.
 - The first push of the articles happened before these fixes, at the user's request. The fix is pushed now. The article item is done. Next: Blender sim.
+
+**D47 — 2026-12-07 — V3 Blender sim "the shot flood": design agreed with the user (all choices A).**
+- Pre-rendered video. Leafs 2025-26 shots on goal against (2,638) side by side with a league-average team (2,266 shots drawn at random from all 2025-26 shots, seed 42).
+- Shot spots come from the raw game files (`xCoord`, `yCoord`), flipped so every shot attacks the same net, because the shots table stores only unsigned distance and angle. xG = existing `p_boost_cal`; no model is run. This reads positions only; the shot-model rule on 2025 is not affected.
+- Blender 5.3.0 (installed, free), headless script `blender/shot_flood.py`. EEVEE, 1920×1080, 30 fps, about 30 s of season plus a 5 s end card. Pucks fly from the real spot to the net in straight lines, coloured by xG, goals flash; live counters per side. On-screen note: "Shot paths are straight lines for illustration; timing compressed."
+- Outputs: `reports/shot_flood.mp4` and a short `reports/shot_flood.gif`. End card numbers must match the report (Intern check).
