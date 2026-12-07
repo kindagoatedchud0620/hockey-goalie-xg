@@ -126,3 +126,10 @@ def test_filters_are_counted():
     removed = Counter()
     parse_game(game([so, empty]), removed)
     assert removed == {"shootout": 1, "empty net": 1}
+
+
+def test_keep_xy_adds_spot_columns_only_when_asked():
+    plain = parse_game(game([sog(60)]))[0]
+    with_xy = parse_game(game([sog(60, x=70, y=5)]), keep_xy=True)[0]
+    assert not {"_x", "_y", "_target"} & set(plain)  # contract 1 columns never change
+    assert (with_xy["_x"], with_xy["_y"], with_xy["_target"]) == (70, 5, 1)  # away team shoots at the +x net

@@ -51,7 +51,9 @@ def shot_geometry(x: float, y: float, target_sign: int):
     return distance, angle
 
 
-def parse_game(game: dict, removed: Counter | None = None) -> list[dict]:
+def parse_game(game: dict, removed: Counter | None = None, keep_xy: bool = False) -> list[dict]:
+    """keep_xy adds _x, _y (raw rink spot) and _target (+1/-1 net attacked). Off by default,
+    so shots.parquet and data contract 1 never change. Used by export_sim_shots.py."""
     removed = removed if removed is not None else Counter()
     game_id = str(game["id"])
     home_id = game["homeTeam"]["id"]
@@ -145,6 +147,7 @@ def parse_game(game: dict, removed: Counter | None = None) -> list[dict]:
                     "shooter_id": d.get("shootingPlayerId", d.get("scoringPlayerId")),
                     "shooting_team_id": shooting_team,
                     "defending_team_id": away_id if shooter_is_home else home_id,
+                    **({"_x": d["xCoord"], "_y": d["yCoord"], "_target": target} if keep_xy else {}),
                 })
 
             if kind in SHOT_TYPES:
