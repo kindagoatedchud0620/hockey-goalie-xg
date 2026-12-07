@@ -119,6 +119,32 @@ Not ranked (under 500 shots): Murray and Hildeby in 2024-25, Primeau and Akhtyam
 - **Data quirks handled:** the feed leaves shot type off some goals. Left as is, "missing" would have revealed the answer, so the model fills it with "wrist" (D14). Goals and penalty shots also needed special handling (D3, D5).
 - **Held-out season exposure, recorded:** before the final test, the 2025 goal rate appeared once in a status file and in the sanity-check output. No model setting was chosen with it (D7, D16).
 
+## 8. Version 2 experiment: does shooter skill help?
+
+Some shooters finish better than others, and the MVP model has no idea who is shooting. So one feature was tested: **shooter skill** = the shooter's past goals per shot on goal, pulled toward the league rate (past goals + 100 × league rate) / (past shots + 100). "Past" means game dates strictly before this shot. The 100 and the pass rule were fixed before the run (D37).
+
+- Same recipe as all model choices: train 2021 + 2022, calibrate 2023, test 2024 (73,666 shots). **2025 was not touched.** This is validation evidence only, because 2024 has been looked at many times.
+- Rule, all three needed: ECE goes down; log loss goes down by at least 0.0005; no big slice newly fails the 2-point check.
+
+| final calibrated model | log loss | Brier | AUC | ECE |
+|---|---|---|---|---|
+| MVP features | 0.28673 | 0.08314 | 0.7545 | 0.00523 |
+| MVP + shooter skill | 0.28637 | 0.08307 | 0.7551 | 0.00457 |
+
+**Result: does not pass the rule.** ECE improved and no slice newly failed, but log loss improved by only 0.00035, short of 0.0005. The tip-in slice still fails (+3.4 points).
+
+**Shooters split into thirds by skill** (2024, actual goal rate vs predicted):
+
+| third | shots | actual | MVP | with shooter skill |
+|---|---|---|---|---|
+| low skill | 24,556 | 5.9% | 5.9% | 5.5% |
+| middle | 24,555 | 10.7% | 11.1% | 10.7% |
+| high skill | 24,555 | 13.4% | 12.5% | 13.4% |
+
+**Reading it:** shooter skill is real. The top third scores more than twice as often as the bottom third. The MVP model under-rates the best shooters by about 0.9 points, and the feature fixes that. But it over-corrects the weakest third (5.5% predicted vs 5.9% actual), and the overall gain is small. The MVP model stays official, and the goalie results do not change (D38).
+
+**What it means for goalies:** a goalie who faced many shots from elite shooters is slightly under-credited by the MVP model. The effect is small next to the noise in section 6.
+
 ## How to reproduce
 
 ```bash
@@ -131,6 +157,7 @@ python src/write_oos.py           # honest predictions for 2023 and 2024
 python src/final_test.py --rehearsal   # repeats the validation numbers; never loads 2025
 python src/final_test.py --reproduce    # rebuilds the 2025 predictions and checks they match final_test.txt exactly
 python src/goalie_eval.py         # goalie table and Leafs tables
+python src/try_shooter_skill.py    # Version 2 experiment (validation 2024 only)
 pytest
 ```
 

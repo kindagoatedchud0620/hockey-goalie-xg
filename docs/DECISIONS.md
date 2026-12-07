@@ -211,3 +211,10 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
   3. No slice with 2,000+ shots that passed the 2-point check now fails it.
   Plus a reported check (not part of the rule): 2024 shots split into thirds by `shooter_skill`, with predicted vs actual goal rate for both models.
 - **Report-only.** The MVP model, the goalie table and the Leafs answer stay official whatever the result. One new report section gives the answer and the numbers. Evidence strength: 2024 has been looked at many times, so this is validation evidence, not a clean held-out test. The report says so.
+
+**D38 — 2026-12-07 — V2 shooter skill reviewed: does not pass the D37 rule. MVP model stays.**
+- Reviewed V2-A1 (`shooter_skill.py`: per-shooter, per-day running totals minus the day itself; correct and leak-free), V2-I1 (guardrails) and V2-B1. 69 of 69 tests pass.
+- Manager replay of `try_shooter_skill.py` (deterministic, chooses nothing) gives identical numbers. The MVP arm reproduces ECE 0.00523.
+- Result on 2024: ECE 0.00523 → 0.00457 (pass). Log loss gain 0.00035 < 0.0005 (fail). No slice newly fails (pass). **Rule not met.** Not rerun, not retuned.
+- Real signal: the top third of shooters is under-rated by about 0.9 points without the feature and matched with it. The bottom third is over-corrected (5.5% predicted vs 5.9% actual). Reported in report section 8.
+- The MVP model, goalie table and Leafs answer stay as they are. Next V2 item: MoneyPuck comparison, when the user asks.

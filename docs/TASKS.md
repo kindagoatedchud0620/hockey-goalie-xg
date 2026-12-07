@@ -63,11 +63,11 @@ Tick when done and reviewed. Statuses live in docs/status/.
 
 ## VERSION 2 (after MVP)
 
-- [ ] Shooter-skill experiment (past shots only, no future leak). Design: D37.
-  - [ ] V2-A1 Engineer A: `src/shooter_skill.py`, function `add_shooter_skill(df, league_rate)`, plus leak tests.
-  - [ ] V2-B1 Engineer B: `src/try_shooter_skill.py`, one run on the validation recipe, the D37 rule, and the shooter-thirds check.
-  - [ ] V2-I1 Intern: guardrail test that the experiment never reads 2025.
-  - [ ] V2-M1 Manager: review, then add a report section.
+- [x] Shooter-skill experiment (past shots only, no future leak). Design: D37.
+  - [x] V2-A1 Engineer A: `src/shooter_skill.py`, function `add_shooter_skill(df, league_rate)`, plus leak tests.
+  - [x] V2-B1 Engineer B: `src/try_shooter_skill.py`, one run on the validation recipe, the D37 rule, and the shooter-thirds check.
+  - [x] V2-I1 Intern: guardrail test that the experiment never reads 2025.
+  - [x] V2-M1 Manager: review, then add a report section.
 - [ ] MoneyPuck comparison (benchmark only)
 
 ## VERSION 3 (later, do not build)

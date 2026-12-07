@@ -297,7 +297,7 @@ Small bit of code, test it, then next step. No giant untested pile.
 - [x] Commit and push. **MVP done.**
 
 ### 9.7 Version 2: experiments (Week 4 if time)
-- [ ] Shooter-skill feature built only from each shooter's past shots (no future leak). Report if calibration improves.
+- [x] Shooter-skill feature built only from each shooter's past shots (no future leak). Report if calibration improves.
 - [ ] MoneyPuck comparison: used as a yardstick only, never training input, converted to shots-on-goal footing. Bonus, not required.
 
 ### 9.8 Version 3: later
