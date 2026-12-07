@@ -126,9 +126,9 @@ REPORT + PLOTS
 
 **MVP done when:**
 - [x] `shots.parquet` exists and passes the sanity check
-- [ ] Calibration **pass line** written down **before** touching the held-out season
-- [ ] Held-out season tested **once**
-- [ ] Goalie table and Leafs results exist
+- [x] Calibration **pass line** written down **before** touching the held-out season
+- [x] Held-out season tested **once**
+- [x] Goalie table and Leafs results exist
 - [ ] Someone else can clone and run it
 
 **Scope guard:** new idea shows up? Write it in Version 3 list. Do not build it now.
@@ -244,7 +244,7 @@ Pick tools **after** plan, not before.
 
 **Rule:** use tools you already know. Learn new ones only if learning is the goal. PyMC waits for Version 3.
 
-- [ ] Stack agreed, `requirements.txt` up to date
+- [x] Stack agreed, `requirements.txt` up to date
 
 ---
 
@@ -266,34 +266,34 @@ Small bit of code, test it, then next step. No giant untested pile.
 - [x] Commit. **Push to GitHub now** (deploy early, even though project is unfinished)
 
 ### 9.3 Baseline model (Week 2)
-- [ ] Time-based split: older seasons for training, a later slice for calibration fitting, latest full season locked away
-- [ ] Logistic regression on the baseline features
-- [ ] Metrics: log loss, Brier score, AUC, expected calibration error
-- [ ] First reliability plot on a **validation slice** (not the locked season)
-- [ ] Commit
+- [x] Time-based split: older seasons for training, a later slice for calibration fitting, latest full season locked away
+- [x] Logistic regression on the baseline features
+- [x] Metrics: log loss, Brier score, AUC, expected calibration error
+- [x] First reliability plot on a **validation slice** (not the locked season)
+- [x] Commit
 
 ### 9.4 Boosting and recalibration (Week 2)
-- [ ] LightGBM model
-- [ ] Isotonic (or Platt) calibration fitted on the separate calibration slice
-- [ ] Slice checks: shot type, distance band, rebound vs not, strength state
-- [ ] **Write the calibration pass line into the plan BEFORE the final test**
-- [ ] Test on the locked season **once**
-- [ ] Commit
+- [x] LightGBM model
+- [x] Isotonic (or Platt) calibration fitted on the separate calibration slice
+- [x] Slice checks: shot type, distance band, rebound vs not, strength state
+- [x] **Write the calibration pass line into the plan BEFORE the final test**
+- [x] Test on the locked season **once**
+- [x] Commit
 
 ### 9.5 Goalie evaluator (Week 3)
-- [ ] Add up expected goals against per goalie per season
-- [ ] GSAx = expected minus actual
-- [ ] Empirical Bayes shrinkage toward league average, with uncertainty ranges
-- [ ] Pick minimum-shots cutoff after looking at shot counts
-- [ ] League-wide ranking
-- [ ] Leafs goalies: league position and whether range is clearly below average or just overlaps it (seasons 2023 to 2025, D23)
-- [ ] Commit
+- [x] Add up expected goals against per goalie per season
+- [x] GSAx = expected minus actual
+- [x] Empirical Bayes shrinkage toward league average, with uncertainty ranges
+- [x] Pick minimum-shots cutoff after looking at shot counts
+- [x] League-wide ranking
+- [x] Leafs goalies: league position and whether range is clearly below average or just overlaps it (seasons 2023 to 2025, D23)
+- [x] Commit
 
 ### 9.6 Report and README (Week 4)
-- [ ] Save plots to `reports/`
-- [ ] Write `report.md` following the Phase 5 sketch
+- [x] Save plots to `reports/`
+- [x] Write `report.md` following the Phase 5 sketch
 - [ ] README: what it is, how to run it, key result, limits
-- [ ] Fresh-clone test: new folder, clone, run, same numbers
+- [x] Fresh-clone test: new folder, clone, run, same numbers
 - [ ] Commit and push. **MVP done.**
 
 ### 9.7 Version 2: experiments (Week 4 if time)
@@ -307,10 +307,10 @@ Small bit of code, test it, then next step. No giant untested pile.
 - [ ] Published article
 
 ### Tests to write (small and few)
-- [ ] `goalie_id` is not in the model's feature list
-- [ ] Splits are by time (no season appears in both train and test)
+- [x] `goalie_id` is not in the model's feature list
+- [x] Splits are by time (no season appears in both train and test)
 - [x] Score and rebound features use only events **before** the shot
-- [ ] Calibration function returns near-diagonal on fake perfectly-calibrated data
+- [x] Calibration function returns near-diagonal on fake perfectly-calibrated data
 
 ---
 

@@ -186,3 +186,10 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - A11 verified by rerun: 58 of 58 tests pass. Ranks now on goals above the average goalie. Leafs ranks: Woll 24, Jones 36, Samsonov 64 (of 66, 2023); Stolarz 8, Woll 17 (of 62, 2024); Hildeby 22, Stolarz 36, Woll 44 (of 65, 2025). Verdicts and GSAx unchanged; 3 of 193 still clearly above, 0 below.
 - `reports/report.md` final. Leafs table shows goals vs an average goalie (matches the chart). The rank fix is disclosed in the limits section.
 - `reports/goalie_ranking.png` and `reports/leafs_goalies.csv` are committed as final outputs.
+
+**D35 — 2026-12-07 — Phase 9.6 fresh-clone test: PASS.**
+- Fresh `git clone` into an empty folder, new venv from `requirements.txt` (pinned versions installed cleanly on Python 3.14). Raw game files copied in rather than re-downloaded (894 MB; the downloader was proven separately in Phase 9.2).
+- Ran: parse_shots, check_shots, train_models, write_oos, final_test --rehearsal, final_test --reproduce, goalie_eval, pytest.
+- Result: shots.parquet, predictions_oos.parquet and goalie_season.parquet are exactly equal to the originals (max difference 0.0). leafs_goalies.csv is byte-identical. No tracked file (report, plots, final_test.txt) changed. Rehearsal ECE 0.00523 OK. Reproduce: all 12 final-test metrics match. 58 of 58 tests pass. Combined Leafs row +18.2 (-29.8 to +66.1).
+- Repo hygiene: no data, venv, window prompt files or emails tracked. README results match the Manager's text (I6 accepted).
+- Gap found: README has no pipeline commands (only setup and pytest). Routed as I7.
