@@ -134,7 +134,7 @@ Most of these goalies sit in the middle of the pack, where a 2-to-4 goal gap is 
 **Plain reading:** the two shot models give nearly the same goalie ranking. Agreement is very high in 2024 (0.96, nobody moves 15 places) and good in 2023 (0.90, six goalies move). Changing the shot model does not change the Leafs answer.
 
 **Limits to state in the report:**
-- Matched shots only (99.5% to 99.9% of ours), so these numbers sit a hair off the official table. The Leafs numbers on matched shots equal the official ones to within 0.1 goal (a handful of shots drops out, e.g. Samsonov 1083 vs 1085).
+- Matched shots only (99.5% to 99.9% of ours), so these numbers sit a hair off the official table. The Leafs numbers on matched shots match the official ones to within 0.2 goal (a handful of shots drops out, e.g. Samsonov 1083 vs 1085; the biggest gap is Woll 2024, +5.6 here vs +5.4 official).
 - 2023 is where the models differ most. Our 2023 predictions come from a model trained on ONE season (D23), which is noisier, and MoneyPuck may have been trained on these very seasons. MoneyPuck also scores better on log loss at shot level (B2). So a disagreement here does not mean ours is right, and "agree" does not prove either is right.
 - Two seasons only, so there are no 2025 numbers. The held-out season was not loaded (the converted file holds only 2023 and 2024 and the script asserts it).
 - Goalie ranges are 95% ranges from the same shrinkage in both runs; "move 15+" ignores those ranges, which are 20 to 30 goals wide for most goalies. A move of 15 places can sit well inside the noise.
