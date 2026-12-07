@@ -105,3 +105,24 @@ def test_score_diff_is_before_the_goal():
     rows = parse_game(game([goal, later]))
     assert rows[0]["score_diff"] == 0  # the goal shot itself: score was still 0-0
     assert rows[1]["score_diff"] == 1  # shooter (away) now up 1-0
+
+
+def test_other_teams_shot_is_not_a_rebound():
+    rows = parse_game(game([sog(100, team=HOME), sog(102, team=AWAY)]))
+    assert [r["rebound"] for r in rows] == [False, False]
+
+
+def test_season_is_the_starting_year():
+    assert parse_game(game([sog(100)]))[0]["season"] == 2024
+
+
+def test_filters_are_counted():
+    from collections import Counter
+    so = play("shot-on-goal", "00:30", period=5, period_type="SO",
+              details={"xCoord": 70, "yCoord": 0, "eventOwnerTeamId": AWAY,
+                       "goalieInNetId": GOALIE_HOME})
+    empty = play("goal", "05:00", details={"xCoord": 80, "yCoord": 0,
+                                           "eventOwnerTeamId": AWAY})
+    removed = Counter()
+    parse_game(game([so, empty]), removed)
+    assert removed == {"shootout": 1, "empty net": 1}

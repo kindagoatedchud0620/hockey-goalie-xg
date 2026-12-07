@@ -13,6 +13,7 @@ Usage: python src/parse_shots.py
 """
 import json
 import math
+from collections import Counter
 from pathlib import Path
 
 import pandas as pd
@@ -50,17 +51,19 @@ def shot_geometry(x: float, y: float, target_sign: int):
     return distance, angle
 
 
-def parse_game(game: dict) -> list[dict]:
+def parse_game(game: dict, removed: Counter | None = None) -> list[dict]:
+    removed = removed if removed is not None else Counter()
     game_id = str(game["id"])
     home_id = game["homeTeam"]["id"]
     away_id = game["awayTeam"]["id"]
-    season = game["season"]
+    season = int(str(game["season"])[:4])  # 20252026 -> 2025 (data contract 1)
     game_date = game["gameDate"]
 
     rows = []
     prev = None  # previous play (any type), used for "last event" features
     prev_t = None  # game seconds of that previous play
-    last_sog_seconds = None  # time of the most recent shot on goal (any team)
+    last_sog_seconds = None  # time of the most recent shot on goal ...
+    last_sog_team = None  # ... and the team that took it (rebound = same team)
     score_home = score_away = 0  # running score, updated AFTER each goal
 
     shot_number = 0
@@ -76,14 +79,21 @@ def parse_game(game: dict) -> list[dict]:
             goalie_id = d.get("goalieInNetId")
             shooting_team = d.get("eventOwnerTeamId")
             _, away_sk_now, home_sk_now, _ = skaters_from_situation(play["situationCode"])
-            skip = (
-                goalie_id is None  # empty net
-                or period_type == "SO"  # shootout
-                # penalty shot: shows up as 1 skater vs 0 (real play always has 3+ a side)
-                or min(away_sk_now, home_sk_now) < 3
-                or "xCoord" not in d
-                or "yCoord" not in d
-            )
+            # first matching filter wins, so each removed shot is counted once
+            if period_type == "SO":
+                reason = "shootout"
+            elif goalie_id is None:
+                reason = "empty net"
+            elif min(away_sk_now, home_sk_now) < 3:
+                # penalty shot: 1 skater vs 0 (real play always has 3+ a side)
+                reason = "penalty shot"
+            elif "xCoord" not in d or "yCoord" not in d:
+                reason = "no coordinates"
+            else:
+                reason = None
+            skip = reason is not None
+            if skip:
+                removed[reason] += 1
             if not skip:
                 shooter_is_home = shooting_team == home_id
                 side = play["homeTeamDefendingSide"]
@@ -103,6 +113,7 @@ def parse_game(game: dict) -> list[dict]:
                 rebound = (
                     t is not None
                     and last_sog_seconds is not None
+                    and last_sog_team == shooting_team
                     and t - last_sog_seconds <= REBOUND_WINDOW_SECONDS
                 )
                 secs_since_last = (
@@ -137,7 +148,7 @@ def parse_game(game: dict) -> list[dict]:
                 })
 
             if kind in SHOT_TYPES:
-                last_sog_seconds = t
+                last_sog_seconds, last_sog_team = t, shooting_team
 
         if kind == "goal":
             d = play.get("details", {})
@@ -150,9 +161,12 @@ def parse_game(game: dict) -> list[dict]:
 
 
 def build_table(raw_dir: Path = RAW_DIR) -> pd.DataFrame:
-    rows = []
+    rows, removed = [], Counter()
     for path in sorted(raw_dir.glob("*.json")):
-        rows.extend(parse_game(json.loads(path.read_text())))
+        rows.extend(parse_game(json.loads(path.read_text()), removed))
+    print(f"Shot events seen: {len(rows) + sum(removed.values()):,}")
+    for reason in ("shootout", "empty net", "penalty shot", "no coordinates"):
+        print(f"  removed {reason}: {removed[reason]:,}")
     return pd.DataFrame(rows)
 
 
