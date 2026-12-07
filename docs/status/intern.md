@@ -13,7 +13,7 @@
   - slices run forward in time
 
 ## DOING
-- Nothing. I5 done.
+- Nothing. I6 waiting.
 
 ## DONE (I5, run on user's direct request)
 - `.venv/bin/python src/check_shots.py`, exit code 0. Output exactly as printed:
@@ -49,7 +49,11 @@ All sanity checks passed.
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
 ## BLOCKED
-- Nothing.
+- I6 (fill README results): WAITING. Not started.
+  - Manager note in TASKS.md: "I6 comes after M7, with the exact numbers I give you."
+  - M7 (Manager report) is still open. No "final numbers" have been handed to intern.
+  - I will not copy numbers from DECISIONS.md or the Manager status. Brief says fill exactly as given.
+  - Ready to do I6 once the Manager posts the exact README numbers here or in the status file.
 - (Earlier I5 stop is resolved by the user's direct request. Old note: src/check_shots.py prints 2025 row count; commit bd4432c says it should be hidden.)
   - What is wrong: `src/check_shots.py` line ~29, `df.groupby("season")` runs on the full table before any held-out filter. It prints a row count for EVERY season, including 2025. Only the 2025 goal rate is hidden.
   - Commit bd4432c says "hide held-out goal rate, rows per season". So the 2025 row count should be hidden too. The code does not do that.
