@@ -54,7 +54,7 @@ Build a shot model whose probabilities are honest (calibration is the pass/fail 
 - **Metric:** goals saved above expected (GSAx) per goalie-season = expected goals against minus actual goals against
 - **Uncertainty:** empirical Bayes shrinkage toward the league average, with an uncertainty range for each goalie. Goalies with few shots are pulled harder toward average.
 - **Ranking:** all NHL goalies on one scale, with a minimum-shots cutoff set after inspecting the shot-count distribution
-- **Leafs question:** for each Leafs goalie over the 5 seasons, report league position and whether the range is clearly below average or overlaps it
+- **Leafs question:** for each Leafs goalie over seasons 2023-24 to 2025-26 (the seasons with honest step-forward predictions, see docs/DECISIONS.md D23), report league position and whether the range is clearly below average or overlaps it
 - **Later, if time allows:** hierarchical model (PyMC or Stan) to check whether rankings change
 
 ## 5. Deliverable

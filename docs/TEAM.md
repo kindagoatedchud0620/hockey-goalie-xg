@@ -19,6 +19,8 @@ Only the owner edits a file. Need a change in someone else's file? Write it unde
 2. data/processed/predictions.parquet. Written by Engineer B. One row per shot: shot_id, game_id, season, goalie_id, defending_team_id, is_goal, p_logreg, p_boost, p_boost_cal. The held-out season is NOT in this file until the Manager approves the final test.
 3. data/processed/goalie_season.parquet. Written by Engineer A. One row per goalie per season: goalie_id, season, team, shots_faced, goals_against, expected_goals_against, gsax_raw, gsax_shrunk, interval_low, interval_high, league_rank.
 
+4. data/processed/predictions_oos.parquet. Written by Engineer B. Honest step-forward predictions for goalie GSAx (DECISIONS D23). One row per shot, seasons 2023 and 2024; 2025 appended only by the final test run. Columns: contract 2's 9 columns + recipe. The goalie evaluator reads only this file.
+
 season = the starting year (2025 means 2025-26).
 
 ## Hard rules (break one = stop and tell the Manager)

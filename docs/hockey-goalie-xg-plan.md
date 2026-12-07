@@ -286,7 +286,7 @@ Small bit of code, test it, then next step. No giant untested pile.
 - [ ] Empirical Bayes shrinkage toward league average, with uncertainty ranges
 - [ ] Pick minimum-shots cutoff after looking at shot counts
 - [ ] League-wide ranking
-- [ ] Leafs goalies: league position and whether range is clearly below average or just overlaps it
+- [ ] Leafs goalies: league position and whether range is clearly below average or just overlaps it (seasons 2023 to 2025, D23)
 - [ ] Commit
 
 ### 9.6 Report and README (Week 4)

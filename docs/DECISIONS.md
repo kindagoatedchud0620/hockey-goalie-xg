@@ -110,3 +110,14 @@ Keep-or-drop rule, written BEFORE the try:
 - Whichever is kept becomes `p_boost_cal` and is frozen. The forward recipe (D11) uses it unchanged, calibrated on 2024.
 - Report both validation results (pooled and grouped) in Engineer B's status, and later in the report, whatever the outcome.
 Reason: rebound goal rate drifts down while other shots drift up (D20). A single pooled calibration curve cannot move one group. Calibrating each group on the newest season pulls it to the newest rate. Allowed only because 2025 is untouched; D17 and D18 are not changed.
+
+**D23 — 2026-12-07 — Goalie GSAx uses honest step-forward predictions for 2023, 2024, 2025 (chosen by the user, option A).**
+Decision: each season is predicted only by models trained on earlier seasons:
+- 2023: train 2021, calibrate 2022.
+- 2024: train 2021 + 2022, calibrate 2023 (the validation recipe).
+- 2025: train 2022 + 2023, calibrate 2024 (the final-test recipe, D11). Produced by the single B10 run, nothing extra.
+All use the frozen LightGBM settings (D12) and the calibration method kept under D22. No retuning per season.
+Seasons 2021 and 2022 get no GSAx: no earlier data exists to predict them honestly. The Leafs answer covers 2023-24 to 2025-26. The report says this plainly.
+Contract 4 (new): `data/processed/predictions_oos.parquet`, written by Engineer B. One row per shot, seasons 2023 and 2024 now, 2025 appended only by the B10 run. Columns: contract 2's 9 columns + `recipe` (e.g. "train2021_cal2022"). Engineer A's goalie evaluator reads ONLY this file. `predictions.parquet` (contract 2) is unchanged.
+Reason: in-sample predictions have partly memorized which shots went in, which pulls every goalie toward average. Step-forward keeps the time-only rule. Leave-one-season-out was rejected because it uses future seasons to predict the past.
+Note: the 2023 model learns from only one season, so its predictions are noisier. Engineer B reports its validation-style metrics on 2023 for the record. This is not a pass/fail test.
