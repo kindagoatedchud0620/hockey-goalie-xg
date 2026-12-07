@@ -106,3 +106,20 @@ def test_ranking_plot_writes_a_png(tmp_path):
     out = tmp_path / "rank.png"
     ranking_plot(gs, leafs, out)
     assert out.stat().st_size > 5000
+
+
+def test_same_goals_above_average_gets_same_rank_whatever_the_workload():
+    from goalie_eval import rank_above_average
+    # both are +3 goals above the average goalie on their own workload; C is slightly worse
+    g = pd.DataFrame({"season": 2024, "shots_faced": [1000, 500, 800],
+                      "league_mean_gsax": [-5.0, -2.5, -4.0], "gsax_shrunk": [-2.0, 0.5, -2.0]})
+    g["above_avg"] = g["gsax_shrunk"] - g["league_mean_gsax"]  # +3, +3, +2
+    assert rank_above_average(g, 500).tolist() == [1, 1, 3]
+    # ranking on raw gsax_shrunk (the old way) would have put the light-workload goalie first
+    assert g["gsax_shrunk"].rank(ascending=False).tolist()[1] < g["gsax_shrunk"].rank(ascending=False).tolist()[0]
+
+
+def test_rank_still_skips_goalies_under_the_cutoff():
+    from goalie_eval import rank_above_average
+    g = pd.DataFrame({"season": 2024, "shots_faced": [900, 100], "above_avg": [-1.0, 9.0]})
+    assert rank_above_average(g, 500).tolist()[0] == 1 and pd.isna(rank_above_average(g, 500).iloc[1])

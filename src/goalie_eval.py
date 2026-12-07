@@ -30,6 +30,7 @@ LEAFS_OUT = ROOT / "reports" / "leafs_goalies.csv"
 PLOT_OUT = ROOT / "reports" / "goalie_ranking.png"
 
 P_COL = "p_boost_cal"
+HELPER_COLS = ["league_mean_gsax", "above_avg", "above_low", "above_high", "tau2", "mu"]  # not in contract 3
 MIN_SHOTS = 500  # PROPOSED, waiting for Manager OK (see docs/status/engineer-a.md)
 TORONTO_ID = 10
 Z95 = 1.96
@@ -54,8 +55,14 @@ def shrink(d: np.ndarray, s2: np.ndarray):
     return mu, tau2, mu + b * (d - mu), b * s2
 
 
+def rank_above_average(g: pd.DataFrame, min_shots: int) -> pd.Series:
+    """1 = best, within season, only for goalies at or over the cutoff. Ties share a rank."""
+    return (g["above_avg"].where(g["shots_faced"] >= min_shots).groupby(g["season"])
+            .rank(ascending=False, method="min").astype("Int64"))
+
+
 def build_goalie_season(preds: pd.DataFrame, min_shots: int = MIN_SHOTS):
-    """One row per goalie per season (contract 3) plus league_mean_gsax and tau2 helper columns."""
+    """One row per goalie per season (contract 3) plus HELPER_COLS."""
     p = preds[P_COL]
     df = preds.assign(var=p * (1 - p))
     team = (df.groupby(["goalie_id", "season"])["defending_team_id"]
@@ -76,15 +83,18 @@ def build_goalie_season(preds: pd.DataFrame, min_shots: int = MIN_SHOTS):
     g["interval_low"] = (theta - Z95 * np.sqrt(post_var)) * n
     g["interval_high"] = (theta + Z95 * np.sqrt(post_var)) * n
     g["league_mean_gsax"] = mu * n  # what "average" means for this goalie's workload
-    ranked = g["shots_faced"] >= min_shots
-    g["league_rank"] = (g["gsax_shrunk"].where(ranked)
-                        .groupby(g["season"]).rank(ascending=False, method="min").astype("Int64"))  # ties share a rank
+    # Goals above the average goalie on the same workload (D33). An average goalie scores
+    # league_mean_gsax, not 0, so ranking on raw gsax_shrunk would favour light workloads.
+    g["above_avg"] = g["gsax_shrunk"] - g["league_mean_gsax"]
+    g["above_low"] = g["interval_low"] - g["league_mean_gsax"]
+    g["above_high"] = g["interval_high"] - g["league_mean_gsax"]
+    g["league_rank"] = rank_above_average(g, min_shots)
     cols = ["goalie_id", "season", "team", "shots_faced", "goals_against",
             "expected_goals_against", "gsax_raw", "gsax_shrunk", "interval_low",
             "interval_high", "league_rank"]
     g["tau2"] = tau2
     g["mu"] = mu
-    return g[cols + ["league_mean_gsax", "tau2", "mu"]]
+    return g[cols + HELPER_COLS]
 
 
 def goalie_names(ids: set, seasons) -> dict:
@@ -109,9 +119,9 @@ def leafs_table(gs: pd.DataFrame, preds: pd.DataFrame, min_shots: int) -> pd.Dat
     def verdict(r):
         if r["shots_faced"] < min_shots:
             return "too few shots to rank"
-        if r["interval_high"] < r["league_mean_gsax"]:
+        if r["above_high"] < 0:
             return "clearly below average"
-        if r["interval_low"] > r["league_mean_gsax"]:
+        if r["above_low"] > 0:
             return "clearly above average"
         return "range overlaps average"
     t["verdict"] = t.apply(verdict, axis=1)
@@ -150,26 +160,23 @@ def ranking_plot(gs: pd.DataFrame, leafs: pd.DataFrame, path: Path = PLOT_OUT) -
     """One panel per season: every ranked goalie (500+ shots), shrunk GSAx with its 95% range.
 
     x = goals above the average goalie on the same workload, so the league average is one
-    vertical line at 0. Sorted best to worst on that x, which can differ a little from
-    `league_rank` (that one is measured against the model's expectation, not the average).
+    vertical line at 0. Sorted best to worst on that x, which is also what `league_rank` uses.
     """
     seasons = sorted(gs["season"].unique())
     names = leafs.dropna(subset=["league_rank"]).set_index(["goalie_id", "season"])["name"]
     fig, axes = plt.subplots(1, len(seasons), figsize=(5 * len(seasons), 12), sharex=True)
     for ax, season in zip(np.atleast_1d(axes), seasons):
         h = gs[(gs["season"] == season) & gs["league_rank"].notna()].copy()
-        for c in ("gsax_shrunk", "interval_low", "interval_high"):
-            h[c] = h[c] - h["league_mean_gsax"]
-        h = h.sort_values("gsax_shrunk", ascending=False).reset_index(drop=True)
+        h = h.sort_values("above_avg", ascending=False).reset_index(drop=True)
         is_leaf = [(g, season) in names.index for g in h["goalie_id"]]
         for y, (_, r) in enumerate(h.iterrows()):
             leaf = is_leaf[y]
             colour = "#00205B" if leaf else "#9a9a9a"
-            ax.plot([r["interval_low"], r["interval_high"]], [y, y], color=colour,
+            ax.plot([r["above_low"], r["above_high"]], [y, y], color=colour,
                     lw=2.2 if leaf else 1, zorder=3 if leaf else 2)
-            ax.plot(r["gsax_shrunk"], y, "o", color=colour, ms=7 if leaf else 3.5, zorder=4)
+            ax.plot(r["above_avg"], y, "o", color=colour, ms=7 if leaf else 3.5, zorder=4)
             if leaf:
-                ax.text(r["interval_high"] + 1, y, names[(r["goalie_id"], season)],
+                ax.text(r["above_high"] + 1, y, names[(r["goalie_id"], season)],
                         va="center", fontsize=9, color=colour, fontweight="bold")
         ax.axvline(0, color="#c0392b", lw=1.2, ls="--", label="league average")
         ax.invert_yaxis()
@@ -189,7 +196,7 @@ def ranking_plot(gs: pd.DataFrame, leafs: pd.DataFrame, path: Path = PLOT_OUT) -
 def main() -> None:
     preds = pd.read_parquet(OOS)
     gs = build_goalie_season(preds)
-    gs.drop(columns=["league_mean_gsax", "tau2", "mu"]).to_parquet(OUT, index=False)
+    gs.drop(columns=HELPER_COLS).to_parquet(OUT, index=False)
     print(f"Input: predictions_oos.parquet, seasons {sorted(preds['season'].unique())}, {len(preds):,} shots")
     print(f"{len(gs)} goalie-seasons, {gs['league_rank'].notna().sum()} ranked (>= {MIN_SHOTS} shots)")
     for season, h in gs.groupby("season"):
@@ -210,7 +217,8 @@ def main() -> None:
     LEAFS_OUT.parent.mkdir(exist_ok=True)
     lt.to_csv(LEAFS_OUT, index=False)
     print("\nLeafs goalies:\n", lt[["name", "season", "tor_shots", "shots_faced", "gsax_raw", "gsax_shrunk",
-                                 "interval_low", "interval_high", "league_rank", "of_n_ranked",
+                                 "interval_low", "interval_high", "above_avg", "above_low", "above_high",
+                                 "league_rank", "of_n_ranked",
                                  "verdict"]].round(1).to_string(index=False))
 
 
