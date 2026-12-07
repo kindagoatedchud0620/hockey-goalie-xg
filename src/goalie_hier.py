@@ -21,6 +21,7 @@ OUT = ROOT / "data" / "processed" / "goalie_hier.parquet"
 LEAFS_OUT = ROOT / "reports" / "leafs_goalies_hier.csv"
 SEED, CHAINS, TUNE, DRAWS = 42, 4, 2000, 2000  # D41, fixed
 MAX_RHAT, MIN_ESS = 1.01, 400
+TARGET_ACCEPTS = (0.95, 0.99)  # Manager OK (option 1): sampler step-size setting only, tried in this order
 BIG_MOVE = 15
 LEAFS_CAREER = ("Woll", "Stolarz", "Samsonov", "Hildeby")
 
@@ -37,7 +38,7 @@ def make_rows(preds: pd.DataFrame) -> pd.DataFrame:
 
 
 def fit_hier(rows: pd.DataFrame, seed: int = SEED, chains: int = CHAINS, tune: int = TUNE,
-             draws: int = DRAWS, progressbar: bool = False):
+             draws: int = DRAWS, progressbar: bool = False, target_accept: float = TARGET_ACCEPTS[0]):
     """rows needs goalie_id, y, se. Returns arviz InferenceData: tau_career, tau_season,
     career (dim goalie), wobble and level = career + wobble (dim obs, same order as rows)."""
     goalies, gi = np.unique(rows["goalie_id"].to_numpy(), return_inverse=True)
@@ -52,7 +53,7 @@ def fit_hier(rows: pd.DataFrame, seed: int = SEED, chains: int = CHAINS, tune: i
         level = pm.Deterministic("level", career[gi] + wobble, dims="obs")
         pm.Normal("y", level, rows["se"].to_numpy(), observed=rows["y"].to_numpy(), dims="obs")
         return pm.sample(draws=draws, tune=tune, chains=chains, random_seed=seed,
-                         progressbar=progressbar)
+                         progressbar=progressbar, target_accept=target_accept)
 
 
 def fit_checks(idata) -> dict:
@@ -91,13 +92,16 @@ def main() -> None:
     preds = pd.read_parquet(ge.OOS)
     rows = make_rows(preds)
     print(f"{len(rows)} goalie-seasons, {rows['goalie_id'].nunique()} goalies, seasons {sorted(rows['season'].unique())}")
-    idata = fit_hier(rows)
-    checks = fit_checks(idata)
-    print("\nFit checks (D41):")
-    for name, (val, ok) in checks.items():
-        print(f"  {name}: {val:.4g}  {'PASS' if ok else 'FAIL'}")
-    if not all(ok for _, ok in checks.values()):
-        raise SystemExit("STOP: a fit check failed. Tell the Manager. No tuning (D41).")
+    for target in TARGET_ACCEPTS:
+        idata = fit_hier(rows, target_accept=target)
+        checks = fit_checks(idata)
+        print(f"\nFit checks (D41), target_accept {target}:")
+        for name, (val, ok) in checks.items():
+            print(f"  {name}: {val:.4g}  {'PASS' if ok else 'FAIL'}")
+        if all(ok for _, ok in checks.values()):
+            break
+    else:
+        raise SystemExit("STOP: a fit check failed at every target_accept. Tell the Manager.")
 
     for tau in ("tau_career", "tau_season"):
         d = idata.posterior[tau].to_numpy().ravel()

@@ -97,30 +97,50 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
-## V3-A1: BUILT, but the fit check FAILED (divergences). STOPPED per D41. Manager must decide.
-`src/goalie_hier.py` (one command, `python src/goalie_hier.py`) builds the 299 goalie-season rows (132 goalies, 2023 to 2025) with the existing `goalie_eval` functions (`goalie_eval.py` untouched; `var` recomputed from `predictions_oos.parquet`), fits the D41 model (`fit_hier(rows, seed=42)`, importable by B, non-centred, 4 chains, 2,000 tune, 2,000 draws, seed 42, no other settings changed), prints the fit checks, and STOPS if any fail. Nothing after the checks has run: no table, no Leafs comparison, no `goalie_hier.parquet`.
+## V3-A1 DONE (Manager chose option 1: higher `target_accept`, same model and priors)
+**Fit checks (D41). Honest record of every attempt, seed 42, 4 chains, 2,000 tune, 2,000 draws, nothing else changed:**
+| `target_accept` | divergences | max R-hat | min bulk ESS | result |
+|---|---|---|---|---|
+| 0.80 (default, first run) | 205 | 1.007 | 555 | FAIL |
+| 0.95 | 2 | 1.004 | 1033 | FAIL (needs 0) |
+| **0.99** | **0** | **1.003** | **1007** | **PASS** |
+The table below comes from the 0.99 fit. `fit_hier` now defaults to `target_accept=0.95`; `main` tries 0.95, then 0.99, prints both, and stops only if both fail. **Engineer B: for any fit, pass `target_accept=0.99` (`TARGET_ACCEPTS[1]`) and run `fit_checks`; 0.95 had 2 divergences on the full data.**
+Command: `python src/goalie_hier.py` (about 10 seconds). Writes `data/processed/goalie_hier.parquet` (299 rows, git-ignored) and `reports/leafs_goalies_hier.csv` (untracked, yours to commit).
 
-**Fit checks (D41), one run, seed 42:**
-| check | result | line | |
+**How much goalies differ, in goals above average per 100 shots (95% range):**
+- `tau_career` (steady skill between goalies): 0.343 (0.029 to 0.614). About 3.4 goals per 1,000 shots.
+- `tau_season` (one-year ups and downs): 0.470 (0.138 to 0.725). About 4.7 goals per 1,000 shots.
+- Plain reading: a goalie's year-to-year swing is as big as, or bigger than, the steady gap between goalies. And the career spread is not pinned down well (its range reaches almost 0). So one season says little about who is good. Many "good" and "bad" seasons are just a season of luck.
+
+**Hierarchical vs current ranks (500+ shots):**
+| season | ranked goalies | Spearman | move 15+ places |
 |---|---|---|---|
-| divergences | **205** of 8,000 draws | 0 | **FAIL** |
-| max R-hat | 1.007 | < 1.01 | PASS |
-| min bulk ESS | 555 | >= 400 | PASS |
+| 2023 | 66 | 0.905 | 5 |
+| 2024 | 62 | 0.958 | 2 |
+| 2025 | 65 | 0.929 | 4 |
+Goalies who move 15+ (move > 0 = hierarchical ranks them worse; goals above average, current then hierarchical):
+Vasilevskiy 2023 56 to 25 (-2.6 to +1.6); Thompson 2023 41 to 14 (-0.6 to +3.2); Sorokin 2023 26 to 9 (+1.0 to +4.3); Mrazek 2023 13 to 28 (+3.4 to +1.4); Primeau 2023 25 to 41 (+1.2 to -0.3); Swayman 2024 55 to 36 (-5.2 to -0.2); Soderblom 2024 26 to 43 (+1.4 to -1.2); Hellebuyck 2025 38 to 9 (-0.5 to +4.2); Ullmark 2025 50 to 34 (-2.1 to +0.6); Stolarz 2025 36 to 21 (-0.3 to +2.1); Grubauer 2025 23 to 42 (+2.6 to +0.2). The pattern is simple: a goalie with a strong other season is pulled up in a weak one (Hellebuyck, Vasilevskiy, Swayman), and a goalie with one hot year is pulled back (Mrazek, Soderblom, Grubauer).
 
-**What I looked at (no tuning, nothing changed in the sampler):**
-- Divergences are lopsided: chain 0 has 153, chain 3 has 49, chains 1 and 2 have 3 and 0. So some chains get stuck in a bad corner, others sample fine.
-- The corner is small `tau_career`. 22% of the divergent draws have `tau_career` under 0.1, while only 2.8% of all draws do. That is the usual funnel: when the spread between goalies is near zero, the sampler has trouble.
-- Likely reason: 34 of 132 goalies appear in only ONE season, 29 in two, 69 in three. For a one-season goalie the data cannot tell `career` apart from that season's `wobble`, so only the two taus together are pinned down. Both taus are small (about 0.35 and 0.46 goals per 100 shots, from this failed fit, so not usable), which is where this funnel bites.
-- Data scale for the record: 100-shot `y` has sd 4.2 but the median noise `se` is 1.05, and small-sample goalies have `se` up to 32.6, so a few rows carry almost no information.
-- R-hat and ESS pass, so the chains agree on the answer; the worry is that divergences can bias the small-tau region. I will not claim a result from this fit.
+**Leafs, current method vs hierarchical (goals above the average goalie, 95% range, rank among 500+ shot goalies):**
+| goalie | season | current | hierarchical |
+|---|---|---|---|
+| Ilya Samsonov | 2023 | -4.6 (-14.9 to +5.7), 64 | -5.3 (-16.1 to +4.9), 63 |
+| Joseph Woll | 2023 | +1.2 (-6.5 to +8.9), 24 | +1.6 (-5.8 to +9.3), 26 |
+| Martin Jones | 2023 | +0.3 (-5.6 to +6.3), 36 | +0.3 (-5.8 to +6.7), 35 |
+| Anthony Stolarz | 2024 | +10.0 (-1.5 to +21.5), 8 | +7.5 (-1.6 to +17.2), 7 |
+| Joseph Woll | 2024 | +5.4 (-8.6 to +19.3), 17 | +3.7 (-7.3 to +15.2), 16 |
+| Anthony Stolarz | 2025 | -0.3 (-8.9 to +8.3), 36 | +2.1 (-5.8 to +9.8), 21 |
+| Joseph Woll | 2025 | -0.9 (-14.2 to +12.3), 44 | +0.6 (-11.0 to +11.8), 35 |
+| Dennis Hildeby | 2025 | +2.6 (-4.3 to +9.5), 22 | +1.7 (-4.2 to +7.7), 27 |
+| Hildeby 2024, Murray 2024, Primeau 2025, Akhtyamov 2025 | too few shots to rank | about 0, all ranges include 0 | |
+**No Leafs verdict changes: every range includes average under both methods.** Hierarchical ranges are a little narrower for goalies with 3 seasons (Stolarz 2024: 23.0 wide to 18.8 wide, Woll 2025: 26.5 to 22.8).
 
-**Options (my pick first). Please choose, I will not do either without your word (D41: no tuning until you say):**
-1. **Same model, same priors, higher `target_accept` (0.95, then 0.99 if needed).** Only a sampler step-size setting, the usual first fix for divergences. The fit takes about 2 seconds, so I can rerun at once. Needs your OK because D41 fixed the settings.
-2. **Only if 1 fails: change the model.** For example a tighter prior on the taus (HalfNormal(0.5)), or fitting only goalies with 2+ seasons. That changes what the model says, so it needs the user's OK, not just yours.
+**Career levels (goals above average per 1,000 shots, 95% range):** Woll +1.1 (-4.5 to +7.7); Stolarz +3.7 (-2.1 to +12.2); Samsonov -2.3 (-9.8 to +3.6); Hildeby +0.8 (-5.9 to +8.3). All four include 0. Stolarz has the best central number and Samsonov the worst, but the ranges overlap heavily.
 
-**Tests (done, 3 pass; 82 total):** `tests/test_goalie_hier.py` on 20 fake goalies with known careers, small fit (2 chains, 500 draws): (1) the true career level lies inside the 95% range for at least 80% of goalies; (2) goalies with 5 seasons get a narrower career range than goalies with 1 season; (3) `fit_checks` returns all three numbers. These test the function, not the real-data fit.
-Also: removed a deprecated PyMC argument (`log_likelihood` in `idata_kwargs`) that printed a warning. Sampler output is the same.
-HANDOFF to Manager: V3-A1 is BLOCKED on the divergence decision. V3-B1 can import `fit_hier` but must not trust any hierarchical number until the fit checks pass.
+**Plain answer for the Leafs:** the hierarchical model says the same thing as the current table: no Leafs goalie is clearly good or clearly bad, by season or by career. It does shift Stolarz 2025 from slightly below average (-0.3) to slightly above (+2.1), because his strong 2024 counts.
+**Limits:** the shot-noise `se` is treated as known. Goalies on two teams in one season are one row. Career is treated as fixed across 2023 to 2025. The `tau_career` range is wide (0.03 to 0.61), so the "steady skill" spread is itself uncertain. The prediction test (does this model forecast 2025 better?) is V3-B1's job, not mine.
+Tests: `tests/test_goalie_hier.py`, 3 pass; 82 pass in total.
+HANDOFF to Manager (V3-M1).
 
 ## V2-A3 DONE: goalie-level MoneyPuck comparison (D39, report-only)
 Command: `python src/moneypuck_goalies.py` (new file; `goalie_eval.py` and `build_goalie_season` are UNCHANGED). Reads B's `moneypuck_converted.parquet` (2023 and 2024, 152,168 matched shots, asserts nothing else is in it). Runs `build_goalie_season` twice on the SAME shots: with our `p_boost_cal`, and with B's converted MoneyPuck number. Same 500-shot cutoff, same ranked goalies both ways (66 in 2023, 62 in 2024). Writes `reports/moneypuck_goalies_leafs.csv` (untracked).
@@ -243,10 +263,10 @@ HANDOFF to Manager.
 Method and cutoff unchanged. HANDOFF to Manager for M7.
 
 ## DOING
-- Nothing. V3-A1 is stopped at the fit checks (see above).
+- Nothing. V3-A1 complete.
 
 ## BLOCKED
-- V3-A1: the divergence fit check failed (205). Waiting for the Manager to choose option 1 or 2.
+- Nothing.
 
 ## Downloader hang (fix request 6): what I would do
 - Likely cause: `requests` timeout is per socket read, not a total deadline. A server that drips bytes, or a stuck DNS lookup (not covered by any timeout), can stall one call forever at 0% CPU. A stalled blocking call also delays SIGTERM handling in Python.
