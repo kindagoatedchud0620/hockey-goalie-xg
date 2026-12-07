@@ -48,6 +48,13 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## DONE (V2-I1)
+- Added 2 tests to tests/test_guardrails.py (now 10 tests):
+  - `test_shooter_skill_code_never_loads_2025`: reads source of src/shooter_skill.py and src/try_shooter_skill.py. Fails if any has `load_FINAL_TEST_ONLY`.
+  - `test_shooter_skill_not_in_mvp_features`: `shooter_skill` not in features.FEATURES.
+- Result now: **9 passed, 1 FAILED**. The failure is expected: `src/try_shooter_skill.py` does not exist yet (V2-B1 not landed). Test says "missing (V2-B1 not landed yet)". It will go green when B1 lands and has no 2025 loader.
+- I did NOT make the missing-file case skip. A skip would pass silently.
+
 ## DONE (I7)
 - README "How to run" section added under Setup, before Results. Command block copied from "How to reproduce" in reports/report.md by script (verbatim check: True). Added the Manager's one line under it. Handed off.
 

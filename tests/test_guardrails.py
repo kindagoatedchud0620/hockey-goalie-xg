@@ -44,3 +44,19 @@ def test_no_season_in_both_train_and_test():
 def test_splits_run_forward_in_time():
     for recipe in (split.VALIDATION, split.FINAL):
         assert max(recipe["train"]) < min(recipe["calib"]) < min(recipe["test"])
+
+
+SHOOTER_SKILL_FILES = ["src/shooter_skill.py", "src/try_shooter_skill.py"]
+
+
+def test_shooter_skill_code_never_loads_2025():
+    # Read the source text. Fails if a file is missing, so the check cannot pass silently.
+    for path in SHOOTER_SKILL_FILES:
+        full = Path(__file__).resolve().parent.parent / path
+        assert full.exists(), f"{path} missing (V2-B1 not landed yet)"
+        text = full.read_text()
+        assert "load_FINAL_TEST_ONLY" not in text, f"{path} calls load_FINAL_TEST_ONLY"
+
+
+def test_shooter_skill_not_in_mvp_features():
+    assert "shooter_skill" not in features.FEATURES
