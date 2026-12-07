@@ -79,3 +79,9 @@ Reason: rewriting shared history while four windows commit to the same repo risk
 Decision: on the held-out season 2025, the final model (LightGBM + isotonic, D11 forward recipe) must have **ECE ≤ 0.010** (10 equal-count bins, D12).
 Reason: clearly better than the logistic baseline (validation ECE 0.0149), and still reachable with the rising goal rate. Set BEFORE any LightGBM or calibrated result was seen, so it cannot be bent to fit them.
 Status: part 2 (slice rule) is being decided next. Nobody touches 2025 until the full pass line is logged. This line is never moved afterward.
+
+**D18 — 2026-12-07 — Calibration pass line, part 2 (chosen by the user, option A). PASS LINE COMPLETE.**
+Decision: on the held-out season 2025, every slice with **2,000 or more shots** must have **|mean predicted − actual goal rate| ≤ 2 percentage points**. Slices: shot type, distance band, rebound vs not, strength state, exactly as defined in `src/evaluate.py` `slices()` at the time of the final test.
+Full pass line = D17 (ECE ≤ 0.010) AND D18 (slice rule). Both are measured once, on 2025, with the D11 forward recipe and settings frozen from validation.
+If it fails: report the failure honestly in the report. No re-run, no retuning, no moving the line.
+Reason: the overall ECE can hide one badly-missed group (the baseline missed rebounds by 4.4 points). 2,000 shots keeps random noise from failing a good model; 2 points still catches real misses. Logged before any LightGBM or calibrated result was seen.

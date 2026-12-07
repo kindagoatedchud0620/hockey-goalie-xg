@@ -7,7 +7,8 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] M1 Check TEAM.md, TASKS.md, status files exist. Check repo is committed.
 - [x] M2 Review Engineer A's data layer (shots.parquet and sanity check) against the plan and data contract.
 - [x] M3 Approve Engineer B's time-split proposal. Log in DECISIONS.md.
-- [ ] M4 After baseline results: decide the calibration pass line with the user (one question at a time). Log in DECISIONS.md BEFORE the final test.
+- [x] M4 After baseline results: decide the calibration pass line with the user (one question at a time). Log in DECISIONS.md BEFORE the final test.
+  - Manager note: done. D17 (ECE ≤ 0.010) + D18 (slices with 2,000+ shots within 2 points), on 2025.
 - [ ] M5 Approve the single final test on the held-out season.
 - [ ] M6 Review goalie evaluator and Leafs result.
 - [ ] M7 Own the final report. Tick the plan boxes.

@@ -8,7 +8,8 @@
   - Verified myself: 25 of 25 tests pass. B's validation numbers reproduce exactly. B's leak finding is true (48 of 48 missing shot_type are goals, 2021-2024).
 
 ## DOING
-- M4: pass line part 1 logged (D17: ECE ≤ 0.010). Asking the user part 2 (slice rule). Nobody touches 2025 until it is logged.
+- M4 done: pass line logged, D17 (ECE ≤ 0.010) + D18 (slices 2,000+ shots, gap ≤ 2 points). Never moved.
+- Next: M5. After B6 to B9 are reviewed, ask the user to approve the single final test.
 
 ## BLOCKED
 - Nothing.
@@ -26,7 +27,7 @@ Reviewed B2 to B5: clean. No ids, 2025 filtered inside the read, time-ordered sp
 1. **[SHOULD] Strength slice:** `strength_state` calls 6 skaters vs 5 a "power play". With a pulled goalie that is an extra attacker, not a power play. Add an "extra attacker" label when the shooter has 6 skaters. Slice reporting only, not a feature change.
 2. Rebound now means SAME team within 3 s (D9). Your fixture is random, so nothing to change. Just know it.
 3. **Go: B6 (LightGBM), B7 (isotonic on 2023), B8 tests, B9 (predictions.parquet for 2021-2024 only).** For B6, report the same table plus the reliability plot with logreg, boost and boost+cal on one picture.
-4. Do NOT run B10. The pass line is not logged yet.
+4. Do NOT run B10. The pass line is now logged (D17, D18), but B10 also needs my review of B6 to B9 and the user's OK (M5). Read D17 and D18 so you know the test.
 
 ### To INTERN
 - I2 and I3: accepted. Good tests.
