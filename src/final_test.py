@@ -2,11 +2,15 @@
 
   python src/final_test.py --rehearsal            validation recipe on 2024. Never loads 2025. Safe to repeat.
   python src/final_test.py --confirm-m5-approved  the real run. ONLY after the Manager logs M5. Runs once, ever.
+  python src/final_test.py --reproduce            B11 (D32): replay of the frozen recipe. Rebuilds the 2025 predictions,
+                                                  asserts every metric equals reports/final_test.txt, then (only then)
+                                                  replaces the 2025 rows in predictions_oos.parquet. Never touches the guard file.
 
 Real run: train 2022+2023, grouped isotonic on 2024, frozen settings (train_models.py). Nothing is chosen here.
 """
 import argparse
 import os
+import re
 import sys
 import pandas as pd
 sys.path.insert(0, "src")
@@ -52,9 +56,46 @@ def score(train, calib, test, label, plot_path):
     lines = [f"{label}", f"train seasons {_seasons(train)}, calibrate {_seasons(calib)}, test {_seasons(test)}, shots {len(test)}", "",
              pd.DataFrame({k: metrics(y, v) for k, v in pred.items()}).T.round(5).to_string(), ""]
     lines += pass_line(test, pred["p_boost_cal"])[0]
-    reliability_plot(y, {"logreg": pred["p_logreg"], "boost": pred["p_boost"], "boost+grouped isotonic": pred["p_boost_cal"]},
-                     plot_path, title=label)
+    if plot_path:
+        reliability_plot(y, {"logreg": pred["p_logreg"], "boost": pred["p_boost"], "boost+grouped isotonic": pred["p_boost_cal"]},
+                         plot_path, title=label)
     return lines, pred
+
+
+def recorded_metrics(guard):
+    """Read the metric table that the one real run saved: {model: {metric: printed value}}."""
+    if not os.path.exists(guard):
+        sys.exit(f"STOP: {guard} not found. Nothing to reproduce against.")
+    rows = {}
+    for line in open(guard):
+        m = re.match(r"^(p_\w+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*$", line)
+        if m:
+            rows[m[1]] = dict(zip(("log_loss", "brier", "auc", "ece"), map(float, m.groups()[1:])))
+    if set(rows) != {"p_logreg", "p_boost", "p_boost_cal"}:
+        sys.exit(f"STOP: could not read the three-model metric table in {guard}.")
+    return rows
+
+
+def reproduce(path=split.PATH, report_dir="reports", oos_path=OOS):
+    """B11 (D32). Read-only on the guard file. Writes predictions_oos.parquet only after every metric matches."""
+    recorded = recorded_metrics(os.path.join(report_dir, GUARD_FILE))
+    train, calib, test = split_by_season(load_FINAL_TEST_ONLY(path), **FINAL)
+    assert set(test.season) == {split.HELD_OUT}
+    _, pred = score(train, calib, test, "REPRODUCE", None)
+    bad = []
+    for model, want in recorded.items():
+        got = metrics(test["is_goal"], pred[model])
+        for k, v in want.items():
+            if abs(round(got[k], 5) - v) > 1e-9:
+                bad.append(f"{model} {k}: rebuilt {got[k]:.5f} vs recorded {v}")
+    if bad:
+        sys.exit("STOP: rebuilt predictions do NOT match the final test record. Nothing written.\n" + "\n".join(bad))
+    print("all 12 metrics match the final test record (log loss, Brier, AUC, ECE x 3 models)")
+    new = predictions_frame(test, pred, FINAL_RECIPE_NAME).rename(columns={"split": "recipe"})
+    oos = pd.read_parquet(oos_path)
+    out = pd.concat([oos[oos.season != split.HELD_OUT], new], ignore_index=True)
+    out.to_parquet(oos_path, index=False)
+    print(f"{oos_path}: now {len(out)} rows, {len(new)} of them 2025 (replaced {len(oos) - (out.season != split.HELD_OUT).sum()})")
 
 
 def run(rehearsal, path=split.PATH, report_dir="reports", oos_path=OOS, expect_ece=REHEARSAL_ECE):
@@ -96,8 +137,9 @@ def run(rehearsal, path=split.PATH, report_dir="reports", oos_path=OOS, expect_e
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--rehearsal", action="store_true")
+    ap.add_argument("--reproduce", action="store_true", help="B11: replay the final recipe, check it matches the record")
     ap.add_argument("--confirm-m5-approved", action="store_true", help="real run, only after the Manager logs M5")
     a = ap.parse_args()
-    if a.rehearsal == a.confirm_m5_approved:
-        sys.exit("Give exactly one of --rehearsal or --confirm-m5-approved.")
-    run(a.rehearsal)
+    if a.rehearsal + a.confirm_m5_approved + a.reproduce != 1:
+        sys.exit("Give exactly one of --rehearsal, --reproduce or --confirm-m5-approved.")
+    reproduce() if a.reproduce else run(a.rehearsal)

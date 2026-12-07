@@ -99,6 +99,16 @@ Recipe (D11 forward): train 2022+2023, grouped isotonic on 2024, frozen LightGBM
 - predictions_oos.parquet now has 2025 rows (recipe `train2022-2023_cal2024`), 225,185 rows total. Engineer A can rerun goalie_eval.py.
 - Test fix: test_real_oos_file now allows 2025 in the oos file. 
 
+## B11: DONE. `python src/final_test.py --reproduce` (D32)
+- Reads the 12 metrics (log loss, Brier, AUC, ECE x 3 models) from reports/final_test.txt. Refits the frozen FINAL recipe through the same `score()` code as the real run (plot skipped). Compares each metric to the printed digits (5 decimals). Any difference: stops with the list, writes NOTHING.
+- Only after all 12 match: replaces the 2025 rows in predictions_oos.parquet with the rebuilt ones (recipe `train2022-2023_cal2024`). Safe to repeat: no duplicates.
+- Never creates, edits or deletes reports/final_test.txt (it needs that file to exist; if missing it stops). `--confirm-m5-approved` and `--rehearsal` behave as before. CLI now needs exactly one of the three flags.
+- Tests on fake data (3 new, 55 pass in repo): match restores 2025 and leaves the guard file byte-identical; tampered record stops with nothing written; no record stops and does not create a guard.
+- Real run, once, on real data: "all 12 metrics match". predictions_oos.parquet 225,185 rows (2023: 78,994, 2024: 73,666, 2025: 72,525). Guard file md5 unchanged. I backed up the file first: the rebuilt 2025 rows are IDENTICAL to the ones the real run wrote (max difference 0.0 on all three probability columns), so the replay is exactly deterministic on this machine.
+- Fresh-clone order for the README/Manager: `python src/write_oos.py` (2023, 2024; this drops 2025) then `python src/final_test.py --reproduce` (puts 2025 back), then `python src/goalie_eval.py`. A mismatch on another machine (different library builds) would stop the run by design.
+- Note: the WARNING in manager.md about write_oos.py can be lifted now. write_oos.py itself is unchanged (not asked).
+- This was a replay of the already-logged final test, not a new look at 2025. No new 2025 numbers were produced or used.
+
 ## DOING
 - Nothing. B tasks all done. Waiting for Manager review.
 
