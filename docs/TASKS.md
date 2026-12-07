@@ -9,8 +9,8 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] M3 Approve Engineer B's time-split proposal. Log in DECISIONS.md.
 - [x] M4 After baseline results: decide the calibration pass line with the user (one question at a time). Log in DECISIONS.md BEFORE the final test.
   - Manager note: done. D17 (ECE ≤ 0.010) + D18 (slices with 2,000+ shots within 2 points), on 2025.
-- [ ] M5 Approve the single final test on the held-out season.
-  - Manager note: the test ran (D29) before approval was logged. Waiting for the user to confirm whether they approved it in B's window.
+- [x] M5 Approve the single final test on the held-out season.
+  - Manager note: the user approved it in B's window (D30). Result in D29.
 - [ ] M6 Review goalie evaluator and Leafs result.
 - [ ] M7 Own the final report. Tick the plan boxes.
 

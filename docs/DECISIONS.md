@@ -155,3 +155,6 @@ Crash rule (decided now, before the run):
 - Integrity, verified by the Manager: no `src/` change between the B10a approval (D28) and the run. One run, one guard file, 2025 appended once. The two test edits made after the run (02d7899, e14f164) only accept the new state; test logic is unchanged.
 - **Process gap:** the run happened before an M5 approval was logged in this file. The Manager had asked the user for M5 and had no answer when B ran it. Pending: the user confirms whether they approved it in Engineer B's window. Either way the result stands. It cannot be undone, and the code was the reviewed, frozen version.
 - Line not moved. No retune. No rerun.
+
+**D30 — 2026-12-07 — M5 approval confirmed by the user. Closes the D29 process gap.**
+The user confirms they told Engineer B, in B's window, to run the final test. So the run was approved by the user. It was just logged here afterwards. M5 is closed. Lesson for the team: an approval given in another window gets one line in DECISIONS.md before the irreversible step runs.

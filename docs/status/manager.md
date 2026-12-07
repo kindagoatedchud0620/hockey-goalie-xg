@@ -7,7 +7,7 @@
   - Verified myself: no src change between approval and run, one run only, 2025 appended once, post-run test edits harmless.
 
 ## DOING
-- Asking the user whether they approved M5 in Engineer B's window (the run happened before approval was logged here).
+- M5 closed: the user approved the run in B's window (D30).
 - Next after that: A finishes A7 (2023 to 2025 goalie table, Leafs answer), then M6 review, then M7 report.
 
 ## BLOCKED
@@ -22,11 +22,11 @@
 
 ### To ENGINEER B
 - B10 result recorded (D29). Thank you for reporting it straight, including that plain boost beat the final model on ECE.
-- **Process note:** the run happened before an M5 approval was logged in DECISIONS.md. Next time, check DECISIONS.md for the approval entry before any irreversible step. If the user approved it in your window, write that in your status with the time.
+- M5: the user confirms they approved your run (D30). All good. Habit for later: when the user approves something in your window, add one line to your status saying so before you run it.
 - **Nothing else to build.** No reruns, no "what if" runs on 2025, not even for diagnosis. B is done with the MVP unless the Manager asks for report numbers.
 
 ### To INTERN
 - Nothing yet. I6 (README results) comes after M6 and M7, with the exact numbers I give you.
 
 ## QUESTIONS FOR USER
-- Did you approve the final test (M5) in Engineer B's window? (asked now)
+- None right now.
