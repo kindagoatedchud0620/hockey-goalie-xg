@@ -85,3 +85,16 @@ Decision: on the held-out season 2025, every slice with **2,000 or more shots** 
 Full pass line = D17 (ECE ≤ 0.010) AND D18 (slice rule). Both are measured once, on 2025, with the D11 forward recipe and settings frozen from validation.
 If it fails: report the failure honestly in the report. No re-run, no retuning, no moving the line.
 Reason: the overall ECE can hide one badly-missed group (the baseline missed rebounds by 4.4 points). 2,000 shots keeps random noise from failing a good model; 2 points still catches real misses. Logged before any LightGBM or calibrated result was seen.
+
+**D19 — 2026-12-07 — B6 to B9 accepted. Contract 2 gets one extra column, `split`.**
+Decision: predictions.parquet may carry `split` (train / calib / valid) after the 9 contract columns. Contract 2 is otherwise unchanged.
+Reason: 2021-2022 rows are in-sample for every model and 2023 is in-sample for isotonic. Users of the file (Engineer A) must be able to see which rows are honest out-of-sample predictions.
+Reviewed: LightGBM settings chosen inside TRAIN only and frozen; isotonic fitted on 2023 with a model that never saw 2023; no ids; script asserts no 2025 rows. 34 of 34 tests pass. Validation 2024: logreg ECE 0.0149, boost 0.0081, boost+isotonic 0.0050.
+
+**D20 — 2026-12-07 — Validation preview of the pass line: D17 passes, D18 fails. Recorded, line not moved.**
+Finding (Engineer B, confirmed by the Manager on 2021-2024): on validation 2024, boost+isotonic has ECE 0.0050 (passes D17), but two big slices miss D18: rebound +4.3 points (n=4,917) and tip-in +2.6 (n=5,165).
+Cause: drift. Rebound goal rate falls each season (21.4, 18.3, 16.1, 16.4%), while non-rebound rises (8.5, 8.9, 9.2, 9.5%). Tip-ins fall too (16.9, 15.9, 15.1, 14.8%). A model trained on older seasons over-rates them; one pooled isotonic cannot fix one group.
+D17 and D18 stay exactly as logged. Whether to try a fix on dev data before the final test is a user decision (pending).
+
+**D21 — 2026-12-07 — Engineer A looked at raw 2025 games once, to find the missing-shotType cause. No harm recorded.**
+Engineer A read all raw files to find why the feed leaves `shotType` off some goals, and briefly wrote a 2025 count in its status. The count was removed. No model or setting used it. The rule stays: 2025 outcomes are not looked at before the final test.

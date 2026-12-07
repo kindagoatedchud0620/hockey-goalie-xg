@@ -36,10 +36,10 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] B3 src/features.py and src/split.py (time-based, no goalie_id in features, never uses held-out season).
 - [x] B4 src/evaluate.py: log loss, Brier, AUC, expected calibration error, reliability plot function, slice checks (shot type, distance band, rebound, strength).
 - [x] B5 src/train_models.py: logistic regression baseline. Validation-slice results and plot to status.
-- [ ] B6 LightGBM model. Same checks.
-- [ ] B7 src/calibrate.py: isotonic (or Platt) calibration fitted on its own time slice. Same checks.
-- [ ] B8 tests/test_model_*.py (no goalie_id in features, split is by time, calibration works on fake perfect data).
-- [ ] B9 Write predictions.parquet (held-out season excluded).
+- [x] B6 LightGBM model. Same checks.
+- [x] B7 src/calibrate.py: isotonic (or Platt) calibration fitted on its own time slice. Same checks.
+- [x] B8 tests/test_model_*.py (no goalie_id in features, split is by time, calibration works on fake perfect data).
+- [x] B9 Write predictions.parquet (held-out season excluded).
 - [ ] B10 WAIT for the Manager's approval, then run the single final test on the held-out season. Log the exact result. Do not re-run.
 
 ## INTERN (runs and small stuff)
@@ -49,7 +49,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] I3 tests/test_guardrails.py: tests for the hard rules (e.g. goalie_id not in feature list; no season in both train and test). Ask the Manager if a feature list file does not exist yet.
 - [x] I4 When Engineer A says scripts are ready: run `python src/download_games.py` in your window. Report file count and missing games in status. Rerun if it stops (it resumes).
   - Manager note: done in the Manager window, 6,560 files, 0 missing regular-season games. Intern skips this.
-- [ ] I5 Run `python src/check_shots.py` and paste the output into your status file. Do not interpret it.
+- [x] I5 Run `python src/check_shots.py` and paste the output into your status file. Do not interpret it.
 - [ ] I6 After the Manager gives final numbers: fill the README results section exactly as given.
 
 ## VERSION 2 (after MVP)
