@@ -236,3 +236,15 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Tiny Manager fix (logged here): `tests/test_guardrails.py` now also checks `src/moneypuck_goalies.py` for held-out-season use.
 - Report section 9 written with the "Source: MoneyPuck.com" credit (their terms). README gets a two-line Version 2 summary. `reports/moneypuck_goalies_leafs.csv` committed (Leafs rows only, derived numbers).
 - MVP model, goalie table and Leafs answer unchanged. Version 3 starts only when the user asks.
+
+## VERSION 3
+
+**D41 — 2026-12-07 — V3 hierarchical goalie model: design agreed with the user (all choices A).**
+- Order: hierarchical model first. Goalie vs defense next. Blender and article last.
+- **Input:** every goalie-season from the current evaluator, 2023 to 2025 (about 300 rows). y = raw goals above the average goalie per 100 shots = 100 × (gsax_raw − league_mean_gsax) / shots_faced. se = 100 × sqrt(sum p(1−p)) / shots_faced. No change to the shot model or to the predictions.
+- **Model (PyMC):** y ~ Normal(career[goalie] + wobble[goalie, season], se). career ~ Normal(0, tau_career). wobble ~ Normal(0, tau_season). tau_career, tau_season ~ HalfNormal(1). Non-centred form allowed (same model). All goalie-seasons fitted; printed rank only for 500+ shots (D26), ranked on goals above average (D33).
+- **Fit checks (fixed):** 4 chains, 2,000 tune + 2,000 draws, seed 42. Pass = 0 divergences AND R-hat < 1.01 for every parameter AND bulk ESS ≥ 400 for every parameter. Any fail: stop and tell the Manager. No tuning until it passes.
+- **Prediction test (fixed):** fit on 2023 + 2024 rows only. Test goalies = 500+ shots in 2025 and a row in 2023 or 2024. Current method's prediction = that goalie's shrunk goals above average per 100 shots from his latest earlier season. Hierarchical prediction = posterior mean of his career level. Score = shot-weighted mean squared error against his actual 2025 y. **Hierarchical wins only if its score is strictly lower.**
+- **If it wins AND passes the fit checks:** it becomes the official goalie table and Leafs answer. Otherwise it is a second view in the report and the current table stays official.
+- The 2025 goalie rows are already in the official table (D31). This uses no new shot-model run, so the "touch 2025 once" rule for the shot model holds.
+- PyMC is allowed in V3 (CLAUDE.md). Free.
