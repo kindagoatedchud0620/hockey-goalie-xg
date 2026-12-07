@@ -63,3 +63,23 @@ def test_real_predictions_exclude_heldout():
     d = pd.read_parquet("data/processed/predictions.parquet")
     assert d.season.max() < split.HELD_OUT
     assert list(d.columns)[:9] == CONTRACT_2
+
+
+def test_grouped_isotonic_fixes_each_group_separately():
+    from calibrate import apply_isotonic_by_group, fit_isotonic_by_group
+    rng = np.random.default_rng(3)
+    n = 60_000
+    g = pd.Series(rng.random(n) < 0.1)
+    p = pd.Series(rng.beta(1, 9, n))
+    true = np.where(g, p * 0.6, p * 1.1)  # rebound group drifted down, others up
+    y = pd.Series((rng.random(n) < true).astype(int))
+    h = n // 2
+    isos = fit_isotonic_by_group(p[:h], y[:h], g[:h])
+    out = apply_isotonic_by_group(isos, p[h:], g[h:])
+    for grp in (True, False):
+        m = (g[h:] == grp).values
+        assert abs(out[m].mean() - y[h:][m].mean()) < 0.01
+
+
+def test_default_recipe_uses_grouped_calibration():
+    assert train_models.GROUPED_CAL is True

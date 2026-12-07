@@ -43,6 +43,21 @@ Note: B6-B9 were already done in my last round (commit 55ca193). I did not redo 
 
 QUESTION for Manager (no code until you answer): before the final test, do you want a dev-only fix to try on validation (example: weight recent seasons more, or fit isotonic per rebound/non-rebound), or accept the risk and run as is? Any change must be logged in DECISIONS.md BEFORE B10, and is allowed only because 2025 is untouched. I recommend: try recency weighting on validation only, since drift is the cause. It adds no new feature.
 
+## D22 ONE TRY: DONE. Verdict: KEEP grouped isotonic.
+Same frozen LightGBM, train 2021+22, calibrate 2023, validate 2024. Grouped = two isotonic curves (rebound / non-rebound) fitted on 2023. Nothing else changed. Run once: `python src/try_grouped_isotonic.py`.
+Rule (D22): KEEP only if rebound |gap| <= 2 pts AND ECE <= 0.010.
+| | pooled | grouped |
+|---|---|---|
+| ECE | 0.00502 | 0.00523 |
+| rebound gap (pred - actual) | +4.29 | +0.41 |
+| no-rebound gap | -0.57 | -0.25 |
+| tip-in gap (n=5,165) | +2.58 | +3.31 |
+Grouped other big slices (all within 2 pts): backhand -0.62, slap -0.32, snap -0.37, wrist -0.68; distance 0-10 +0.96, 10-20 -0.74, 20-30 -0.54, 30-45 -0.13, 45-60 -0.44, 60+ -0.27; even -0.24, power play +0.17.
+Pooled other big slices: backhand -0.07, slap -0.46, snap -0.57, wrist -0.64; distance 0-10 +1.50, 10-20 -0.93, 20-30 -0.94, 30-45 -0.23, 45-60 -0.43, 60+ -0.27; even -0.25, power play -0.04.
+Full metrics, grouped p_boost_cal: log loss 0.28673, Brier 0.08314, AUC 0.75454, ECE 0.00523 (pooled: 0.28788, 0.08338, 0.74965, 0.00502).
+Result on validation: D17 passes, D18 now misses ONLY tip-in (+3.3 pts, got worse). Per D22, no other tweak, no second try. Tip-in may fail the final test too. That is honest.
+What changed: `GROUPED_CAL = True` in src/train_models.py (frozen; forward recipe uses it unchanged), grouped functions in src/calibrate.py, src/try_grouped_isotonic.py, 2 new tests (36 pass), predictions.parquet rewritten (316,666 rows, 2021-2024 only) with grouped p_boost_cal. reports/reliability_val.png regenerated.
+
 ## DOING
 - Nothing. B10 waits for M4/M5.
 

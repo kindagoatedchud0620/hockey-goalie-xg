@@ -7,7 +7,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 sys.path.insert(0, "src")
-from calibrate import apply_isotonic, fit_isotonic  # noqa: E402
+from calibrate import (apply_isotonic, apply_isotonic_by_group, fit_isotonic,  # noqa: E402
+                       fit_isotonic_by_group)
 from evaluate import metrics, reliability_plot, slice_table  # noqa: E402
 from features import make_X  # noqa: E402
 from split import load_dev, validation_split  # noqa: E402
@@ -41,14 +42,21 @@ def predict_lgbm(m, df):
     return m.predict_proba(make_X(df))[:, 1]
 
 
-def run_recipe(train, calib):
-    """Fit all three rungs. Returns a function: df -> {p_logreg, p_boost, p_boost_cal}."""
+GROUPED_CAL = True  # D22 try result: KEEP (validation rebound gap +0.4 pts, ECE 0.0052). Frozen.
+
+
+def run_recipe(train, calib, grouped=None):
+    """Fit all three rungs. Returns a function: df -> {p_logreg, p_boost, p_boost_cal}.
+    grouped=True: separate isotonic for rebound and non-rebound shots (D22)."""
+    grouped = GROUPED_CAL if grouped is None else grouped
     lr, gb = fit_logreg(train), fit_lgbm(train)
-    iso = fit_isotonic(predict_lgbm(gb, calib), calib["is_goal"].astype(int))
+    pc, yc = predict_lgbm(gb, calib), calib["is_goal"].astype(int)
+    iso = fit_isotonic_by_group(pc, yc, calib["rebound"]) if grouped else fit_isotonic(pc, yc)
 
     def predict(df):
         pb = predict_lgbm(gb, df)
-        return {"p_logreg": predict_logreg(lr, df), "p_boost": pb, "p_boost_cal": apply_isotonic(iso, pb)}
+        cal = apply_isotonic_by_group(iso, pb, df["rebound"]) if grouped else apply_isotonic(iso, pb)
+        return {"p_logreg": predict_logreg(lr, df), "p_boost": pb, "p_boost_cal": cal}
     return predict
 
 
