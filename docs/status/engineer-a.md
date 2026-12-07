@@ -97,6 +97,51 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## V2-A3 DONE: goalie-level MoneyPuck comparison (D39, report-only)
+Command: `python src/moneypuck_goalies.py` (new file; `goalie_eval.py` and `build_goalie_season` are UNCHANGED). Reads B's `moneypuck_converted.parquet` (2023 and 2024, 152,168 matched shots, asserts nothing else is in it). Runs `build_goalie_season` twice on the SAME shots: with our `p_boost_cal`, and with B's converted MoneyPuck number. Same 500-shot cutoff, same ranked goalies both ways (66 in 2023, 62 in 2024). Writes `reports/moneypuck_goalies_leafs.csv` (untracked).
+
+**Rank agreement on goals above the average goalie (ranked goalies only):**
+| season | ranked goalies | Spearman | move 15+ places |
+|---|---|---|---|
+| 2023 | 66 | 0.896 | 6 |
+| 2024 | 62 | 0.960 | 0 |
+
+**Goalies who move 15+ places** (move > 0 = MoneyPuck ranks them worse). All six are in 2023:
+| goalie | shots | our rank | MoneyPuck rank | move | above avg ours | above avg MP |
+|---|---|---|---|---|---|---|
+| Alexandar Georgiev | 1765 | 61 | 21 | -40 | -4.0 | +1.5 |
+| Andrei Vasilevskiy | 1477 | 54 | 38 | -16 | -2.5 | +0.1 |
+| Stuart Skinner | 1549 | 12 | 27 | +15 | +3.8 | +0.9 |
+| Elvis Merzlikins | 1262 | 41 | 59 | +18 | -0.7 | -2.7 |
+| Petr Mrazek | 1719 | 13 | 32 | +19 | +3.3 | +0.7 |
+| Samuel Montembeault | 1305 | 21 | 46 | +25 | +1.8 | -0.9 |
+Most of these goalies sit in the middle of the pack, where a 2-to-4 goal gap is worth many places. The biggest gap in goals is Georgiev, 5.5 goals.
+
+**Leafs goalies under both** (shrunk goals above the average goalie, 95% range, rank; only 2023 and 2024 exist here, the held-out season is not in the comparison):
+| goalie | season | ours | MoneyPuck converted | verdict (both) |
+|---|---|---|---|---|
+| Ilya Samsonov | 2023 | -4.7 (-15.0 to +5.6), 64 of 66 | -4.0 (-14.1 to +6.1), 62 | overlaps average |
+| Joseph Woll | 2023 | +1.2 (-6.5 to +9.0), 24 | +1.7 (-6.0 to +9.4), 17 | overlaps average |
+| Martin Jones | 2023 | +0.4 (-5.6 to +6.4), 36 | +0.8 (-5.1 to +6.7), 31 | overlaps average |
+| Anthony Stolarz | 2024 | +10.0 (-1.4 to +21.4), 8 of 62 | +10.0 (-1.6 to +21.6), 6 | overlaps average |
+| Joseph Woll | 2024 | +5.6 (-8.2 to +19.4), 17 | +8.2 (-5.9 to +22.3), 13 | overlaps average |
+| Dennis Hildeby | 2024 | -0.4, unranked | -0.6, unranked | too few shots |
+| Matt Murray | 2024 | -0.1, unranked | -0.1, unranked | too few shots |
+**0 of 7 Leafs verdicts change.** Largest Leafs shift: Woll 2024, 2.6 goals (+5.6 to +8.2); largest rank shift 7 places (Woll 2023). Leafs goals-above-average differ by 0.0 to 2.6 goals between the two models. Samsonov is last-ish and Stolarz near the top under both.
+
+**League numbers per run (goals per 100 shots):** league mean ours -0.534 (2023), -0.383 (2024); MoneyPuck -0.622, -0.375. True-skill spread (sd) ours 0.597, 0.840; MoneyPuck 0.592, 0.888. Nearly the same spread, so the two models see about the same amount of real goalie skill.
+
+**Plain reading:** the two shot models give nearly the same goalie ranking. Agreement is very high in 2024 (0.96, nobody moves 15 places) and good in 2023 (0.90, six goalies move). Changing the shot model does not change the Leafs answer.
+
+**Limits to state in the report:**
+- Matched shots only (99.5% to 99.9% of ours), so these numbers sit a hair off the official table. The Leafs numbers on matched shots equal the official ones to within 0.1 goal (a handful of shots drops out, e.g. Samsonov 1083 vs 1085).
+- 2023 is where the models differ most. Our 2023 predictions come from a model trained on ONE season (D23), which is noisier, and MoneyPuck may have been trained on these very seasons. MoneyPuck also scores better on log loss at shot level (B2). So a disagreement here does not mean ours is right, and "agree" does not prove either is right.
+- Two seasons only, so there are no 2025 numbers. The held-out season was not loaded (the converted file holds only 2023 and 2024 and the script asserts it).
+- Goalie ranges are 95% ranges from the same shrinkage in both runs; "move 15+" ignores those ranges, which are 20 to 30 goals wide for most goalies. A move of 15 places can sit well inside the noise.
+- Guardrail note: the Intern's test bans the literal text of the held-out year in MoneyPuck source files. My comments in `download_moneypuck.py` and `moneypuck_match.py` had it, so I reworded them ("the held-out season"). Behaviour did not change. I did not touch `test_guardrails.py`.
+- Tests: `compare_ranks` is covered (identical = Spearman 1 and no movers; reversed order = Spearman -1 and 6 of 20 move 15+). 79 pass in total.
+HANDOFF to Manager (V2-M2).
+
 ## V2-A2 DONE: MoneyPuck data, field check, matching (D39)
 **Match rate is far above the 95% line. No stop needed.**
 | season | our shots | matched | rate | our goals (matched) | MoneyPuck goals (matched) | `is_goal` disagrees |

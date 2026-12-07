@@ -1,4 +1,4 @@
-"""Download MoneyPuck's free shot files for seasons 2022, 2023, 2024 (V2, D39). Never 2025.
+"""Download MoneyPuck's free shot files for seasons 2022, 2023, 2024 (V2, D39). Never the held-out season.
 
 Benchmark only: MoneyPuck data is never training input. Terms (moneypuck.com/data.htm):
 free for non-commercial use, and "clearly credit MoneyPuck.com" wherever the data is shown.

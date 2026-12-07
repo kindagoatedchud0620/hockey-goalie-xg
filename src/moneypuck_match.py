@@ -2,7 +2,7 @@
 
 Key = (game number, period, seconds since game start, shooter id). Several shots can share a
 key (rebounds in one second), so the n-th shot of a key on our side pairs with the n-th on
-theirs: one-to-one, no shot matches twice. Seasons 2022-2024 only; 2025 is never read.
+theirs: one-to-one, no shot matches twice. Seasons 2022-2024 only; the held-out season is never read.
 
 Writes data/processed/moneypuck_matched.parquet. `p_boost_cal` is filled for 2023 and 2024
 only (2022 has no honest prediction; it is there to fit B's conversion).
@@ -53,7 +53,7 @@ def match_shots(ours: pd.DataFrame, mp: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    dev = split.load_dev()  # 2021-2024 only: 2025 rows never enter memory
+    dev = split.load_dev()  # dev seasons only: held-out rows never enter memory
     preds = pd.read_parquet(PROC / "predictions_oos.parquet", columns=["shot_id", "p_boost_cal"],
                             filters=[("season", "in", list(PRED_SEASONS))])
     parts, rates = [], {}

@@ -123,3 +123,18 @@ def test_rank_still_skips_goalies_under_the_cutoff():
     from goalie_eval import rank_above_average
     g = pd.DataFrame({"season": 2024, "shots_faced": [900, 100], "above_avg": [-1.0, 9.0]})
     assert rank_above_average(g, 500).tolist()[0] == 1 and pd.isna(rank_above_average(g, 500).iloc[1])
+
+
+def test_compare_ranks_spearman_and_big_movers():
+    from moneypuck_goalies import compare_ranks
+    def frame(above):
+        g = pd.DataFrame({"goalie_id": range(len(above)), "season": 2024, "shots_faced": 900,
+                          "above_avg": above, "above_low": 0.0, "above_high": 0.0})
+        g["league_rank"] = g["above_avg"].rank(ascending=False, method="min").astype("Int64")
+        return g
+    a = frame([float(x) for x in range(20, 0, -1)])  # goalie 0 best ... goalie 19 worst
+    same, s_same = compare_ranks(a, a.copy())
+    assert s_same.loc[2024, "spearman"] == 1 and s_same.loc[2024, "moved_15_plus"] == 0
+    flipped, s_flip = compare_ranks(a, frame([float(x) for x in range(1, 21)]))  # order reversed
+    assert s_flip.loc[2024, "spearman"] == -1 and s_flip.loc[2024, "moved_15_plus"] == 6  # ranks 1-3 and 18-20 move 15+
+    assert flipped.loc[flipped.goalie_id == 0, "move"].iloc[0] == 19
