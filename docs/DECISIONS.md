@@ -218,3 +218,12 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Result on 2024: ECE 0.00523 → 0.00457 (pass). Log loss gain 0.00035 < 0.0005 (fail). No slice newly fails (pass). **Rule not met.** Not rerun, not retuned.
 - Real signal: the top third of shooters is under-rated by about 0.9 points without the feature and matched with it. The bottom third is over-corrected (5.5% predicted vs 5.9% actual). Reported in report section 8.
 - The MVP model, goalie table and Leafs answer stay as they are. Next V2 item: MoneyPuck comparison, when the user asks.
+
+**D39 — 2026-12-07 — V2 MoneyPuck comparison: design agreed with the user (all choices A).**
+- Two levels: shots first, then goalies. Seasons 2023 and 2024 only. **2025 is never downloaded or loaded.**
+- **Data:** MoneyPuck's free shot files for 2022, 2023 and 2024 go in `data/external/moneypuck/` (not in git; `data/` is ignored). 2022 is used only to fit the conversion. Field names are checked against a real file first. MoneyPuck is credited in the report. MoneyPuck is never training input (CLAUDE.md hard rule).
+- **Matching:** game, period, time in period and shooter, shots on goal only. Match rate reported. **If under 95% of our shots match, stop and tell the Manager** (fixed now). All comparisons use matched shots only, the same shots for both models.
+- **Conversion to the shots-on-goal footing:** isotonic regression of MoneyPuck xG onto actual goals, on matched shots on goal of the season before (2022 converts 2023, 2023 converts 2024). Same step-forward rule as our own predictions.
+- **Shot level (2023, 2024):** our honest predictions (`predictions_oos.parquet`, `p_boost_cal`) vs converted MoneyPuck. Log loss, Brier, AUC, ECE, slice table. Report-only, no pass or fail rule.
+- **Goalie level (2023, 2024):** run `build_goalie_season` unchanged on each set of predictions, matched shots only. Report the rank correlation per season, goalies moving 15+ places, and any Leafs verdict change.
+- **Known limit:** MoneyPuck's model may have been trained on these seasons (in-sample for them), which favours them. Reported.
