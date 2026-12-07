@@ -48,6 +48,14 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## DONE (V3-I2): team split guardrails on real output
+- Added 2 tests to tests/test_guardrails.py (now 14 tests, all pass: `.venv/bin/python -m pytest tests/test_guardrails.py -q` → 14 passed).
+  - `test_team_split_pieces_add_up_on_real_output`: per season, N̄ = mean N over teams, ḡ = league GA / league N (D43). Checks volume + quality + goalie = GA − N̄×ḡ for every row, to 1e-6.
+  - `test_team_split_has_32_teams_per_season`: every season has exactly 32 distinct team_id.
+  - Both skip with a message if data/processed/team_split.parquet is missing.
+- Real file checked: 96 rows, seasons 2023, 2024, 2025, 32 teams each. Largest gap in the sum check: 2.8e-14.
+- Note: the file includes 2025 rows by design (D43 covers 2023 to 2025). The test reads them, as the Manager asked for the real output.
+
 ## DONE (V3-I1): PyMC pinned and tested
 - Python in .venv: 3.14.10. Newest PyMC release: 6.4.0. Installs fine on Python 3.14.
 - Dry run first: 6.4.0 changes NO other pinned package (numpy, pandas, scipy, scikit-learn, lightgbm, pyarrow, requests, matplotlib, pytest all unchanged). Only adds PyMC and its own dependencies (pytensor, arviz, numba, etc.).

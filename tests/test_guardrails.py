@@ -82,3 +82,30 @@ def test_moneypuck_code_never_loads_2025():
         text = full.read_text()
         assert "load_FINAL_TEST_ONLY" not in text, f"{path} calls load_FINAL_TEST_ONLY"
         assert "2025" not in text, f"{path} contains the text 2025"
+
+
+TEAM_SPLIT = Path(__file__).resolve().parent.parent / "data" / "processed" / "team_split.parquet"
+
+
+def test_team_split_pieces_add_up_on_real_output():
+    # Real output (not fake data). Skips with a message if the file is not there yet.
+    if not TEAM_SPLIT.exists():
+        pytest.skip("data/processed/team_split.parquet not there yet")
+    import pandas as pd
+    df = pd.read_parquet(TEAM_SPLIT)
+    for season, g in df.groupby("season"):
+        n_bar = g["N"].mean()          # D43: mean shots over teams in the season
+        g_bar = g["GA"].sum() / g["N"].sum()  # D43: league goals / league shots
+        expected = g["GA"] - n_bar * g_bar
+        total_pieces = g["volume"] + g["quality"] + g["goalie"]
+        gap = (total_pieces - expected).abs().max()
+        assert gap < 1e-6, f"season {season}: pieces differ from GA - Nbar*gbar by {gap}"
+
+
+def test_team_split_has_32_teams_per_season():
+    if not TEAM_SPLIT.exists():
+        pytest.skip("data/processed/team_split.parquet not there yet")
+    import pandas as pd
+    df = pd.read_parquet(TEAM_SPLIT)
+    counts = df.groupby("season")["team_id"].nunique()
+    assert (counts == 32).all(), f"teams per season: {counts.to_dict()}"
