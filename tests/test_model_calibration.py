@@ -83,3 +83,17 @@ def test_grouped_isotonic_fixes_each_group_separately():
 
 def test_default_recipe_uses_grouped_calibration():
     assert train_models.GROUPED_CAL is True
+
+
+def test_oos_recipes_only_use_earlier_seasons():
+    import write_oos
+    for tr, ca, te in write_oos.RECIPES.values():
+        assert max(tr) < min(ca) and max(ca) < min(te) and split.HELD_OUT not in tr + ca + te
+
+
+@pytest.mark.skipif(not Path("data/processed/predictions_oos.parquet").exists(), reason="not written yet")
+def test_real_oos_file():
+    d = pd.read_parquet("data/processed/predictions_oos.parquet")
+    assert set(d.season) == {2023, 2024}
+    assert list(d.columns) == CONTRACT_2 + ["recipe"]
+    assert d.shot_id.is_unique

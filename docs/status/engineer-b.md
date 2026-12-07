@@ -58,6 +58,21 @@ Full metrics, grouped p_boost_cal: log loss 0.28673, Brier 0.08314, AUC 0.75454,
 Result on validation: D17 passes, D18 now misses ONLY tip-in (+3.3 pts, got worse). Per D22, no other tweak, no second try. Tip-in may fail the final test too. That is honest.
 What changed: `GROUPED_CAL = True` in src/train_models.py (frozen; forward recipe uses it unchanged), grouped functions in src/calibrate.py, src/try_grouped_isotonic.py, 2 new tests (36 pass), predictions.parquet rewritten (316,666 rows, 2021-2024 only) with grouped p_boost_cal. reports/reliability_val.png regenerated.
 
+## B9b: DONE. predictions_oos.parquet written (contract 4, D23)
+`python src/write_oos.py` -> data/processed/predictions_oos.parquet, 152,660 rows, seasons 2023 and 2024 only. Columns: the 9 contract-2 columns + `recipe`. shot_id unique.
+- 2023 shots (78,994): recipe `train2021_cal2022` (train 2021, calibrate 2022).
+- 2024 shots (73,666): recipe `train2021-2022_cal2023` (the validation recipe).
+Frozen LightGBM (D12) and grouped isotonic (D22) for both. 2025 is not loaded and not in the file. B10 appends it.
+For the record (not pass/fail), 2023 with only one training season:
+| 2023 | log loss | Brier | AUC | ECE |
+|---|---|---|---|---|
+| logreg | 0.28334 | 0.08180 | 0.74826 | 0.01420 |
+| boost | 0.28143 | 0.08124 | 0.75125 | 0.00947 |
+| boost + grouped isotonic | 0.28112 | 0.08104 | 0.75271 | 0.00517 |
+2024 row reproduces the validation numbers exactly (ECE 0.00523, log loss 0.28673). The 2023 model is not much noisier by these numbers. Slice checks for 2023 were not run (not asked).
+Note: D22 try was NOT run a second time. It ran once (previous round): KEEP.
+Tests: 38 pass (2 new: recipes use only earlier seasons; real oos file has right seasons and columns).
+
 ## DOING
 - Nothing. B10 waits for M4/M5.
 
