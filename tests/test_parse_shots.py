@@ -66,6 +66,14 @@ def test_shootout_shots_are_removed():
     assert parse_game(game([so])) == []
 
 
+def test_penalty_shots_are_removed():
+    # Penalty shot in the feed: situationCode with 1 skater vs 0.
+    ps = play("shot-on-goal", "05:00", situation="0101",
+              details={"xCoord": 70, "yCoord": 0, "eventOwnerTeamId": AWAY,
+                       "goalieInNetId": GOALIE_HOME})
+    assert parse_game(game([ps])) == []
+
+
 def test_rebound_uses_only_earlier_events():
     first = sog(100)
     second = sog(102)  # 2 seconds after the first: a rebound

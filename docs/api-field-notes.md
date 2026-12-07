@@ -27,7 +27,10 @@ Checked against real game 2024020001 (2024-25, game 1) using `src/inspect_one_ga
 - `goalieInNetId` missing on the event, and/or home or away goalie digit = 0 in `situationCode`.
 - Example: `situationCode` `1560` (home has 6 skaters, home goalie pulled).
 
-## Still to check
+## Penalty shots and shootouts
 
-- Penalty shots: how they appear in the feed. Not seen in game 2024020001. Check across all games in the parse step.
-- Shootout: `periodDescriptor.periodType == "SO"`. Exclude.
+- Penalty shots: no event flag. They show up as 1 skater vs 0 skaters in `situationCode`
+  (172 such shots over 5 seasons, 30% scored, which matches normal penalty-shot success).
+  Rule: drop any shot where either side has fewer than 3 skaters (also drops 1 odd 0-vs-1 row).
+- Shootout: `periodDescriptor.periodType == "SO"`. Excluded.
+- Goal events name the shooter `scoringPlayerId`, not `shootingPlayerId`.

@@ -2,7 +2,7 @@
 
 Shots on goal = `shot-on-goal` events + `goal` events (goals are their own
 event type in the NHL feed). Missed and blocked shots are NOT shots on goal.
-Removed: empty-net shots, shootout shots.
+Removed: empty-net shots, shootout shots, penalty shots.
 
 Every feature uses only events BEFORE the shot. goalie_id is kept for the
 goalie evaluator only and is never a model feature.
@@ -75,9 +75,12 @@ def parse_game(game: dict) -> list[dict]:
             d = play.get("details", {})
             goalie_id = d.get("goalieInNetId")
             shooting_team = d.get("eventOwnerTeamId")
+            _, away_sk_now, home_sk_now, _ = skaters_from_situation(play["situationCode"])
             skip = (
                 goalie_id is None  # empty net
                 or period_type == "SO"  # shootout
+                # penalty shot: shows up as 1 skater vs 0 (real play always has 3+ a side)
+                or min(away_sk_now, home_sk_now) < 3
                 or "xCoord" not in d
                 or "yCoord" not in d
             )

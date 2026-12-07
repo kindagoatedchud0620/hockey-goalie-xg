@@ -101,7 +101,7 @@ REPORT + PLOTS
 - Score and rebound are measured **before** the shot, never after (no peeking at the answer).
 - Goalie id never goes into the model, or model eats the goalie's skill and evaluator has nothing left to measure.
 
-- [ ] Columns match what the parse script produces; `shot_id` and `defending_team_id` added
+- [x] Columns match what the parse script produces; `shot_id` and `defending_team_id` added
 
 ---
 
@@ -125,7 +125,7 @@ REPORT + PLOTS
 - Blender sim, web page, article (Version 3)
 
 **MVP done when:**
-- [ ] `shots.parquet` exists and passes the sanity check
+- [x] `shots.parquet` exists and passes the sanity check
 - [ ] Calibration **pass line** written down **before** touching the held-out season
 - [ ] Held-out season tested **once**
 - [ ] Goalie table and Leafs results exist
@@ -218,7 +218,7 @@ hockey-goalie-xg/
 ```
 - Later, **Blender sim** is a separate add-on that reads the model's numbers. A Blender render is a pre-made picture or video. A live click-around version would need export to the web. Decide after results exist.
 
-- [ ] Folder layout created
+- [x] Folder layout created
 
 ---
 
@@ -253,16 +253,16 @@ Pick tools **after** plan, not before.
 Small bit of code, test it, then next step. No giant untested pile.
 
 ### 9.1 Project skeleton (Week 1)
-- [ ] Project folder, `.venv`, `requirements.txt`, `git init`, `.gitignore` (`data/`, `.venv/`)
-- [ ] Empty `README.md` with the one-sentence goal
-- [ ] First commit
+- [x] Project folder, `.venv`, `requirements.txt`, `git init`, `.gitignore` (`data/`, `.venv/`)
+- [x] Empty `README.md` with the one-sentence goal
+- [x] First commit
 
 ### 9.2 Data layer (Week 1) **get data right before anything uses it**
-- [ ] Run `inspect_one_game.py`: confirm field names (`xCoord`, `situationCode`, `homeTeamDefendingSide`, and so on)
-- [ ] Download all games (`download_games.py`, about 6,560 files, resumable)
-- [ ] Parse to `shots.parquet` (`parse_shots.py`)
-- [ ] Add `shot_id` and `defending_team_id`
-- [ ] Sanity check passes (`check_shots.py`): about 9% goal rate each season, closer shots score more, rebounds score more, few missing values
+- [x] Run `inspect_one_game.py`: confirm field names (`xCoord`, `situationCode`, `homeTeamDefendingSide`, and so on)
+- [x] Download all games (`download_games.py`, about 6,560 files, resumable)
+- [x] Parse to `shots.parquet` (`parse_shots.py`)
+- [x] Add `shot_id` and `defending_team_id`
+- [x] Sanity check passes (`check_shots.py`): about 9% goal rate each season, closer shots score more, rebounds score more, few missing values
 - [ ] Commit. **Push to GitHub now** (deploy early, even though project is unfinished)
 
 ### 9.3 Baseline model (Week 2)
@@ -309,7 +309,7 @@ Small bit of code, test it, then next step. No giant untested pile.
 ### Tests to write (small and few)
 - [ ] `goalie_id` is not in the model's feature list
 - [ ] Splits are by time (no season appears in both train and test)
-- [ ] Score and rebound features use only events **before** the shot
+- [x] Score and rebound features use only events **before** the shot
 - [ ] Calibration function returns near-diagonal on fake perfectly-calibrated data
 
 ---
