@@ -109,6 +109,63 @@ Recipe (D11 forward): train 2022+2023, grouped isotonic on 2024, frozen LightGBM
 - Note: the WARNING in manager.md about write_oos.py can be lifted now. write_oos.py itself is unchanged (not asked).
 - This was a replay of the already-logged final test, not a new look at 2025. No new 2025 numbers were produced or used.
 
+## V2-B1: DONE. Shooter-skill experiment run ONCE. Verdict: DOES NOT HELP (rule not met). No reruns.
+Command: `python src/try_shooter_skill.py` (validation recipe only, `load_dev()`, 2025 never loaded). Train 2021+2022, calibrate 2023, test 2024 (73,666 shots). League rate (2021+2022) 0.09427. Frozen LightGBM, grouped isotonic. Only change: the extra feature `shooter_skill` (K=100), added inside the script. `features.FEATURES` unchanged. The MVP arm reproduced ECE 0.00523 (asserted).
+Plot: reports/reliability_shooter_skill_val.png. Tests: tests/test_model_shooter_skill.py (3), 69 pass in repo.
+
+D37 rule on 2024:
+- PASS 1. ECE goes down: 0.00523 -> 0.00457
+- FAIL 2. log loss down by >= 0.0005: 0.28673 -> 0.28637, gain 0.00035 (short by 0.00015)
+- PASS 3. no 2000+ slice newly fails the 2-point check (tip-in already failed: +3.31 -> +3.39 pts; nothing new fails)
+- VERDICT: DOES NOT HELP, because all three must hold.
+
+Other numbers (MVP -> MVP + shooter_skill): Brier 0.08314 -> 0.08307, AUC 0.75454 -> 0.75509. All small gains, all in the right direction.
+Shooter thirds (by shooter_skill, reported check only), actual / predicted MVP / predicted with skill:
+- low skill (n=24,556): 5.94% / 5.88% / 5.47%
+- middle (n=24,555): 10.69% / 11.05% / 10.68%
+- high skill (n=24,555): 13.38% / 12.46% / 13.38%
+Plain reading: shooter skill is real (high-skill third scores 13.4%, low 5.9%). The MVP model under-rates the top third by 0.9 pts; with the feature it matches. But the gain in total log loss is tiny, and the rule needs 0.0005.
+Honest notes: (1) the miss on rule 2 is narrow, but the rule was fixed before the run, so it stays a miss; I did not change K, the rule or anything else. (2) The thirds ties: shooters with no history tie at the league rate, thirds are cut by rank, ties split by row order. (3) 2021 shots have no history (known weak spot), and the feature trains on only 2021+2022. (4) 2024 has been looked at many times, so this is validation evidence only. (5) Bug caught on a FAKE-data run before the real run (index mismatch), fixed first. The real run was clean, one execution.
+Full printed output is in the Manager's hands below.
+
+```
+VALIDATION 2024, 73666 shots. Train [2021, 2022], calibrate [2023]. League rate (2021+2022) 0.09427
+
+                     log_loss    brier      auc      ece
+MVP                   0.28673  0.08314  0.75454  0.00523
+MVP + shooter_skill   0.28637  0.08307  0.75509  0.00457
+
+Slices with 2000+ shots (gap = predicted - actual):
+        slice      value     n  obs_mvp  pred_mvp  gap_mvp  pred_skill  gap_skill
+    shot_type   backhand  5397   0.1160    0.1098  -0.0062      0.1113    -0.0047
+    shot_type       slap  7932   0.0772    0.0739  -0.0032      0.0739    -0.0033
+    shot_type       snap 15709   0.1222    0.1185  -0.0037      0.1191    -0.0031
+    shot_type     tip-in  5165   0.1477    0.1809   0.0331      0.1816     0.0339
+    shot_type      wrist 37020   0.0836    0.0768  -0.0068      0.0770    -0.0066
+distance_band       0-10 10242   0.1948    0.2044   0.0096      0.2062     0.0114
+distance_band      10-20 11550   0.1703    0.1629  -0.0074      0.1642    -0.0061
+distance_band      20-30 11058   0.1377    0.1323  -0.0054      0.1323    -0.0054
+distance_band      30-45 19121   0.0723    0.0710  -0.0013      0.0710    -0.0013
+distance_band      45-60 12225   0.0311    0.0267  -0.0044      0.0267    -0.0044
+distance_band        60+  9470   0.0129    0.0102  -0.0027      0.0101    -0.0028
+      rebound no rebound 68749   0.0954    0.0929  -0.0025      0.0934    -0.0021
+      rebound    rebound  4917   0.1643    0.1685   0.0041      0.1689     0.0045
+     strength       even 60061   0.0912    0.0888  -0.0024      0.0895    -0.0017
+     strength power play  9911   0.1512    0.1530   0.0017      0.1526     0.0014
+
+Shooter thirds (reported check, not part of the rule):
+     third     n  actual  pred_mvp  pred_skill
+ low skill 24556  0.0594    0.0588      0.0547
+    middle 24555  0.1069    0.1105      0.1068
+high skill 24555  0.1338    0.1246      0.1338
+
+D37 RULE
+  PASS  1. ECE goes down (0.00523 -> 0.00457)
+  FAIL  2. log loss down by >= 0.0005 (0.28673 -> 0.28637, gain +0.00035)
+  PASS  3. no 2000+ slice newly fails the 2-point check
+VERDICT: shooter skill DOES NOT HELP (rule not met)
+```
+
 ## DOING
 - Nothing. B tasks all done. Waiting for Manager review.
 
