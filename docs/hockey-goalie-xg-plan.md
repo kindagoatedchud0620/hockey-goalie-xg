@@ -263,7 +263,7 @@ Small bit of code, test it, then next step. No giant untested pile.
 - [x] Parse to `shots.parquet` (`parse_shots.py`)
 - [x] Add `shot_id` and `defending_team_id`
 - [x] Sanity check passes (`check_shots.py`): about 9% goal rate each season, closer shots score more, rebounds score more, few missing values
-- [ ] Commit. **Push to GitHub now** (deploy early, even though project is unfinished)
+- [x] Commit. **Push to GitHub now** (deploy early, even though project is unfinished)
 
 ### 9.3 Baseline model (Week 2)
 - [ ] Time-based split: older seasons for training, a later slice for calibration fitting, latest full season locked away
