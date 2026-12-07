@@ -56,7 +56,7 @@ Checked by reading both files line by line and the whole report. Also checked DE
 
 | # | file | claim | where checked | status |
 |---|---|---|---|---|
-| 1 | article.md L13 | "A shot from the slot might be 15%; a point shot might be 3%" | Not in report. Closest: §2 distance table has 0-15 ft 17.9% (not in report, but in check_shots output) and 50+ ft 2.0% (report has no such table, check_shots prints it). Illustrative numbers, no source. | MISMATCH (unsupported) |
+| 1 | article.md L13 | "A shot from the slot might be 15%; a point shot might be 3%" | Not in report. The report has no distance-band table. The only close figures are in the I5 check_shots output (2021-2024 pooled: 0-15 ft 17.94%, 50+ ft 1.98%). Those are not the article's 15% and 3%. Illustrative numbers, no source. | MISMATCH (unsupported) |
 | 2 | article.md L31 | "Joseph Woll: middle of the pack all three seasons" | §6 L88, L92, L95: ranks 24 of 66, 17 of 62, 44 of 65. 44 of 65 is lower half. | MISMATCH (wording) |
 | 3 | article.md L39 | "I matched over 99.5% of shots" | §9 L153: 99.8% (2023), 99.5% (2024). 2024 is exactly 99.5%, not over. | MISMATCH (wording) |
 | 4 | article.md L39 | "re-ranked every goalie with MoneyPuck's numbers" | §9 L152, L173-176: MoneyPuck comparison covers 2023-24 and 2024-25 only. 2025-26 is not covered. | MISMATCH (scope) |
