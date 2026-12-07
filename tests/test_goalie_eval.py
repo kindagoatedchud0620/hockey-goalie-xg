@@ -96,3 +96,13 @@ def test_leafs_combined_adds_seasons_and_combines_noise_in_quadrature():
     each = (t.high - t.low) / 2
     assert np.isclose(half, np.sqrt((each**2).sum()))
     assert half < each.sum()  # narrower than just adding the two ranges
+
+
+def test_ranking_plot_writes_a_png(tmp_path):
+    from goalie_eval import ranking_plot
+    preds = fake_preds([0.02, 0.0, -0.02], [900, 800, 700])
+    gs = build_goalie_season(preds)
+    leafs = pd.DataFrame({"goalie_id": [1], "season": [2024], "name": ["Test Goalie"], "league_rank": [2]})
+    out = tmp_path / "rank.png"
+    ranking_plot(gs, leafs, out)
+    assert out.stat().st_size > 5000

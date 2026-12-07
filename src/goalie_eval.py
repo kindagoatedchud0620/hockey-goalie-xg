@@ -15,14 +15,19 @@ Usage: python src/goalie_eval.py
 import json
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import pandas as pd
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PROC = ROOT / "data" / "processed"
 OOS = PROC / "predictions_oos.parquet"
 OUT = PROC / "goalie_season.parquet"
 LEAFS_OUT = ROOT / "reports" / "leafs_goalies.csv"
+PLOT_OUT = ROOT / "reports" / "goalie_ranking.png"
 
 P_COL = "p_boost_cal"
 MIN_SHOTS = 500  # PROPOSED, waiting for Manager OK (see docs/status/engineer-a.md)
@@ -141,6 +146,46 @@ def leafs_combined(t: pd.DataFrame) -> pd.DataFrame:
                           "vs_league": vs, "low": vs - half, "high": vs + half}])
 
 
+def ranking_plot(gs: pd.DataFrame, leafs: pd.DataFrame, path: Path = PLOT_OUT) -> None:
+    """One panel per season: every ranked goalie (500+ shots), shrunk GSAx with its 95% range.
+
+    x = goals above the average goalie on the same workload, so the league average is one
+    vertical line at 0. Sorted best to worst on that x, which can differ a little from
+    `league_rank` (that one is measured against the model's expectation, not the average).
+    """
+    seasons = sorted(gs["season"].unique())
+    names = leafs.dropna(subset=["league_rank"]).set_index(["goalie_id", "season"])["name"]
+    fig, axes = plt.subplots(1, len(seasons), figsize=(5 * len(seasons), 12), sharex=True)
+    for ax, season in zip(np.atleast_1d(axes), seasons):
+        h = gs[(gs["season"] == season) & gs["league_rank"].notna()].copy()
+        for c in ("gsax_shrunk", "interval_low", "interval_high"):
+            h[c] = h[c] - h["league_mean_gsax"]
+        h = h.sort_values("gsax_shrunk", ascending=False).reset_index(drop=True)
+        is_leaf = [(g, season) in names.index for g in h["goalie_id"]]
+        for y, (_, r) in enumerate(h.iterrows()):
+            leaf = is_leaf[y]
+            colour = "#00205B" if leaf else "#9a9a9a"
+            ax.plot([r["interval_low"], r["interval_high"]], [y, y], color=colour,
+                    lw=2.2 if leaf else 1, zorder=3 if leaf else 2)
+            ax.plot(r["gsax_shrunk"], y, "o", color=colour, ms=7 if leaf else 3.5, zorder=4)
+            if leaf:
+                ax.text(r["interval_high"] + 1, y, names[(r["goalie_id"], season)],
+                        va="center", fontsize=9, color=colour, fontweight="bold")
+        ax.axvline(0, color="#c0392b", lw=1.2, ls="--", label="league average")
+        ax.invert_yaxis()
+        ax.set_yticks([])
+        ax.set_title(f"{season}-{str(season + 1)[2:]}  ({len(h)} goalies, 500+ shots)")
+        ax.set_xlabel("Goals above the average goalie (shrunk, 95% range)")
+        ax.grid(axis="x", alpha=0.3)
+    np.atleast_1d(axes)[0].set_ylabel("Best at top")
+    np.atleast_1d(axes)[0].legend(loc="lower right", fontsize=9)
+    fig.suptitle("Goalie ranking by goals saved above expected. Leafs goalies in blue.", y=0.995)
+    fig.tight_layout()
+    path.parent.mkdir(exist_ok=True)
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
+
+
 def main() -> None:
     preds = pd.read_parquet(OOS)
     gs = build_goalie_season(preds)
@@ -160,6 +205,8 @@ def main() -> None:
     print("\nToronto, all seasons added up (noise = square root of summed variances):\n",
           leafs_combined(team).round(1).to_string(index=False))
     lt = leafs_table(gs, preds, MIN_SHOTS)
+    ranking_plot(gs, lt)
+    print(f"\nWrote {PLOT_OUT}")
     LEAFS_OUT.parent.mkdir(exist_ok=True)
     lt.to_csv(LEAFS_OUT, index=False)
     print("\nLeafs goalies:\n", lt[["name", "season", "tor_shots", "shots_faced", "gsax_raw", "gsax_shrunk",

@@ -97,6 +97,20 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## A10 DONE: `reports/goalie_ranking.png` (D32)
+- `python src/goalie_eval.py` now also writes it (`ranking_plot()` in `goalie_eval.py`, no new script, smoke test added, 53 tests pass).
+- One panel per season (2023-24, 2024-25, 2025-26). Every ranked goalie (500+ shots): dot = shrunk GSAx, line = 95% range. Dashed red line = league average. Leafs goalies in dark blue, bold, with names (Leafs goalies with under 500 shots are not shown). Best at top.
+- x-axis is "goals above the average goalie on the same workload", so the league average is ONE vertical line at 0 (in raw goals it would slant with workload).
+- Reading it: most ranges cross the line. Only 3 goalie-seasons clear it (top of 2024-25 and 2025-26 panels). Every Leafs range crosses 0.
+
+## FINDING FOR MANAGER: `league_rank` is workload-biased (method issue, NOT changed, you said do not change the method)
+- `league_rank` sorts by `gsax_shrunk` = goals vs the MODEL's expectation. A league-average goalie scores `league_mean_gsax` = mu x shots, not 0. mu is -0.51 per 100 shots in 2023, so busy average goalies rank worse than light-workload ones. Ranking on "goals above the average goalie" (`gsax_shrunk - league_mean_gsax`) removes that.
+- Size of it: rank correlation between the two orders is 0.81 in 2023, 0.97 in 2024, 0.99 in 2025. In 2023 some goalies move up to 32 places.
+- Leafs ranks, table rank vs rank above average: Jones 2023 18 vs 36 (of 66), Woll 2023 19 vs 24, Samsonov 2023 60 vs 64, Stolarz 2024 5 vs 8 (of 62), Woll 2024 18 vs 17, Hildeby 2025 28 vs 22 (of 65), Woll 2025 36 vs 44, Stolarz 2025 41 vs 36.
+- Verdicts do NOT change (they already compare to the league mean). Raw and shrunk GSAx numbers do NOT change. Only the printed rank numbers change, and the report quotes some of them ("5 of 62", "60 of 66").
+- The chart already sorts by goals above average, so it can differ a little from `league_rank`. Its panels show no rank numbers, so nothing contradicts on the page.
+- **Recommend:** change `league_rank` to rank on goals above average (one line in `build_goalie_season`) and update the report's rank numbers from the rerun. I have not done it. Tell me yes or no.
+
 ## A9 DONE (D31 follow-ups)
 1. `goalie_eval.py` prints the 3-season combined Toronto row (`leafs_combined()`), labelled, with a test (52 tests pass).
 2. Samsonov 2023 wording fixed: his range (-20.5 to +0.1) includes his workload's average (about -5.6) comfortably, so it is plain "overlaps average".
