@@ -304,7 +304,7 @@ Small bit of code, test it, then next step. No giant untested pile.
 - [x] Goalie vs defense split
 - [x] Hierarchical model, check if rankings change
 - [ ] Blender 3D sim (decide: pre-rendered video or web export)
-- [ ] Published article
+- [x] Published article
 
 ### Tests to write (small and few)
 - [x] `goalie_id` is not in the model's feature list

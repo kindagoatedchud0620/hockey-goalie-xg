@@ -5,7 +5,7 @@
 Toronto Maple Leafs fans blame the goalies. I wanted to test that claim properly. Two things make it hard:
 
 - **Shot quality differs.** Save percentage punishes goalies who face harder shots.
-- **Goalie samples are noisy.** One season is about 1,000 to 1,800 shots per goalie, and luck alone moves the result by many goals.
+- **Goalie samples are noisy.** The Leafs' goalie-seasons ranged from about 550 to 1,200 shots, and luck alone moves the result by many goals.
 
 So I needed a shot model whose probabilities are honest (calibrated), plus a goalie evaluator that says how sure it is.
 
@@ -27,7 +27,7 @@ So I needed a shot model whose probabilities are honest (calibrated), plus a goa
 
 ## What I'd do differently
 
-- **Watch for drift earlier.** Tip-ins and rebounds score less every year. The model learned from older seasons and over-rated them. I fixed rebounds with one pre-declared calibration change. Tip-ins still fail.
+- **Watch for drift earlier.** Tip-ins score less every year, and rebounds fell too. The model learned from older seasons and over-rated them. I fixed rebounds with one pre-declared calibration change. Tip-ins still fail.
 - **A simpler model won on the final test.** Plain LightGBM had a lower ECE on 2025-26 than my calibrated model (0.0043 vs 0.0059). I had chosen the calibrated one beforehand, so I kept it and reported it.
 - **A ranking bug, found after the results.** Ranks were measured against the model's average, not an average goalie's, which pushed busy goalies down. I fixed it and disclosed it. It moved Leafs ranks both up and down.
 - **Two experiments didn't pass.** Shooter skill helped calibration but missed the log-loss bar I set in advance. The hierarchical model tied the simple method on prediction. I reported both as misses.

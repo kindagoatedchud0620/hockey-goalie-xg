@@ -87,6 +87,6 @@ Tick when done and reviewed. Statuses live in docs/status/.
   - [x] V3-I2 Intern: guardrail test on the real output (pieces add up for every team-season).
   - [x] V3-M2 Manager: review, report section 11.
 - [ ] Blender 3D sim
-- [ ] Article. Design agreed with the user (D45).
+- [x] Article. Design agreed with the user (D45).
   - [x] V3-M3 Manager: write `article.md` (fans) and `case-study.md` (recruiters), numbers copied from the report.
-  - [ ] V3-I3 Intern: check every number in both files against `reports/report.md`.
+  - [x] V3-I3 Intern: check every number in both files against `reports/report.md`.

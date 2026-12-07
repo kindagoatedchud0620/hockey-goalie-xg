@@ -10,7 +10,7 @@ The short answer: **the goalies are fine. The problem is how many shots get to t
 
 Save percentage is unfair to goalies. Stopping 30 shots from the blue line is easy. Stopping 30 rebounds from the crease is not. A goalie behind a leaky team looks worse than he is.
 
-So the model looks at every shot and asks: *how often does a shot like this go in?* It uses only what's known before the puck is shot: distance, angle, shot type, whether it's a rebound, the score, and how many skaters are on the ice. The answer is the shot's **expected goals**. A shot from the slot might be 15%; a point shot might be 3%.
+So the model looks at every shot and asks: *how often does a shot like this go in?* It uses only what's known before the puck is shot: distance, angle, shot type, whether it's a rebound, the score, and how many skaters are on the ice. The answer is the shot's **expected goals**. A shot from right in front of the net goes in far more often than one from the blue line.
 
 Add those up over a season and you get the goals an *average* goalie would have allowed on the same shots. Compare that with the goals actually allowed and you get **goals saved above expected**. That's a fair goalie score.
 
@@ -28,7 +28,7 @@ For the Leafs:
 
 - **Anthony Stolarz, 2024-25:** 8th of 62. The best Leafs season, but his range still includes average.
 - **Ilya Samsonov, 2023-24:** 64th of 66. The worst, and his range *also* includes average.
-- **Joseph Woll:** middle of the pack all three seasons.
+- **Joseph Woll:** middle of the pack in 2023-24 and 2024-25, lower half in 2025-26 (44th of 65).
 
 Add all Toronto goalies together over three seasons and they saved about **18 goals more** than an average goalie would have on the same shots. The honest range is −30 to +66. So: about average, maybe a little better. **Not bad.**
 
@@ -36,7 +36,7 @@ Add all Toronto goalies together over three seasons and they saved about **18 go
 
 A single model can fool itself, so I attacked the result.
 
-1. **A different shot model.** MoneyPuck, a well-known public model, scores shots more sharply than mine. I matched over 99.5% of shots between the two and re-ranked every goalie with MoneyPuck's numbers. The rankings came out almost the same, and **not one Leafs verdict changed.**
+1. **A different shot model.** MoneyPuck, a well-known public model, scores shots more sharply than mine. I matched more than 99% of shots between the two and re-ranked every goalie in 2023-24 and 2024-25 with MoneyPuck's numbers. The rankings came out almost the same, and **not one Leafs verdict changed.**
 2. **Pooling seasons.** Maybe one season is too noisy, but three together would tell the truth? I built a model that gives each goalie a career level plus a yearly wobble. Result: a goalie's year-to-year swing is *as big as* the real gap between goalies. Last season's numbers barely predict next season's. The Leafs verdicts still didn't change.
 3. **Shooter skill.** Maybe the Leafs face better shooters? Adding shooter skill to the model helped a little for the best shooters, but not enough to pass the bar I set in advance.
 

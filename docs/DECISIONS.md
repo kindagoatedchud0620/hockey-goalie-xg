@@ -275,3 +275,7 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Written by the Manager. No new analysis: every number is copied from `reports/report.md`. The Intern checks every number against the report (V3-I3) before the push.
 - Posting anywhere outside the repo is the user's call. Neither file names the author.
 - Blender sim stays on the list, to be designed after the article.
+
+**D46 — 2026-12-07 — V3-I3 number check accepted; 6 wording fixes made.**
+- The Intern found 6 mismatches, all wording or scope, none touching a conclusion: illustrative shot percentages with no source (removed); Woll "middle all three seasons" (2025-26 was 44th of 65); "over 99.5%" matched (now "more than 99%"); MoneyPuck re-ranking covers 2023-24 and 2024-25 only (now stated); an unsourced 1,000-1,800 shots range (now the report's Leafs range); rebounds "every year" (only endpoints are in the report). All fixed by the Manager.
+- The first push of the articles happened before these fixes, at the user's request. The fix is pushed now. The article item is done. Next: Blender sim.
