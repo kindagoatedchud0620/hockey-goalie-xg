@@ -1,0 +1,64 @@
+# TASKS.md: the board (Manager owns this file)
+
+Tick when done and reviewed. Statuses live in docs/status/.
+
+## MANAGER
+
+- [x] M1 Check TEAM.md, TASKS.md, status files exist. Check repo is committed.
+- [ ] M2 Review Engineer A's data layer (shots.parquet and sanity check) against the plan and data contract.
+- [ ] M3 Approve Engineer B's time-split proposal. Log in DECISIONS.md.
+- [ ] M4 After baseline results: decide the calibration pass line with the user (one question at a time). Log in DECISIONS.md BEFORE the final test.
+- [ ] M5 Approve the single final test on the held-out season.
+- [ ] M6 Review goalie evaluator and Leafs result.
+- [ ] M7 Own the final report. Tick the plan boxes.
+
+## ENGINEER A (data, then goalie evaluator)
+
+- [x] A1 Run src/inspect_one_game.py on one game. Confirm every field name the parser needs (xCoord, yCoord, shotType, goalieInNetId, shootingPlayerId vs scoringPlayerId, situationCode, homeTeamDefendingSide, timeInPeriod, periodDescriptor). Put findings in status. Stop and tell Manager if any name differs.
+  - Manager note: done before the team existed (DECISIONS D2). Findings are in docs/api-field-notes.md. Reviewed.
+- [ ] A2 src/download_games.py: seasons 2021-2025, regular season, 1312 games per season, resumable, polite delay, 404s logged.
+  - Manager note: built, and all 6,560 games are downloaded. Open: fixes 5 and 6 in docs/status/manager.md.
+- [ ] A3 src/parse_shots.py: build shots.parquet per the data contract. Add shot_id and defending_team_id. Remove empty-net, shootout, penalty shots. Score and rebound measured before the shot. Print how many rows each filter removed.
+  - Manager note: built. Open: fixes 1 (season format, contract break) and 3 in docs/status/manager.md.
+- [ ] A4 src/check_shots.py: sanity checks (rows per season, goal rate about 0.09, missing values, goal rate by distance falls with distance, rebounds score more).
+  - Manager note: built and passing. Open: fixes 2 (hide 2025 goal rate) and 4 in docs/status/manager.md.
+- [ ] A5 tests/test_data_*.py: small tests (flip logic, score before shot, filters).
+  - Manager note: 8 tests exist in tests/test_parse_shots.py. Open: fix 7 (rename) and a test for fix 1.
+- [ ] A6 HANDOFF: tell Manager shots.parquet is ready.
+- [ ] A7 (after predictions.parquet exists) src/goalie_eval.py: expected goals against per goalie-season, GSAx, empirical Bayes shrinkage with intervals, minimum-shots cutoff (propose it after looking at shot counts), league-wide rank, Leafs table. Write goalie_season.parquet.
+- [ ] A8 tests/test_goalie_*.py
+
+## ENGINEER B (models and calibration)
+
+- [ ] B1 Read the plan and spec. Write a split proposal (which seasons train, which fit calibration, which validate, held-out = 2025) in status. Wait for Manager approval (M3).
+- [ ] B2 tests/fixtures/: a small fake shots table with the same columns as shots.parquet, so work can start before real data exists.
+- [ ] B3 src/features.py and src/split.py (time-based, no goalie_id in features, never uses held-out season).
+- [ ] B4 src/evaluate.py: log loss, Brier, AUC, expected calibration error, reliability plot function, slice checks (shot type, distance band, rebound, strength).
+- [ ] B5 src/train_models.py: logistic regression baseline. Validation-slice results and plot to status.
+- [ ] B6 LightGBM model. Same checks.
+- [ ] B7 src/calibrate.py: isotonic (or Platt) calibration fitted on its own time slice. Same checks.
+- [ ] B8 tests/test_model_*.py (no goalie_id in features, split is by time, calibration works on fake perfect data).
+- [ ] B9 Write predictions.parquet (held-out season excluded).
+- [ ] B10 WAIT for the Manager's approval, then run the single final test on the held-out season. Log the exact result. Do not re-run.
+
+## INTERN (runs and small stuff)
+
+- [ ] I1 Make sure .gitignore has: .venv/, data/, __pycache__/. Make docs/status/intern.md.
+- [ ] I2 README.md skeleton: title, one-sentence goal, folder layout, how to set up (venv, pip install -r requirements.txt), placeholders for results.
+- [ ] I3 tests/test_guardrails.py: tests for the hard rules (e.g. goalie_id not in feature list; no season in both train and test). Ask the Manager if a feature list file does not exist yet.
+- [x] I4 When Engineer A says scripts are ready: run `python src/download_games.py` in your window. Report file count and missing games in status. Rerun if it stops (it resumes).
+  - Manager note: done in the Manager window, 6,560 files, 0 missing regular-season games. Intern skips this.
+- [ ] I5 Run `python src/check_shots.py` and paste the output into your status file. Do not interpret it.
+- [ ] I6 After the Manager gives final numbers: fill the README results section exactly as given.
+
+## VERSION 2 (after MVP)
+
+- [ ] Shooter-skill experiment (past shots only, no future leak)
+- [ ] MoneyPuck comparison (benchmark only)
+
+## VERSION 3 (later, do not build)
+
+- [ ] Goalie vs defense split
+- [ ] Hierarchical model
+- [ ] Blender 3D sim
+- [ ] Article or web page
