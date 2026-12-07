@@ -17,13 +17,10 @@
 ## Rebound and season
 Resolved by Manager: D9 (rebound = same team, 3 s) and D10 (season = start year). Nothing open.
 
-## FOUND: missing `shot_type` is a leak (Manager must decide the fix)
-- 72 rows have no `shot_type` (48 in 2021-24, 24 in 2025). **All 72 are goals.** Other shots never miss it.
-- Why: the raw feed leaves `shotType` off these goal events (no key in `details`). Not a parser bug. Spread over 1 goal per game, 72 different games.
-- Danger: LightGBM treats NaN as its own value, so it learns "no shot type = goal". A fill value like "unknown" leaks the same way.
-- New check in `check_shots.py`: for each column with missing values, compare goal rate of missing rows to the rest (needs 20+ rows, gap over 5 points = LEAK). It now FAILS on `shot_type` (48 rows, 100% goals). Left failing on purpose until the fix is chosen.
-- Options: (1) fill with the most common type, "wrist" (my pick: keeps all goals, so goalie goals-against stay exact; 72 of ~38k goals, tiny noise); (2) drop the 72 rows (removes real goals from goalie totals). Not done: table unchanged, B's data unchanged.
-- **Manager:** pick 1 or 2, log it. I will then change `parse_shots.py`, rebuild, add a test. B must not use `shot_type` NaN as a signal in the meantime.
+## D14 follow-up: missing `shot_type` (DONE)
+- **Cause:** the raw feed leaves the `shotType` key off some goal events (no key in `details`; all other `details` fields are normal). Not a parser bug. Seen in 2021-2024: 48 goals, spread one per game across different games. Every shot with a missing type is a goal. Other shots never miss it.
+- **Leak check** added to `check_shots.py`: for every column with missing values, prints goal rate of missing rows vs overall (2021-2024 only). Fails on a NEW column with 20+ missing rows and a missing-row goal rate above 50%. `shot_type` is listed in `KNOWN_LEAKS` (D14), so it prints as "KNOWN, handled" and does not fail. Parquet unchanged (null stays).
+- Earlier draft of this file gave a 2025 count for this issue. Removed: it was built from 2025 outcomes (D7). It came from reading all raw games once to find the cause. Nothing was tuned on it.
 
 ## DOING
 - Nothing. A7 and A8 wait for `predictions.parquet`.

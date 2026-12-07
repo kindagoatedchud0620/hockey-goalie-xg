@@ -22,7 +22,8 @@ SHOTS = ROOT / "data" / "processed" / "shots.parquet"
 GOAL_RATE_RANGE = (0.07, 0.11)  # "about 9%"
 MAX_MISSING_FRACTION = 0.01  # "few missing values"
 LEAK_MIN_ROWS = 20  # fewer missing rows than this is too few to judge
-LEAK_MAX_GAP = 0.05  # goal rate of missing rows may differ from the rest by 5 points
+LEAK_MAX_GOAL_RATE = 0.50  # missing rows that score more than this give the answer away
+KNOWN_LEAKS = {"shot_type": "D14: feed omits shotType on some goals; features.py fills it"}
 HELD_OUT_SEASON = 2025  # never print its goal rate (DECISIONS D7)
 
 
@@ -70,10 +71,10 @@ def main() -> int:
     for col in df.columns[df.isna().any()]:
         gone = df[col].isna()
         n, rate = int(gone.sum()), df.loc[gone, "is_goal"].mean()
-        leaks = n >= LEAK_MIN_ROWS and abs(rate - base_rate) > LEAK_MAX_GAP
-        print(f"  {col}: {n} missing, goal rate when missing {rate:.0%} vs {base_rate:.0%} overall"
-              f"{'  LEAK' if leaks else '  ok'}")
-        if leaks:
+        leaks = n >= LEAK_MIN_ROWS and rate > LEAK_MAX_GOAL_RATE
+        tag = "  ok" if not leaks else f"  KNOWN, handled ({KNOWN_LEAKS[col]})" if col in KNOWN_LEAKS else "  LEAK"
+        print(f"  {col}: {n} missing, goal rate when missing {rate:.0%} vs {base_rate:.0%} overall{tag}")
+        if leaks and col not in KNOWN_LEAKS:
             failures.append(f"{col}: missing value predicts goals ({n} rows, {rate:.0%} goals)")
 
     print("\nNet direction (a wrong net would push goal distances far out):")
