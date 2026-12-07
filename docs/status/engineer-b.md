@@ -239,6 +239,38 @@ distance_band        60+  9450 0.0129     0.0102   -0.0027   0.0227  0.0098
 wrote data/processed/moneypuck_converted.parquet
 ```
 
+## V3-B1: DONE. 2025 prediction test, run ONCE. Verdict: HIERARCHICAL DOES NOT WIN.
+Command: `python src/hier_prediction_check.py`. Fit `goalie_hier.fit_hier` on 2023+2024 goalie rows only (201 goalie-seasons; a code assert checks the fit never sees 2025). Test = 500+ shots in 2025 and a row in 2023 or 2024. Goalie rows come from the existing official predictions (D41). No shot model was run. Tests: tests/test_model_hier_check.py (3).
+Fit checks (D41), target_accept 0.95 (first of the two allowed settings, passed): divergences 0 PASS, max R-hat 1.003 PASS, min bulk ESS 638 PASS. The 0.99 fallback was not needed.
+Score (shot-weighted mean squared error against actual 2025 y, per 100 shots squared), 64 test goalies, 67,070 shots:
+| method | score |
+|---|---|
+| current (latest earlier season, shrunk) | 1.19265 |
+| hierarchical (posterior mean career level) | 1.19721 |
+| for information: always predict "average" (0) | 1.22186 |
+- D41 rule: hierarchical wins only if strictly lower. 1.19721 is not lower than 1.19265. **VERDICT: HIERARCHICAL DOES NOT WIN.** The current table stays official.
+- Plain reading: the two methods are a tie. Difference +0.00456 (hierarchical slightly worse); bootstrap over goalies (information only, not part of the rule) gives 95% range -0.220 to +0.204, so it could go either way. Neither beats "everyone is average" by much (2.4% and 2.0% lower error). So last year's goalie numbers barely predict this year's, whichever way they are smoothed. That fits the tau values A found (season-to-season swings as large as the steady differences).
+- One thing to note: the current method here uses one earlier season; the hierarchical uses two. The hierarchical model did not gain from having more history.
+- Not rerun, nothing tuned. Output below.
+
+```
+Initializing NUTS using jitter+adapt_diag...
+NUTS: [tau_career, tau_season, career_raw, wobble_raw]
+Fit checks (D41), fit on [2023, 2024] only, 201 goalie-seasons, target_accept 0.95:
+  divergences: 0  PASS
+  max_rhat: 1.003  PASS
+  min_bulk_ess: 638.1  PASS
+Test goalies (500+ shots in 2025, a row in 2023 or 2024): 64, 67070 shots
+Shot-weighted mean squared error against actual 2025 y (per 100 shots, squared):
+  current method : 1.19265
+  hierarchical   : 1.19721
+VERDICT: HIERARCHICAL DOES NOT WIN (needs strictly lower)
+For information only: score of always predicting 'average' (0): 1.22186
+For information only: hierarchical minus current, bootstrap over goalies: +0.00456 (95% range -0.21955 to +0.20429)
+
+```
+(My shell filter dropped sampler progress lines only; every result line is shown.)
+
 ## DOING
 - Nothing. B tasks all done. Waiting for Manager review.
 
