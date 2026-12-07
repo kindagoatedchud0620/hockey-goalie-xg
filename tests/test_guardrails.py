@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0, "src"); sys.path.insert(0, str(Path(__file__).parent / "fixtures"))
+import pytest
 import features, split
 from fake_shots import make_fake_shots
 
@@ -60,3 +61,23 @@ def test_shooter_skill_code_never_loads_2025():
 
 def test_shooter_skill_not_in_mvp_features():
     assert "shooter_skill" not in features.FEATURES
+
+
+MONEYPUCK_FILES = ["src/download_moneypuck.py", "src/moneypuck_match.py", "src/compare_moneypuck.py"]
+BANNED_MONEYPUCK_NAMES = ("moneypuck", "xgoal", "p_moneypuck")
+
+
+def test_no_moneypuck_feature_names():
+    for f in features.FEATURES:
+        assert not any(bad in f.lower() for bad in BANNED_MONEYPUCK_NAMES), f"feature {f} looks like MoneyPuck"
+
+
+def test_moneypuck_code_never_loads_2025():
+    # Read source text. A missing file is skipped (per Manager), with a message.
+    for path in MONEYPUCK_FILES:
+        full = Path(__file__).resolve().parent.parent / path
+        if not full.exists():
+            pytest.skip(f"{path} not there yet")
+        text = full.read_text()
+        assert "load_FINAL_TEST_ONLY" not in text, f"{path} calls load_FINAL_TEST_ONLY"
+        assert "2025" not in text, f"{path} contains the text 2025"

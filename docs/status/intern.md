@@ -48,8 +48,20 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## DONE (V2-I2) with one FAILING check, needs Manager decision
+- Added to tests/test_guardrails.py (now 13 tests; 11 pass, 1 fails):
+  - `test_no_moneypuck_feature_names`: no feature has "moneypuck", "xgoal" or "p_moneypuck". PASS.
+  - `test_moneypuck_code_never_loads_2025`: for the 3 MoneyPuck files: no `load_FINAL_TEST_ONLY`, and no text "2025". Missing file = pytest.skip. All 3 files exist, so none skipped.
+- Result: **FAIL on "2025" text**. The `load_FINAL_TEST_ONLY` check passes for all 3 files.
+  - `src/download_moneypuck.py` line 1 (docstring): "...seasons 2022, 2023, 2024 (V2, D39). Never 2025."
+  - `src/moneypuck_match.py` line 5 (docstring): "...2025 is never read." Line 56 comment: "# 2021-2024 only: 2025 rows never enter memory" (comment).
+  - `src/compare_moneypuck.py`: no "2025".
+- I did NOT edit src/ (not mine). Options for Manager:
+  (a) Engineer A/B change those comments to not say "2025", or
+  (b) I relax the test to ignore comments. Your call. Test stays red until then.
+
 ## DONE (V2-I1)
-- Added 2 tests to tests/test_guardrails.py (now 10 tests):
+- Added 2 tests to tests/test_guardrails.py (now 10 tests at the time):
   - `test_shooter_skill_code_never_loads_2025`: reads source of src/shooter_skill.py and src/try_shooter_skill.py. Fails if any has `load_FINAL_TEST_ONLY`.
   - `test_shooter_skill_not_in_mvp_features`: `shooter_skill` not in features.FEATURES.
 - Result now: **9 passed, 1 FAILED**. The failure is expected: `src/try_shooter_skill.py` does not exist yet (V2-B1 not landed). Test says "missing (V2-B1 not landed yet)". It will go green when B1 lands and has no 2025 loader.
