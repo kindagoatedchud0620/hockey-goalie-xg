@@ -97,6 +97,34 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## V3-A2 DONE: `src/team_split.py` (D43), goalie vs defense split
+Command: `python src/team_split.py` (about 5 seconds). Reads ONLY `predictions_oos.parquet` (2023 to 2025, `p_boost_cal`). Pieces exactly as D43, per season: volume = (N - Nbar) x gbar; quality = r x xGA - N x gbar; goalie = GA - r x xGA; total = GA - Nbar x gbar. An assert in `build_split` checks volume + quality + goalie = total on every row (it ran: biggest gap 3e-14). Goalie luck range = +/- 1.96 x r x sqrt(sum p(1-p)). Ranks: 1 = fewest goals added, within season, for volume, quality, goalie, total (and `rank_defense` for the chart's x-axis). Positive = MORE goals against = worse.
+- **Team names:** real field `homeTeam.abbrev` / `awayTeam.abbrev` (id in `.id`), checked on a real game. Names are keyed by (season, id) because Arizona is id 53 in 2023 and Utah is id 59 from 2024. Toronto = id 10 in all three seasons. 32 teams in each season (asserted).
+- **Files:** `data/processed/team_split.parquet` (96 rows, git-ignored; columns season, team_id, team, N, xGA, GA, volume, quality, goalie, total, goalie_low, goalie_high, defense, and the five rank columns); `reports/team_split_leafs.csv` (3 Leafs rows + a 3-season total row, untracked, yours to commit); `reports/team_split.png` (untracked).
+- **Chart:** one panel, 96 grey dots (x = defense = volume + quality, y = goalie piece), Leafs three dots in blue with a goalie luck bar and a season label, dashed lines at 0, both axis labels say "positive = MORE goals against (worse)", corner notes "good defense, good goalie" (bottom left) and "bad defense, bad goalie" (top right).
+- **Tests:** `tests/test_goalie_team_split.py`, 6 pass (91 total): (1) pieces add up on a messy league and the league sums to 0; (2) three identical teams give all zeros; (3) a team with average shots and quality and 5 extra goals gets volume 0, quality 0, goalie +5 x 31/32 = +4.84 (see note); (4) double shots moves only volume, harder shots scored as predicted move only quality; (5) rank 1 = fewest goals, luck range brackets the piece; (6) Leafs 3-season total adds the seasons and combines the range in quadrature.
+- **Note on test 3:** your spec said goalie = +5 exactly. It cannot be: the league average (r) includes the team itself, so with 32 teams the piece is 5 x 31/32 = 4.84 and each other team gets -5/32. I tested that exact value. D43's formulas are unchanged.
+
+**Leafs (goals above average, positive = more goals against; rank out of 32, 1 = best):**
+| season | shots | goals against | volume | quality | goalie (luck range) | total | ranks: vol / qual / goalie / total |
+|---|---|---|---|---|---|---|---|
+| 2023-24 | 2,429 | 246 | -3.8 | +3.2 | +8.4 (-20.0 to +36.8) | +7.8 | 16 / 23 / 23 / 20 |
+| 2024-25 | 2,386 | 209 | +8.4 | -7.2 | -22.5 (-49.8 to +4.7) | -21.3 | 25 / 8 / 4 / 7 |
+| 2025-26 | 2,638 | 271 | +38.8 | -6.6 | +2.2 (-26.3 to +30.6) | +34.4 | 32 / 6 / 17 / 30 |
+| 3 seasons | 7,453 | 726 | +43.4 | -10.6 | -11.9 (-60.5 to +36.6) | +20.8 | n/a |
+(3-season range: pieces added up; goalie range combined as the square root of summed squares. Computed by the script and written to the CSV.)
+
+**Plain reading for the Leafs:**
+- Over three seasons the Leafs allowed about 21 goals more than an average team. That comes from SHOT VOLUME (+43), partly offset by easier-than-average shot quality (-11) and a slightly good goalie piece (-12).
+- 2025-26 volume is the worst in the league (32 of 32, +38.8 goals, 2,638 shots). Their shot quality allowed was good (6th). Goalie piece about average (17th).
+- The goalie piece never clears its luck range in any season, nor over three seasons (-60.5 to +36.6). So this split does not say the goaltending was bad. It points at the volume of shots allowed, which is defense, not goalie.
+- League picture, for scale: the biggest single pieces in any season are about 35 to 50 goals (goalie best: WPG -40.9 in 2023, worst PHI +51.2 in 2024).
+
+**Compare with report section 6 (goalie table):** the goalie piece uses the league ratio r = goals / xG, section 6 subtracts each season's league mean GSAx. Leafs goalie piece vs section 6 "vs average goalie" (same sign): 2023 +8.4 vs +7.5, 2024 -22.5 vs -25.8, 2025 +2.2 vs +0.1; three seasons -11.9 vs -18.2. They agree on sign and story, but differ by up to 3.3 goals a season and 6.3 over three seasons. Reason: r is the league's raw goals/xG, while section 6 uses a precision-weighted league mean (D26). Both are fair; the report should name which one it quotes.
+**Limits to state:** shots on goal only (no missed or blocked shots, so "volume" is volume of shots that reach the goalie). Score effects: a team that leads allows more shots, so volume is not purely defense. The model sees only pre-shot facts, so a defense that makes shooters take worse shots no one recorded is invisible. Defense and goalie can blur (a goalie who rebounds poorly creates volume and quality). The goalie piece has a luck range; volume and quality have none (D43).
+**For the Intern (V3-I2):** facts to guard, true now: 96 rows; each season has exactly 32 distinct `team_id` and 32 distinct `team`; |volume + quality + goalie - total| < 1e-9 on every row; each piece (volume, quality, goalie, total) sums to 0 across the 32 teams within a season (to 1e-6); ranks run 1 to 32 with no gaps unless there are ties; Toronto (id 10) has exactly 3 rows.
+HANDOFF to Manager (V3-M2), then Intern V3-I2.
+
 ## V3-A1 DONE (Manager chose option 1: higher `target_accept`, same model and priors)
 **Fit checks (D41). Honest record of every attempt, seed 42, 4 chains, 2,000 tune, 2,000 draws, nothing else changed:**
 | `target_accept` | divergences | max R-hat | min bulk ESS | result |
