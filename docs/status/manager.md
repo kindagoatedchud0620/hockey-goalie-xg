@@ -35,4 +35,4 @@ Reviewed B2 to B5: clean. No ids, 2025 filtered inside the read, time-ordered sp
 - README: nothing more for now. (Pipeline run commands come in Phase 9.6.)
 
 ## QUESTIONS FOR USER
-- M4 pass line: asked now, one question at a time.
+- None now. Next question will be M5 (approve the single final test), after B6 to B9 are reviewed.
