@@ -5,7 +5,10 @@
 - I1: created docs/status/intern.md (this file).
 
 ## DOING
-- Nothing. Waiting for Manager to say I2 can start (or I2 next if no stop).
+- I3 next (tests/test_guardrails.py). Needs a feature list file. Checking whether one exists.
+
+- I2: README.md skeleton written (title, goal, folder layout, setup, results placeholders, limits placeholder).
+- Added `.DS_Store` to .gitignore (asked by user).
 
 ## BLOCKED
 - Nothing.
