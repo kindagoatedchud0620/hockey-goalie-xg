@@ -30,8 +30,9 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] A7 (after predictions.parquet exists) src/goalie_eval.py: expected goals against per goalie-season, GSAx, empirical Bayes shrinkage with intervals, minimum-shots cutoff (propose it after looking at shot counts), league-wide rank, Leafs table. Write goalie_season.parquet.
   - Manager note: input is predictions_oos.parquet only. Seasons 2023, 2024, 2025 (D23). Code accepted, cutoff 500 (D26). Open until 2025 rows exist.
 - [x] A8 tests/test_goalie_*.py
-- [ ] A9 Small follow-ups from M6 (D31): 3-season combined Toronto row printed by goalie_eval.py (sum of vs_league, noise combined as square root of summed squares, labelled), and fix the "barely" wording in status.
-- [ ] A10 reports/goalie_ranking.png (D32): one panel per season, ranked goalies, shrunk GSAx with 95% ranges, league-mean line, Leafs highlighted.
+- [x] A9 Small follow-ups from M6 (D31): 3-season combined Toronto row printed by goalie_eval.py (sum of vs_league, noise combined as square root of summed squares, labelled), and fix the "barely" wording in status.
+- [x] A10 reports/goalie_ranking.png (D32): one panel per season, ranked goalies, shrunk GSAx with 95% ranges, league-mean line, Leafs highlighted.
+- [ ] A11 (D33) league_rank on goals above the average goalie; Leafs CSV adds above_avg, above_low, above_high; test; rerun goalie_eval.py.
 
 ## ENGINEER B (models and calibration)
 
@@ -47,7 +48,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] B9b (after D22 is settled) Write predictions_oos.parquet for 2023 and 2024 (D23, contract 4). Report 2023 metrics for the record.
 - [x] B10a Write src/final_test.py per D27: rehearsal on 2024 reproduces ECE 0.00523, one-run guard, D17 and D18 printed as PASS/FAIL. Do NOT run it on 2025. Hand off for review.
 - [x] B10 WAIT for the Manager's approval, then run the single final test on the held-out season. Log the exact result. Do not re-run.
-- [ ] B11 final_test.py --reproduce (D32): rebuild 2025 predictions, assert they match reports/final_test.txt, then append to predictions_oos. Never touches the guard file. Test it on fake data.
+- [x] B11 final_test.py --reproduce (D32): rebuild 2025 predictions, assert they match reports/final_test.txt, then append to predictions_oos. Never touches the guard file. Test it on fake data.
 
 ## INTERN (runs and small stuff)
 
