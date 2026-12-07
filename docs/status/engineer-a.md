@@ -14,11 +14,8 @@
 - **A5** `tests/test_data_parse.py` (renamed). 11 pass. New: season is start year, other team's shot is not a rebound, filters are counted.
 - **A6 HANDOFF: `shots.parquet` is ready.** 389,191 rows, 21 columns, exactly data contract 1, `shot_id` unique, `season` is the starting year (2021..2025). Ready for M2 review. Intern can run I5 now.
 
-## Decision conflict: REBOUND (Manager must rule)
-D6 says rebound = a shot on goal by ANY team in the last 3 s. I changed it to SAME TEAM only, because:
-- 487 of 26,498 "rebounds" (1.8%) followed a shot by the OTHER team. Those scored 0.8%. They are not rebounds.
-- A rebound is the shooter's team taking a second shot after the goalie's save.
-Change is in `parse_shots.py` (`last_sog_team`) and has a test. To revert: delete the `last_sog_team == shooting_team` line. Please log a new D-entry, either way. Still uses only earlier events.
+## Rebound and season
+Resolved by Manager: D9 (rebound = same team, 3 s) and D10 (season = start year). Nothing open.
 
 ## DOING
 - Nothing. A7 and A8 wait for `predictions.parquet`.
@@ -32,9 +29,8 @@ Change is in `parse_shots.py` (`last_sog_team`) and has a test. To revert: delet
 - If it still hangs: run each request in a worker with a hard total deadline (`concurrent.futures` with `future.result(timeout=...)`, then skip and retry later), or use `curl --max-time` through `subprocess`. Not built. Data is complete, so not worth more time now.
 
 ## QUESTIONS (for Manager)
-- Rebound window is 3 s with no whistle check. Keep for MVP? (I say keep.)
+- None.
 
 ## REQUESTS
-- **Manager:** rule on the rebound change above and log it. Log `season` = starting year (done in code).
-- **Manager:** B's fixtures and features may rely on the old any-team rebound. Tell B the column meaning is "same team, within 3 s".
+- **Manager:** B's fixtures may assume the old any-team rebound. Tell B the column means "same team, within 3 s" (D9).
 - **Note on leak:** an earlier draft of this file (committed, commit 59d9d98) printed the 2025 goal rate. It is now removed from the file, but it is in git history. Manager decide if that matters. B has been told not to read the real file, and I do not know if B read my old status.
