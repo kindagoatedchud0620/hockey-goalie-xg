@@ -139,3 +139,10 @@ On validation, D18 still misses on tip-in. Per D22: no second try. The final tes
 - Rehearsal mode (required): the same script with the validation recipe on 2024 must reproduce the known numbers (ECE 0.00523). Rehearsal never loads 2025.
 - One-run guard: the real run writes `reports/final_test.txt` and refuses to run again if that file exists. It also appends the 2025 rows to `predictions_oos.parquet` (recipe `train2022-2023_cal2024`).
 - Then the Manager asks the user for M5. Only then does B run it, once.
+
+**D28 — 2026-12-07 — B10a (`src/final_test.py`) reviewed and approved. Crash rule fixed before the run.**
+Reviewed: pass-line constants match D17 and D18 exactly. The guard file `reports/final_test.txt` is created atomically BEFORE 2025 is loaded. The real run needs `--confirm-m5-approved`. Results are saved before 2025 is appended to `predictions_oos.parquet`. Verified by the Manager: 50 of 50 tests pass, the rehearsal reproduces ECE 0.00523 exactly, no guard file exists yet.
+Rehearsal on validation (for the record): D17 PASS (0.00523), D18 FAIL on tip-in only (+3.31 points). The final test may also fail on tip-in.
+Crash rule (decided now, before the run):
+- If the run crashes BEFORE any 2025 metric is printed or written, nothing was seen. The Manager may allow one rerun after a logged fix, with the guard file kept as evidence (renamed, not deleted).
+- If ANY 2025 result was printed or written, there is no rerun, ever. The report uses what was shown.

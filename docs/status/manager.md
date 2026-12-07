@@ -7,10 +7,10 @@
   - Verified myself: 45 of 45 tests pass. All new scripts load only dev data. predictions_oos.parquet has 2023 and 2024 only. goalie_season.parquet matches contract 3.
 
 ## DOING
-- Waiting for B10a (final_test.py). I review the code, then ask the user for M5.
+- B10a reviewed and approved (D28). Asking the user for M5 now.
 
 ## BLOCKED
-- M5 waits for the B10a review.
+- M5 waits for the user's answer.
 
 ## REQUESTS (by role)
 
@@ -33,4 +33,4 @@
 - Nothing new. I6 after the final numbers.
 
 ## QUESTIONS FOR USER
-- None right now. M5 (approve the single final test) comes after I review B10a.
+- M5: approve the single final test? (asked now)

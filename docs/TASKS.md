@@ -42,7 +42,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] B8 tests/test_model_*.py (no goalie_id in features, split is by time, calibration works on fake perfect data).
 - [x] B9 Write predictions.parquet (held-out season excluded).
 - [x] B9b (after D22 is settled) Write predictions_oos.parquet for 2023 and 2024 (D23, contract 4). Report 2023 metrics for the record.
-- [ ] B10a Write src/final_test.py per D27: rehearsal on 2024 reproduces ECE 0.00523, one-run guard, D17 and D18 printed as PASS/FAIL. Do NOT run it on 2025. Hand off for review.
+- [x] B10a Write src/final_test.py per D27: rehearsal on 2024 reproduces ECE 0.00523, one-run guard, D17 and D18 printed as PASS/FAIL. Do NOT run it on 2025. Hand off for review.
 - [ ] B10 WAIT for the Manager's approval, then run the single final test on the held-out season. Log the exact result. Do not re-run.
 
 ## INTERN (runs and small stuff)
