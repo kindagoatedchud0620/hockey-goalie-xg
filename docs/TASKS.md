@@ -82,9 +82,9 @@ Tick when done and reviewed. Statuses live in docs/status/.
   - [x] V3-A1 Engineer A: `src/goalie_hier.py`, fit, fit checks, comparison with the current table, Leafs.
   - [x] V3-B1 Engineer B: `src/hier_prediction_check.py`, the 2025 prediction test.
   - [x] V3-M1 Manager: review, report section 10, decide official table by the D41 rule.
-- [ ] Goalie vs defense split. Design: D43.
-  - [ ] V3-A2 Engineer A: `src/team_split.py`, table, chart, Leafs rows, tests.
-  - [ ] V3-I2 Intern: guardrail test on the real output (pieces add up for every team-season).
-  - [ ] V3-M2 Manager: review, report section 11.
+- [x] Goalie vs defense split. Design: D43.
+  - [x] V3-A2 Engineer A: `src/team_split.py`, table, chart, Leafs rows, tests.
+  - [x] V3-I2 Intern: guardrail test on the real output (pieces add up for every team-season).
+  - [x] V3-M2 Manager: review, report section 11.
 - [ ] Blender 3D sim
 - [ ] Article or web page

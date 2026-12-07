@@ -214,6 +214,38 @@ Until now each goalie-season stood alone. A hierarchical model (PyMC) gives each
 
 **Reading it:** pooling seasons does not sharpen the Leafs answer. It backs it: goalie seasons are mostly noise, and no Leafs goalie is clearly good or bad, by season or by career.
 
+## 11. Version 3: goalies or defense?
+
+Goals against depend on two things: the shots a team allows, and the goalie stopping them. Each team-season's goals against, compared with an average team, is split into three pieces that add up exactly (D43). **Positive = more goals against than average (worse).**
+
+- **Volume:** allowed more shots on goal than average.
+- **Quality:** the shots allowed were more dangerous than average (by our expected goals).
+- **Goalie:** more goals than an average goalie would allow on those same shots. Only this piece has a luck range.
+
+All 32 teams, 2023-24 to 2025-26, from the same honest predictions as section 5. No shot model was rerun.
+
+**The Leafs** (goals; rank of 32, 1 = best):
+
+| season | volume | quality | goalie (95% luck range) | total |
+|---|---|---|---|---|
+| 2023-24 | −3.8 (16th) | +3.2 (23rd) | +8.4 (−20.0 to +36.8), 23rd | +7.8 (20th) |
+| 2024-25 | +8.4 (25th) | −7.2 (8th) | −22.5 (−49.8 to +4.7), 4th | −21.3 (7th) |
+| 2025-26 | **+38.8 (32nd)** | −6.6 (6th) | +2.2 (−26.3 to +30.6), 17th | +34.4 (30th) |
+| **3 seasons** | **+43.4** | **−10.6** | **−11.9 (−60.5 to +36.6)** | **+20.8** |
+
+![Defense vs goalie, every team-season, Leafs in blue](team_split.png)
+
+**Reading it:**
+- Over three seasons the Leafs gave up about **21 more goals than an average team**. The cause is **shot volume (+43)**: in 2025-26 they allowed more shots on goal than any other team (2,638, against an average of 2,266).
+- The shots they allowed were *easier* than average (−11), and their goalies were slightly better than average (−12), though the goalie range easily includes zero.
+- **So the Leafs' goals-against problem is how many shots get through, not the goalies.**
+
+**Notes:**
+- The goalie piece here uses the league's goals ÷ expected goals for "average". Section 6 uses the goalie table's league mean. They agree in sign and story but differ by up to 3 goals a season (three seasons: −11.9 here vs −18.2 in section 6, with the sign flipped to "goals against"). Section 6 stays the official goalie number.
+- Shots on goal only: blocked and missed shots are not in "volume".
+- Volume is not purely defense. Teams that lead tend to allow more shots late in games.
+- Defense and goalie can blur: a goalie who gives up rebounds creates extra and harder shots.
+
 ## How to reproduce
 
 ```bash
@@ -233,6 +265,7 @@ python src/compare_moneypuck.py    # shot-level comparison
 python src/moneypuck_goalies.py    # goalie-level comparison
 python src/goalie_hier.py          # Version 3 hierarchical goalie model
 python src/hier_prediction_check.py   # its 2025-26 prediction test
+python src/team_split.py           # Version 3 goalie vs defense split
 pytest
 ```
 

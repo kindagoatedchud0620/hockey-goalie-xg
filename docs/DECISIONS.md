@@ -263,3 +263,9 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Goalie piece gets a 95% luck range: ± 1.96 × r × sqrt(sum p(1−p)). Volume and quality get no range.
 - Outputs: team-season table with the three pieces, total and rank (1 = best, fewest goals added) per piece within season; one chart (defense = volume + quality vs goalie, Leafs in blue); Leafs rows plus a 3-season Leafs total.
 - Limits reported: shots on goal only; defense and goalie effects can blur; the goalie piece uses the league ratio r, so it can differ slightly from section 6.
+
+**D44 — 2026-12-07 — V3 goalie vs defense split reviewed and accepted.**
+- V3-A2 and V3-I2 accepted. Manager rerun gives an identical Leafs CSV. Manager hand check of Leafs 2025 from `predictions_oos.parquet` matches to 0.1 goal. 93 of 93 tests pass.
+- Manager spec error, caught by Engineer A: the "average team with 5 extra goals gives goalie = +5" test cannot be exact, because the league ratio r includes the team itself (5 × 31/32 = 4.84). A tested the exact value. D43's formulas are unchanged.
+- Leafs, 3 seasons: total +20.8 goals against vs an average team = volume +43.4, quality −10.6, goalie −11.9 (range −60.5 to +36.6). 2025-26 volume is 32nd of 32. **Answer: the Leafs' goals-against problem is shot volume, not goaltending.**
+- Report section 11 written. Section 6 stays the official goalie number; the split's goalie piece is a cross-check. `reports/team_split.png` and `reports/team_split_leafs.csv` committed.
