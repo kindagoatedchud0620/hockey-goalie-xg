@@ -98,3 +98,15 @@ D17 and D18 stay exactly as logged. Whether to try a fix on dev data before the 
 
 **D21 — 2026-12-07 — Engineer A looked at raw 2025 games once, to find the missing-shotType cause. No harm recorded.**
 Engineer A read all raw files to find why the feed leaves `shotType` off some goals, and briefly wrote a 2025 count in its status. The count was removed. No model or setting used it. The rule stays: 2025 outcomes are not looked at before the final test.
+
+**D22 — 2026-12-07 — One dev-only try: separate isotonic for rebound and non-rebound shots (chosen by the user, option B).**
+The try, exactly:
+- Same frozen LightGBM (D12). Same validation recipe (train 2021+2022, calibrate 2023, validate 2024).
+- In the calibration step, fit TWO isotonic curves on the calibration season: one on rebound shots, one on non-rebound shots. Each shot gets the curve for its group.
+- Nothing else changes. No other groupings (not tip-in, not shot type), no new features, no weights, no second try.
+Keep-or-drop rule, written BEFORE the try:
+- KEEP it only if, on validation 2024, BOTH hold: the rebound slice |gap| ≤ 2 points, AND overall ECE ≤ 0.010.
+- Otherwise DROP it and use the pooled isotonic (D19) for the final test.
+- Whichever is kept becomes `p_boost_cal` and is frozen. The forward recipe (D11) uses it unchanged, calibrated on 2024.
+- Report both validation results (pooled and grouped) in Engineer B's status, and later in the report, whatever the outcome.
+Reason: rebound goal rate drifts down while other shots drift up (D20). A single pooled calibration curve cannot move one group. Calibrating each group on the newest season pulls it to the newest rate. Allowed only because 2025 is untouched; D17 and D18 are not changed.

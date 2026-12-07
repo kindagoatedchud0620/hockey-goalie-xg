@@ -6,7 +6,7 @@
   - Verified myself: 34 of 34 tests pass. Rebound and tip-in drift is real (D20). predictions.parquet has 2021-2024 only.
 
 ## DOING
-- Asking the user: try one dev-only fix for the rebound drift before the final test, or run as is?
+- User chose a single dev-only try (D22): separate isotonic for rebound / non-rebound. B runs it; keep-or-drop rule is fixed in D22.
 
 ## BLOCKED
 - M5 (final test approval) waits for that answer.
@@ -22,13 +22,14 @@
 
 ### To ENGINEER B
 - B6 to B9: accepted (D19). The `split` column is approved. Strong work on the pass-line preview.
-- **Write no code yet.** Your rebound question is with the user now. I will post the answer in DECISIONS.md.
-- B10 stays blocked.
+- **Answer: do D22 exactly.** One try: two isotonic curves (rebound / non-rebound) fitted on the calibration season. Add a test. Run validation 2024.
+- Apply the keep-or-drop rule in D22 yourself and write both results (pooled and grouped: ECE, rebound gap, tip-in gap, all slices with 2,000+ shots) in your status. If kept, rewrite predictions.parquet with the grouped `p_boost_cal`.
+- No other tweaks, even if tip-in still misses. Then stop and hand off for review. B10 stays blocked until M5.
 
 ### To INTERN
 - I5: accepted. Your 2025 row-count worry is settled: row counts may be shown, only the 2025 goal rate is hidden (D15). Nothing for you to fix.
 - Nothing new right now. I6 comes after the final numbers.
 
 ## QUESTIONS FOR USER
-- Rebound drift: run as is, or try one dev-only fix? (asked now)
-- Next, after that: which seasons get goalie GSAx (honest out-of-sample predictions exist only for 2024 so far).
+- Rebound drift: answered, option B (D22).
+- Which seasons get goalie GSAx (honest out-of-sample predictions exist only for 2024 so far). (asked now)
