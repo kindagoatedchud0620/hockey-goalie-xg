@@ -21,6 +21,7 @@ SHOTS = ROOT / "data" / "processed" / "shots.parquet"
 
 GOAL_RATE_RANGE = (0.07, 0.11)  # "about 9%"
 MAX_MISSING_FRACTION = 0.01  # "few missing values"
+HELD_OUT_SEASON = 2025  # never print its goal rate (DECISIONS D7)
 
 
 def main() -> int:
@@ -29,15 +30,18 @@ def main() -> int:
 
     print(f"Rows: {len(df):,}  games: {df.game_id.nunique():,}")
 
-    print("\nGoal rate by season:")
-    by_season = df.groupby("season")["is_goal"].mean()
-    for season, rate in by_season.items():
+    print("\nRows and goal rate by season:")
+    by_season = df.groupby("season")["is_goal"].agg(["size", "mean"])
+    for season, (n, rate) in by_season.iterrows():
         ok = GOAL_RATE_RANGE[0] <= rate <= GOAL_RATE_RANGE[1]
-        print(f"  {season}: {rate:.2%}  {'ok' if ok else 'OUT OF RANGE'}")
+        shown = "hidden (held-out)" if season == HELD_OUT_SEASON else f"{rate:.2%}"
+        print(f"  {season}: {int(n):,} rows, goal rate {shown}  {'ok' if ok else 'OUT OF RANGE'}")
         if not ok:
             failures.append(f"goal rate {rate:.2%} in {season}")
 
-    print("\nGoal rate by distance band (closer should score more):")
+    # Everything below is pooled over seasons 2021-2024 so the held-out rate stays hidden.
+    df = df[df["season"] != HELD_OUT_SEASON]
+    print("\nGoal rate by distance band (closer should score more), seasons 2021-2024:")
     bands = pd.cut(df["distance"], [0, 15, 30, 50, np.inf], right=False)
     dist_rates = df.groupby(bands, observed=True)["is_goal"].mean()
     print(dist_rates.map(lambda r: f"{r:.2%}").to_string())

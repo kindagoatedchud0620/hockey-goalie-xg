@@ -20,6 +20,8 @@ RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
 HEADERS = {"User-Agent": "hockey-goalie-xg/0.1 (student project)"}
 PAUSE_SECONDS = 0.05
 RETRIES = 3
+TIMEOUT = (5, 20)  # (connect, read) seconds; one tuple, so a slow server cannot stall us
+MISSING_LOG = RAW_DIR.parent / "missing_games.txt"
 
 
 def game_ids():
@@ -34,7 +36,7 @@ def fetch_json(game_id: str):
     last_error = None
     for attempt in range(RETRIES):
         try:
-            resp = requests.get(URL.format(game_id=game_id), headers=HEADERS, timeout=30)
+            resp = requests.get(URL.format(game_id=game_id), headers=HEADERS, timeout=TIMEOUT)
             if resp.status_code == 404:
                 return None
             resp.raise_for_status()
@@ -47,7 +49,8 @@ def fetch_json(game_id: str):
 
 def main() -> None:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
-    saved = skipped_existing = missing = 0
+    saved = skipped_existing = 0
+    missing = []
 
     for game_id in game_ids():
         out = RAW_DIR / f"{game_id}.json"
@@ -58,7 +61,7 @@ def main() -> None:
         game = fetch_json(game_id)
         time.sleep(PAUSE_SECONDS)
         if game is None:
-            missing += 1
+            missing.append(game_id)
             continue
         if game.get("gameType") != 2:  # keep regular season only
             continue
@@ -70,9 +73,10 @@ def main() -> None:
         if saved % 200 == 0:
             print(f"  saved {saved} games (latest {game_id})", flush=True)
 
+    MISSING_LOG.write_text("\n".join(missing) + "\n")  # every 404, by id
     total = len(list(RAW_DIR.glob("*.json")))
     print(f"Done. new={saved} already_on_disk={skipped_existing} "
-          f"missing={missing} total_on_disk={total}")
+          f"missing(404)={len(missing)} (ids in {MISSING_LOG}) total_on_disk={total}")
 
 
 if __name__ == "__main__":
