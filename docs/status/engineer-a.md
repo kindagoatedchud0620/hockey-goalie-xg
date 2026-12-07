@@ -17,6 +17,14 @@
 ## Rebound and season
 Resolved by Manager: D9 (rebound = same team, 3 s) and D10 (season = start year). Nothing open.
 
+## FOUND: missing `shot_type` is a leak (Manager must decide the fix)
+- 72 rows have no `shot_type` (48 in 2021-24, 24 in 2025). **All 72 are goals.** Other shots never miss it.
+- Why: the raw feed leaves `shotType` off these goal events (no key in `details`). Not a parser bug. Spread over 1 goal per game, 72 different games.
+- Danger: LightGBM treats NaN as its own value, so it learns "no shot type = goal". A fill value like "unknown" leaks the same way.
+- New check in `check_shots.py`: for each column with missing values, compare goal rate of missing rows to the rest (needs 20+ rows, gap over 5 points = LEAK). It now FAILS on `shot_type` (48 rows, 100% goals). Left failing on purpose until the fix is chosen.
+- Options: (1) fill with the most common type, "wrist" (my pick: keeps all goals, so goalie goals-against stay exact; 72 of ~38k goals, tiny noise); (2) drop the 72 rows (removes real goals from goalie totals). Not done: table unchanged, B's data unchanged.
+- **Manager:** pick 1 or 2, log it. I will then change `parse_shots.py`, rebuild, add a test. B must not use `shot_type` NaN as a signal in the meantime.
+
 ## DOING
 - Nothing. A7 and A8 wait for `predictions.parquet`.
 

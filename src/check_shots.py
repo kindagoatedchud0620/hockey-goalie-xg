@@ -21,6 +21,8 @@ SHOTS = ROOT / "data" / "processed" / "shots.parquet"
 
 GOAL_RATE_RANGE = (0.07, 0.11)  # "about 9%"
 MAX_MISSING_FRACTION = 0.01  # "few missing values"
+LEAK_MIN_ROWS = 20  # fewer missing rows than this is too few to judge
+LEAK_MAX_GAP = 0.05  # goal rate of missing rows may differ from the rest by 5 points
 HELD_OUT_SEASON = 2025  # never print its goal rate (DECISIONS D7)
 
 
@@ -62,6 +64,17 @@ def main() -> int:
     worst = missing.max()
     if worst > MAX_MISSING_FRACTION:
         failures.append(f"a column is {worst:.2%} missing")
+
+    print("\nLeak check (a missing value must not give away the goal), seasons 2021-2024:")
+    base_rate = df["is_goal"].mean()
+    for col in df.columns[df.isna().any()]:
+        gone = df[col].isna()
+        n, rate = int(gone.sum()), df.loc[gone, "is_goal"].mean()
+        leaks = n >= LEAK_MIN_ROWS and abs(rate - base_rate) > LEAK_MAX_GAP
+        print(f"  {col}: {n} missing, goal rate when missing {rate:.0%} vs {base_rate:.0%} overall"
+              f"{'  LEAK' if leaks else '  ok'}")
+        if leaks:
+            failures.append(f"{col}: missing value predicts goals ({n} rows, {rate:.0%} goals)")
 
     print("\nNet direction (a wrong net would push goal distances far out):")
     med_goal = df.loc[df["is_goal"], "distance"].median()
