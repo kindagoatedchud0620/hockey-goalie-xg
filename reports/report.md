@@ -1,0 +1,136 @@
+# Is Leafs goaltending bad, or just unlucky?
+
+**Answer: there is no evidence it was bad.** Over 2023-24 to 2025-26, Toronto's goalies saved about **18 goals more** than an average goalie would have on the same shots. The 95% range runs from **-30 to +66**, so the honest answer is "about average, maybe a little better". No single Leafs goalie-season was clearly below (or above) league average.
+
+Every number below is printed by the pipeline (see "How to reproduce"). Decisions referenced as D1, D2, ... are logged in `docs/DECISIONS.md`.
+
+---
+
+## 1. The question
+
+Leafs fans often blame the goalies. But goals against depend on two things: how hard the shots were, and how well the goalie stopped them. This project builds a shot model (expected goals, xG) that says how likely each shot was to go in. Then each goalie is scored by **goals saved above expected (GSAx)** = expected goals against minus actual goals against. Positive is good.
+
+The model only counts if its probabilities are honest. So the main test is **calibration**: when the model says 8%, about 8% of those shots should go in.
+
+## 2. Data
+
+- Source: the public NHL play-by-play API. Regular season only, 5 seasons, 2021-22 to 2025-26. 6,560 games (1,312 per season).
+- Shots on goal only: `shot-on-goal` and `goal` events. Missed and blocked shots are excluded (D3).
+- Removed: shootout shots 2,738; empty-net shots 2,393; penalty shots 173 (D4, D5). From 394,495 shot events, **389,191 shots** remain.
+- Goal rate by season: 9.29%, 9.56%, 9.65%, 10.00%, 10.44%. It rises every year. This drift matters below.
+- Features (only facts known before the shot): distance, angle, shot type, rebound (same team, within 3 s, D9), seconds since the last event, last event type, skaters on each side, score difference, home/away. **No player or goalie ids.** A goalie id in the model would soak up the very skill we want to measure.
+
+## 3. Model ladder
+
+Three models, scored the same way. The split is by whole seasons, never shuffled (D11):
+
+| | train | calibrate | test |
+|---|---|---|---|
+| Validation (all choices made here) | 2021 + 2022 | 2023 | 2024 |
+| Final test (same frozen recipe, one season later) | 2022 + 2023 | 2024 | **2025, held out, run once** |
+
+LightGBM settings were chosen inside the training seasons only and then frozen (D12). The calibration step is isotonic regression, fitted separately for rebound and non-rebound shots (D22, D24).
+
+**Validation, 2024 (73,666 shots):**
+
+| model | log loss | Brier | AUC | ECE |
+|---|---|---|---|---|
+| logistic regression | 0.29219 | 0.08464 | 0.741 | 0.0149 |
+| LightGBM | 0.28801 | 0.08344 | 0.750 | 0.0081 |
+| LightGBM + calibration | 0.28673 | 0.08314 | 0.755 | 0.0052 |
+
+**Final test, held-out 2025 (72,525 shots), run once (D29):**
+
+| model | log loss | Brier | AUC | ECE |
+|---|---|---|---|---|
+| logistic regression | 0.30269 | 0.08826 | 0.731 | 0.0156 |
+| LightGBM | 0.29271 | 0.08540 | 0.757 | **0.0043** |
+| LightGBM + calibration (final model) | 0.29242 | 0.08528 | 0.759 | 0.0059 |
+
+ECE (expected calibration error) is the average gap between predicted and actual goal rate, over 10 equal-size bins. 0.0059 means the model is off by about 0.6 goals per 100 shots.
+
+## 4. Calibration test
+
+**The pass line was written down before the held-out season was touched (D17, D18):**
+1. ECE ≤ 0.010.
+2. Every slice with 2,000+ shots (shot type, distance band, rebound, strength) has a gap ≤ 2 points.
+
+**Result on 2025: FAIL.** Part 1 passes (ECE 0.0059). Part 2 fails on one slice:
+
+- **Tip-ins:** predicted 17.3%, actual 13.3%, gap **+4.0 points** (5,426 shots).
+- The other 14 big slices are all within 2 points. Worst passing slices: distance 0-10 ft +1.6, power play +1.1. Rebounds +0.5.
+
+![Reliability, final test 2025](reliability_final.png)
+
+**Why tip-ins fail:** drift. The tip-in goal rate fell every season: 16.9%, 15.9%, 15.1%, 14.8%, then 13.3%. A model that learns from earlier seasons over-rates them. This was flagged on validation before the final run (D20, D24). It was not fixed after the fact, and the line was not moved.
+
+**Two honest notes:**
+- On validation, every model over-rated rebounds by about 4 points, also because of drift (rebound goal rate fell from 21.4% to 16.4%). One pre-declared fix was tried on validation only: separate calibration for rebounds (D22). It worked (rebound gap +0.4 on validation, +0.5 on 2025) and was kept by a rule written before the try.
+- On 2025, plain LightGBM had a **lower** ECE (0.0043) than the final calibrated model (0.0059). The calibration step helped on validation and on 2023, but not on 2025. The final model was chosen before the test and is not switched now.
+
+## 5. Goalie ranking
+
+- GSAx needs honest predictions: shots the model never trained on. So each season is predicted only from earlier seasons (D23): 2023 from 2021 (calibrated on 2022), 2024 from the validation recipe, 2025 from the final test. **2021 and 2022 get no ranking:** nothing earlier exists to predict them honestly.
+- Each goalie's GSAx is shrunk toward the league average with empirical Bayes, fitted per season. Goalies with few shots are pulled harder. Each gets a 95% range. Only goalies with 500+ shots in a season get a rank (D26).
+- 299 goalie-seasons; **193 ranked** (66, 62, 65).
+- Size of real goalie skill (spread of true GSAx per 100 shots): 0.59, 0.85, 0.75.
+- League "average" is not exactly zero: each season's model has a small bias (mean GSAx per 100 shots: -0.51, -0.34, +0.23). Every verdict compares a goalie to that season's league mean, not to 0.
+- **Only 3 of 193 ranked goalie-seasons are clearly above average, and none are clearly below.** One season of shots rarely proves anything about one goalie.
+
+![Goalie ranking with 95% ranges, Leafs highlighted](goalie_ranking.png)
+
+## 6. The Leafs
+
+**Each goalie** (shrunk GSAx in goals, 95% range, rank among goalies with 500+ shots):
+
+| goalie | season | shots | GSAx | 95% range | rank | verdict |
+|---|---|---|---|---|---|---|
+| Martin Jones | 2023-24 | 574 | -2.6 | -8.5 to +3.3 | 18 of 66 | includes average |
+| Joseph Woll | 2023-24 | 770 | -2.7 | -10.5 to +5.0 | 19 of 66 | includes average |
+| Ilya Samsonov | 2023-24 | 1,085 | -10.2 | -20.5 to +0.1 | 60 of 66 | includes average |
+| Anthony Stolarz | 2024-25 | 955 | +6.7 | -4.7 to +18.2 | 5 of 62 | includes average |
+| Joseph Woll | 2024-25 | 1,216 | +1.3 | -12.7 to +15.2 | 18 of 62 | includes average |
+| Dennis Hildeby | 2025-26 | 548 | +3.9 | -3.0 to +10.8 | 28 of 65 | includes average |
+| Joseph Woll | 2025-26 | 1,220 | +1.9 | -11.4 to +15.2 | 36 of 65 | includes average |
+| Anthony Stolarz | 2025-26 | 708 | +1.4 | -7.3 to +10.0 | 41 of 65 | includes average |
+
+Not ranked (under 500 shots): Murray and Hildeby in 2024-25, Primeau and Akhtyamov in 2025-26. Full table: `leafs_goalies.csv`.
+
+**The whole team** (all Toronto goalies, compared with an average goalie on the same shots):
+
+| season | shots | goals against | expected | vs average goalie | 95% range |
+|---|---|---|---|---|---|
+| 2023-24 | 2,429 | 246 | 226.1 | -7.5 | -34.5 to +19.6 |
+| 2024-25 | 2,386 | 209 | 226.7 | +25.8 | -0.9 to +52.5 |
+| 2025-26 | 2,638 | 271 | 277.1 | -0.1 | -29.4 to +29.2 |
+| **3 seasons** | **7,453** | **726** | **729.9** | **+18.2** | **-29.8 to +66.1** |
+
+**Verdict: not bad, not proven good.** Samsonov's 2023-24 was the weakest season (60th of 66), but even his range includes average. Stolarz's 2024-25 was the best (5th of 62), and his range includes average too.
+
+## 7. What could be wrong (limits)
+
+- **Noise is big.** About 2,400 shots a season means luck alone moves a team by roughly ±27 goals. A real gap of 10 to 15 goals a season would not show up. "No evidence of bad" is not "proof of average".
+- **The model failed one calibration slice:** it over-rates tip-ins by about 4 points on 2025. Tip-ins are about 7% of shots, so goalies who face many tips get a small, uncorrected boost in GSAx.
+- **Drift.** Goal rates change year to year (all shots up, rebounds and tip-ins down). Each season's model inherits some of last year's world.
+- **2023-24 is the weakest season to trust:** its model learned from only one season (D23).
+- **No tracking data:** no screens, passes before the shot, or goalie position. Public play-by-play has a ceiling.
+- **Shrinkage treats each goalie-season on its own.** A goalie's other seasons are not pooled (a hierarchical model is on the Version 3 list).
+- **Data quirks handled:** the feed leaves shot type off some goals. Left as is, "missing" would have revealed the answer, so the model fills it with "wrist" (D14). Goals and penalty shots also needed special handling (D3, D5).
+- **Held-out season exposure, recorded:** before the final test, the 2025 goal rate appeared once in a status file and in the sanity-check output. No model setting was chosen with it (D7, D16).
+
+## How to reproduce
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python src/download_games.py      # 6,560 games into data/raw/ (resumable; rerun if it stalls)
+python src/parse_shots.py         # data/processed/shots.parquet
+python src/check_shots.py         # sanity check
+python src/train_models.py        # validation 2024, predictions.parquet
+python src/write_oos.py           # honest predictions for 2023 and 2024
+python src/final_test.py --rehearsal   # repeats the validation numbers; never loads 2025
+python src/final_test.py --reproduce    # rebuilds the 2025 predictions and checks they match final_test.txt exactly
+python src/goalie_eval.py         # goalie table and Leafs tables
+pytest
+```
+
+The final test (`src/final_test.py --confirm-m5-approved`) was run once on 2025, and its output is `reports/final_test.txt`. It refuses to run again. `--reproduce` only re-creates the same 2025 predictions for the goalie tables, and stops if any number differs from the record. Nothing is chosen in it.
