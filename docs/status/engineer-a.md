@@ -97,6 +97,25 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## V5-A1 DONE: game xG history and the frozen live shot model (D58, D59)
+**1. `live/game_xg.csv`** (`python src/build_game_xg.py`, a few seconds)
+- **7,872 rows** (3,936 games x 2), **423 KB**, CSV. Columns as asked: `game_id`, `game_date`, `season`, `team_id`, `opp_id`, `is_home`, `xg_for`, `xg_against` (5 decimals).
+- Seasons 2023-24, 2024-25, 2025-26 only, 2,624 rows each. These are the only seasons with honest xG (D53, D59); 2021-22 and 2022-23 are left out on purpose.
+- xG = step-forward `p_boost_cal` from `predictions_oos.parquet` (recipes train2021_cal2022, train2021-2022_cal2023, train2022-2023_cal2024). `xg_for` = xG of shots BY the team. A game with no shot for a side gets 0 (none happened).
+- Checks in the build: every shot belongs to a game in `games.parquet`; every game has exactly 2 rows; total xG in the file equals total xG in the predictions (nothing lost or doubled).
+- Mean xG for a team per game: 2.76 (2023-24), 2.75 (2024-25), 2.97 (2025-26). Home beats away every season by about 0.1 to 0.2.
+- **Note:** `games.parquet` was read directly, not through `load_games_dev()`, because D58 made 2025-26 development data. The loader still hides 2025; the Intern's V4 guardrail may need loosening (not my file).
+**2. Frozen live shot model** (`python src/live_shot_model.py`, `src/live_shot_model.py`)
+- Recipe `train2023-2024_cal2025`: **train 152,660 shots** (2023 + 2024), **calibrate 72,525 shots** (2025). Same code path: `train_models.fit_lgbm` with the frozen `LGBM_PARAMS` (D12, 400 rounds, no tuning) and `fit_isotonic_by_group` on the rebound flag (D24).
+- Saved to `live/shot_model/`: `lgbm.txt` (710 KB, LightGBM text model) and `recipe.json` (9 KB: recipe name, seasons, row counts, LightGBM settings, both isotonic curves, package versions lightgbm 4.7.0, scikit-learn 1.9.1, numpy 2.5.5, pandas 3.1.2). **Total 719 KB.** No pickles.
+- `load(dir)` returns `predict(shots_df) -> p_boost_cal`. The isotonic curves are applied with `np.interp`, which equals sklearn's "clip" mode. A test checks the loaded model matches `run_recipe` to 1e-9 on fake shots.
+- **ECE on the 2025 calibration shots: 0.00000** (under 0.010, passes the sanity check). Read it carefully: the isotonic curves were fitted on those same shots, so a near-zero value is guaranteed and says little.
+- **A more honest check (not saved, not a test):** I fitted the isotonic on the first half of 2025 by date and scored the second half. ECE **0.00455** calibrated vs 0.00536 for the raw boost scores. Also under 0.010.
+- Package versions are pinned in `recipe.json`. LightGBM text models can differ slightly across versions, so the nightly job (A2) must install the same versions.
+**Tests:** `tests/test_data_live_shot_model.py` (1) and `tests/test_data_build_game_xg.py` (1). 149 pass in total.
+**For the Manager to commit:** nothing extra. `live/` is not git-ignored; I committed `live/game_xg.csv` and `live/shot_model/` with this task. Raw `data/` stays out.
+HANDOFF to Manager (B1 and B2 can use `live/game_xg.csv`).
+
 ## V4-A2 DONE: rung 1, Elo (`src/game_elo.py`, D50)
 Command: `python src/game_elo.py` (about 1 second). Reads games ONLY through `build_games.load_games_dev()`, so 2025-26 results are never in memory; nothing from 2025-26 is predicted or printed. Scoring uses the Intern's `game_eval.py` as is.
 **Method (standard Elo, no goal margin):** every team starts at 1500. `p_home = 1 / (1 + 10^(-(r_home + HOME - r_away) / 400))`. After the game `r_home += K x (home_win - p_home)` and `r_away -= the same`. At the first game of each new season every rating moves REVERT of the way back to 1500. A team that is new to the data (Utah, 2024-25) starts at 1500. A team plays once a day, so a game's two ratings only changed on earlier dates. OT and SO wins count as wins.
