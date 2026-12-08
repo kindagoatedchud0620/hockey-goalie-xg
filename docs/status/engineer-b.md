@@ -426,8 +426,44 @@ REHEARSAL REPRODUCES the 2024-25 validation numbers (log loss, Brier, slope for 
 ```
 I have not run `--confirm-user-approved`. I will not until the line exists.
 
+## V4-B4: DONE. GAME-MODEL FINAL TEST RUN ONCE on 2025-26. RESULT: D51 PASS LINE FAILS (both conditions). DO NOT RE-RUN (guard file exists).
+Command: `python src/final_test_games.py --confirm-user-approved`, exit 0, one run, `src/` unchanged since commit 013d0ad (checked: no diff). GO was D56. Guard file and full result: `reports/final_test_games.txt`. Predictions: `data/processed/pred_final_games.parquet` (1,312 games, not in git).
+**Result, 2025-26, 1,312 games** (actual home-win rate 0.5221; baseline = home-win rate of the fit games 2023-24 + 2024-25 = 0.5518, per D54):
+| model | log loss | Brier | calibration slope | gap vs baseline (95% range) |
+|---|---|---|---|---|
+| baseline | 0.69395 | 0.25040 | | |
+| Elo (rung 1) | 0.69053 | 0.24860 | 0.545 | +0.00342 (-0.00760 to +0.01357) |
+| **xG logistic (rung 2, chosen)** | **0.68407** | **0.24558** | **0.741** | **+0.00988 (-0.00032 to +0.02020)** |
+| Poisson (rung 3) | 0.69617 | 0.25133 | 0.368 | -0.00222 (-0.01121 to +0.00608) |
+**D51 on the chosen rung (xG logistic): FAIL.**
+- D51.1 beats the baseline: log loss 0.68407 is lower than 0.69395 (gap +0.00988), but the 95% range (-0.00032 to +0.02020) reaches just below zero. FAIL, by a hair (0.0003).
+- D51.2 honest confidence: slope 0.741 is below 0.8. FAIL. The model is overconfident.
+- Poisson weekly fits: 26 of 26 pass the D41 checks. xG logistic fitted on 2,624 games (2023-24 + 2024-25): intercept +0.2082, home_exp +1.1844, away_exp -1.1793 (validation fit: +0.2479, +1.2561, -1.2817).
+Plain reading (facts only, no retune, no rerun, line not moved):
+- The chosen model's point estimate beats "always say 55%" by about 0.01 log loss, as it did in validation (0.017), but the evidence is weaker: the range touches zero. It is still the best of the three on every number.
+- All three rungs are overconfident on 2025-26: slopes 0.74, 0.54, 0.37 (validation: 0.86, 0.77, 1.09). Poisson, which looked best in validation, is the worst here: worse than the baseline on log loss.
+- The home-win rate fell from 0.562 (2024-25) to 0.522 (2025-26), and the baseline used 0.5518. Both facts are in the output; I did not look at anything beyond the printed table to explain them.
+- Small label error in the saved output: the line reads "baseline = 2023-26 fit-season rate 0.5518". It should say "2023-24 and 2024-25 fit-season rate". The number is right (the fit games). I did not edit the guard file.
+- Validation gave a PASS in the rehearsal (D51 on 2024-25); the final test did not repeat it. Only the report can say why; the likely suspects (small sample of 1,312 games, a shifting home-win rate, overconfident ratings) are guesses, not tested.
+Full output (the 26 weekly fit lines left out; all PASS):
+```
+xG logistic fitted on 2624 games of seasons [2023, 2024]: intercept +0.2082, home_exp +1.1844, away_exp -1.1793
+GAME-MODEL FINAL TEST, held-out season 2025-26 (D54 recipe, D51 pass line), 1312 games
+actual home-win rate 0.5221; baseline = 2023-26 fit-season rate 0.5518
+                   model  log_loss   brier   slope      gap  gap_low  gap_high
+baseline (always 0.5518)   0.69395 0.25040     NaN  0.00000      NaN       NaN
+            Elo (rung 1)   0.69053 0.24860 0.54494  0.00342 -0.00760   0.01357
+    xG logistic (rung 2)   0.68407 0.24558 0.74075  0.00988 -0.00032   0.02020
+        Poisson (rung 3)   0.69617 0.25133 0.36756 -0.00222 -0.01121   0.00608
+D51.1 beats the baseline: log loss 0.68407 vs 0.69395, gap +0.00988, 95% range -0.00032 to +0.02020 -> FAIL
+D51.2 honest confidence: calibration slope 0.741 in (0.8, 1.2) -> FAIL
+D51 PASS LINE (xG logistic (rung 2)): FAIL
+Poisson weekly fits passing D41 checks: 26 of 26
+wrote /Users/keelthebananapeel/Downloads/Goalie XG/reports/final_test_games.txt and /Users/keelthebananapeel/Downloads/Goalie XG/data/processed/pred_final_games.parquet
+```
+
 ## DOING
-- V4-B4 prepared and rehearsed. Waiting for "D55 condition met" before the real run. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
+- Nothing. V4-B4 final test done (D51 FAIL). Waiting for the Manager review. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 
 ## DOING
 - Nothing. B10 waits for M4/M5.

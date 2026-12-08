@@ -1,0 +1,13 @@
+GAME-MODEL FINAL TEST, held-out season 2025-26 (D54 recipe, D51 pass line), 1312 games
+actual home-win rate 0.5221; baseline = 2023-26 fit-season rate 0.5518
+
+                   model  log_loss   brier   slope      gap  gap_low  gap_high
+baseline (always 0.5518)   0.69395 0.25040     NaN  0.00000      NaN       NaN
+            Elo (rung 1)   0.69053 0.24860 0.54494  0.00342 -0.00760   0.01357
+    xG logistic (rung 2)   0.68407 0.24558 0.74075  0.00988 -0.00032   0.02020
+        Poisson (rung 3)   0.69617 0.25133 0.36756 -0.00222 -0.01121   0.00608
+
+D51.1 beats the baseline: log loss 0.68407 vs 0.69395, gap +0.00988, 95% range -0.00032 to +0.02020 -> FAIL
+D51.2 honest confidence: calibration slope 0.741 in (0.8, 1.2) -> FAIL
+D51 PASS LINE (xG logistic (rung 2)): FAIL
+Poisson weekly fits passing D41 checks: 26 of 26
