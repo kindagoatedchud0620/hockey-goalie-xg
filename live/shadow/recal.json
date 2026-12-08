@@ -1,0 +1,14 @@
+{
+ "model": "recal",
+ "season": 2026,
+ "a": -0.12656580070853557,
+ "b": 0.8037233477107174,
+ "fit_games": 1312,
+ "fit_seasons": [
+  2025
+ ],
+ "main_model": "v5-2026",
+ "note": "live p = expit(a + b*logit(p_main)); p_main from live/model_2026.json",
+ "git_commit": "d91fca5deed0e56d0b60f108176280f5b57acdbc",
+ "fitted_at_utc": "2026-12-08T18:34:53Z"
+}

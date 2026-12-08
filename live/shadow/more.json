@@ -1,0 +1,18 @@
+{
+ "model": "more",
+ "season": 2026,
+ "coef": {
+  "home_exp": 0.9819840416854978,
+  "away_exp": -0.9784667540573238
+ },
+ "intercept": 0.16961277600986902,
+ "fit_games": 2624,
+ "fit_seasons": [
+  2024,
+  2025
+ ],
+ "W": 40,
+ "K": 20,
+ "git_commit": "d91fca5deed0e56d0b60f108176280f5b57acdbc",
+ "fitted_at_utc": "2026-12-08T18:34:53Z"
+}
