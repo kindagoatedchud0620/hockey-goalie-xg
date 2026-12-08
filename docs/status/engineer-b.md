@@ -533,6 +533,13 @@ Files: `src/live_predict.py`, `src/live_grade.py`, `live/model_2026.json`, tests
 Limits: the first game-day of a season has no earlier games, so ratings are 0 and the prediction is just the home-ice offset (same as the walk-forward). Prediction time uses the job's clock; the git commit time is the real proof (D58).
 Next: V5-I1 (workflow) after A2.
 
+## V5-B3 FIX (D62): DONE. Only today's games (New York) are predicted. `live/predictions.csv` NOT created. 173 pass, 2 skipped (not mine).
+- `python src/live_predict.py [--today YYYY-MM-DD]` (default: today in New York, from the job clock, same as `live_update.py`). `append_predictions` now keeps only games whose `game_date` equals that day, so a game is predicted on its own morning with every earlier game in its ratings; games on later days wait. A failed night leaves a gap, never a late prediction.
+- Second small fix found while testing: history is now cut to games dated before today before the ratings are built. A2's update adds finished games up to today, so a same-day rerun after some games finished would have crashed on my own "history reaches the scheduled day" guard. Those games are never used (same-day excluded, as in the recipe).
+- `live_grade.py` prints GAPS: finished games since the first prediction's date with no prediction, and scheduled games dated today or earlier still without one.
+- Tests (new): a 3-day schedule writes only today's games; a same-day rerun writes nothing and leaves the file byte-identical; next morning adds only the next day's games, with the old rows unchanged and today's finished game in the history; same-day rerun after a game finished does not crash; grade reports gaps. The five-day real-data replay (equal to the walk-forward at 1e-9) still passes.
+- Limit: a failed night is never repaired. Gaps show in the grader; the D51 pooled grade runs on the games that were predicted.
+
 ## DOING
 - Nothing. V4-B4 final test done (D51 FAIL). Waiting for the Manager review. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 

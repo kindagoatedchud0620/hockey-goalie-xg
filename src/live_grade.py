@@ -39,9 +39,25 @@ def grade(g: pd.DataFrame) -> dict:
             "slope": slope, "gap": gap, "gap_low": lo, "gap_high": hi, "d51_1": c1, "d51_2": c2, "pass": c1 and c2}
 
 
+def gaps(live=LIVE) -> dict:
+    """Games that should have a prediction and do not. Since the first prediction's date: finished games with no prediction
+    (a failed night), and games still on the schedule whose day has come but that are not predicted yet."""
+    p = pd.read_csv(live / "predictions.csv", dtype={"game_id": str})
+    r = pd.read_csv(live / "results.csv", dtype={"game_id": str})
+    first = p["game_date"].min()
+    missed = r[(r["game_date"] >= first) & ~r["game_id"].isin(p["game_id"])]
+    sched = pd.read_csv(live / "schedule.csv", dtype={"game_id": str}) if (live / "schedule.csv").exists() else pd.DataFrame(columns=["game_id", "game_date"])
+    reg = sched[sched["game_id"].str[4:6] == "02"]
+    due = reg[(reg["game_date"] <= str(pd.Timestamp.now(tz="America/New_York").date())) & ~reg["game_id"].isin(p["game_id"])]
+    return {"first_prediction_date": first, "finished_without_prediction": len(missed), "due_today_not_predicted": len(due)}
+
+
 def main(live=LIVE):
     g = graded(live)
     print("PROGRESS ONLY. The real grade is at the end of 2027-28 (D58).")
+    gp = gaps(live)
+    print(f"GAPS since {gp['first_prediction_date']}: {gp['finished_without_prediction']} finished games with no prediction; "
+          f"{gp['due_today_not_predicted']} scheduled games dated today or earlier with no prediction yet.")
     if len(g) < MIN_GAMES:
         print(f"{len(g)} graded games so far (need {MIN_GAMES} before a slope means anything).")
         return None

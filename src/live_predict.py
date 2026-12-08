@@ -1,7 +1,9 @@
 """V5-B3 (D58, D61): the frozen live recipe. Predicts the next day's games and appends them, never rewriting a row.
 
   python src/live_predict.py --fit    once: fit the 2026-27 coefficients on 2025-26 games, write live/model_2026.json
-  python src/live_predict.py          every night: predict each scheduled game that has no prediction yet
+  python src/live_predict.py [--today YYYY-MM-DD]
+                                      every morning: predict the games dated TODAY (New York) that have no prediction yet.
+                                      Later days wait for their own morning so their ratings include every earlier game (D62).
 
 Recipe (D61): xG logistic, W = 40, K = 20, ratings reset each season, built only from earlier games of that season
 (live/game_xg.csv). Two xG coefficients fitted on the single full season before; intercept FIXED at the logit of the
@@ -9,10 +11,12 @@ home-win rate of the two full seasons before. Same functions as the walk-forward
 the tested one. Inputs from Engineer A: live/game_xg.csv, and live/schedule.csv with
 game_id, game_date, start_utc, home_id, away_id (upcoming games). No betting prices anywhere.
 """
+import argparse
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 import numpy as np
@@ -117,15 +121,17 @@ def fit_model(live=LIVE, season=2026, ctx=None):
 
 
 # ---- every night ----
-def append_predictions(live=LIVE, now=None, hist_path=None, sched_path=None):
+def append_predictions(live=LIVE, now=None, hist_path=None, sched_path=None, today=None):
     live = Path(live)
     now = now or datetime.now(timezone.utc)
+    today = (today or pd.Timestamp(now).tz_convert(ZoneInfo("America/New_York")).date()).isoformat()
     hist = pd.read_csv(hist_path or live / "game_xg.csv", dtype={"game_id": str, "game_date": str})
     sched = pd.read_csv(sched_path or live / "schedule.csv", dtype={"game_id": str, "game_date": str})
     pred_path = live / "predictions.csv"
     done = set(pd.read_csv(pred_path, dtype={"game_id": str})["game_id"]) if pred_path.exists() else set()
+    hist = hist[hist["game_date"] < today]  # same-day games never count (a same-day rerun may find some finished)
     start = pd.to_datetime(sched["start_utc"], utc=True)
-    ok = (sched["game_id"].map(is_regular) & ~sched["game_id"].isin(done) & ~sched["game_id"].isin(hist["game_id"])
+    ok = (sched["game_date"] == today) & (sched["game_id"].map(is_regular) & ~sched["game_id"].isin(done) & ~sched["game_id"].isin(hist["game_id"])
           & (start > pd.Timestamp(now)))  # never after puck drop
     todo = sched[ok].sort_values(["game_date", "game_id"])
     rows = []
@@ -152,4 +158,8 @@ def append_predictions(live=LIVE, now=None, hist_path=None, sched_path=None):
 
 
 if __name__ == "__main__":
-    fit_model() if "--fit" in sys.argv else append_predictions()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--fit", action="store_true")
+    ap.add_argument("--today", type=date.fromisoformat, default=None, help="default: today in New York")
+    a = ap.parse_args()
+    fit_model() if a.fit else append_predictions(today=a.today)
