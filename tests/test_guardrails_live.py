@@ -68,8 +68,7 @@ def test_market_csv_has_exactly_the_right_columns():
     if not MARKET.exists():
         pytest.skip("live/market.csv not there yet")
     header = MARKET.read_text().splitlines()[0].split(",")
-    assert header == MARKET_HEADER, f"unexpected market.csv header: {header}"
-    assert not any(w in c for c in header for w in ("book", "bookmaker")), "per-book column in market.csv"
+    assert header == MARKET_HEADER, f"unexpected market.csv header: {header}"  # exact header: no per-book column can slip in
 
 
 def test_market_csv_append_only_against_last_commit():
