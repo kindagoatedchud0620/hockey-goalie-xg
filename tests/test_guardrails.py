@@ -109,3 +109,54 @@ def test_team_split_has_32_teams_per_season():
     df = pd.read_parquet(TEAM_SPLIT)
     counts = df.groupby("season")["team_id"].nunique()
     assert (counts == 32).all(), f"teams per season: {counts.to_dict()}"
+
+
+# ---- V4 guardrails (D49-D52) ----
+import ast, re
+
+ROOT = Path(__file__).resolve().parent.parent
+V4_SOURCES = ["src/build_games.py", "src/game_elo.py", "src/game_xg_logit.py",
+              "src/game_poisson.py", "src/run_games.py", "src/game_eval.py"]
+
+
+def test_v4_source_has_no_odds_in_paths_or_columns():
+    # Betting odds are never read in V4. Quoted strings are where paths and column names live.
+    for path in V4_SOURCES:
+        full = ROOT / path
+        if not full.exists():
+            continue
+        quoted = re.findall(r"""["'][^"'\n]*["']""", full.read_text())
+        bad = [q for q in quoted if "odds" in q.lower()]
+        assert not bad, f"{path} mentions odds in a string: {bad}"
+
+
+def test_v4_predictions_have_no_2025_games_before_final_test():
+    # Reads only game_id and season columns, never results.
+    import pyarrow.parquet as pq
+    games = ROOT / "data" / "processed" / "games.parquet"
+    preds = [ROOT / "data" / "processed" / f for f in
+             ("pred_elo.parquet", "pred_xg_logit.parquet", "pred_poisson.parquet")]
+    existing = [p for p in preds if p.exists()]
+    if not existing:
+        pytest.skip("no V4 prediction files yet")
+    if not games.exists():
+        pytest.skip("games.parquet not there yet")
+    season = dict(zip(*[pq.read_table(games, columns=["game_id", "season"]).column(c).to_pylist()
+                        for c in ("game_id", "season")]))
+    for p in existing:
+        ids = pq.read_table(p, columns=["game_id"]).column("game_id").to_pylist()
+        seasons = {season.get(i) for i in ids}
+        assert 2025 not in seasons, f"{p.name} holds 2025 games before the final test"
+
+
+def test_game_eval_has_no_file_reads():
+    # game_eval is functions only. Any call that opens or reads a file fails.
+    tree = ast.parse((ROOT / "src" / "game_eval.py").read_text())
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            f = node.func
+            name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
+            names.add(name)
+    banned = {n for n in names if n == "open" or n.startswith("read") or n.startswith("load")}
+    assert not banned, f"game_eval reads files via: {banned}"
