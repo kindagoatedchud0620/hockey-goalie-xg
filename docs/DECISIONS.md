@@ -356,3 +356,10 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Fix 2 (carry ratings) for 2024-25 carries 2023-24's final ratings; it has no effect on 2023-24.
 - Fix 4 (moving home ice) uses the most recent 2 full seasons' home-win rate from games data (2022-23 and 2023-24 for 2024-25; 2023-24 and 2024-25 for 2025-26). Results are honest; only xG had the gap.
 - Everything else in D58 is unchanged, including the keep rule and the live pass line.
+
+**D60 — 2026-12-08 — V5-A1 and V5-B1 reviewed and accepted. B2 may start.**
+- Manager checks: 149 of 149 tests pass; rerun of `v5_walkforward.py` gives identical numbers and reproduces V4 validation for 2024-25; `live/game_xg.csv` matches the xG B's harness reads from `predictions_oos.parquet` on all 7,872 team-games (largest gap 0.000005, the 5-decimal rounding); package versions in `live/shot_model/recipe.json` match `requirements.txt`.
+- `live/game_xg.csv` holds 2023-24 to 2025-26 only (the honest seasons, D59), not 2021-22 onward as D58 first said. Accepted.
+- Live shot model: the in-sample ECE (0.00000) means nothing, as A said. A's half-season check (0.00455) is the honest one. Accepted as a sanity check, not a test.
+- `load_games_dev()` still hides 2025-26 and stays as it is: V4 code keeps using it. V5 code may read `games.parquet` directly (D58). The Intern's V5 guardrails (V5-I1) replace it for V5 code.
+- **Reference row (plain xG logistic, pooled 2024-25 + 2025-26, 2,624 games):** log loss 0.67742 (baseline 0.69085), Brier 0.24236, slope 0.791, gap +0.01343 (95% range +0.00566 to +0.02119). The four fixes are judged against this row.
