@@ -1,6 +1,6 @@
 # V6-A2 one-off reachability and credit-cost test of The Odds API from GitHub's servers (D68).
-# Manual button only. Records nothing in git: the derived rows are made but not committed, and the raw
-# response is uploaded as a PRIVATE job artifact (90 days). The hourly workflow is added only after this passes.
+# Manual button only. Records nothing in git and uploads nothing: on a public repo, job artifacts can be downloaded
+# by other GitHub users, so raw odds are never uploaded (D69). The log shows only counts, never prices or the key.
 name: odds_test
 
 on:
@@ -26,12 +26,3 @@ jobs:
         env:
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
         run: python src/market_fetch.py --kind pre --raw-dir odds_raw
-
-      - name: Keep the raw response as a private artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: odds-raw
-          path: odds_raw/
-          retention-days: 90
-          if-no-files-found: warn
