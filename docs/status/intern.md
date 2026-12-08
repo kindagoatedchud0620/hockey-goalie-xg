@@ -13,7 +13,7 @@
   - slices run forward in time
 
 ## DOING
-- Nothing. V4-I1 done, waiting for Manager review.
+- Nothing. V5-I1 done locally, NOT pushed. Waiting for Manager review and the B3 fix.
 
 ## DONE (I5, run on user's direct request)
 - `.venv/bin/python src/check_shots.py`, exit code 0. Output exactly as printed:
@@ -47,6 +47,14 @@ Net direction (a wrong net would push goal distances far out):
 All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
+
+## DONE (V5-I1): nightly workflow and live guardrails (NOT PUSHED)
+- `.github/workflows/nightly.yml`: cron `0 13 * * *` (13:00 UTC) and `workflow_dispatch`. `permissions: contents: write`. Steps: checkout (actions/checkout@v4), setup-python (actions/setup-python@v5, python 3.14.10), `pip install -r requirements.txt`, `python src/live_update.py`, `python src/live_predict.py`, then commit and push `live/` only with message "nightly <UTC date>". Nothing to commit exits 0. Parsed with PyYAML: triggers and permissions as above.
+- `tests/test_guardrails_live.py` (4 tests): (1) predictions.csv is append-only vs HEAD (prefix check, skips if absent); (2) every made_at_utc is before its start_utc (skips if absent); (3) `git ls-files data` is empty (PASS); (4) no odds/moneyline/sportsbook in quoted strings or URLs in src/live_*.py, no line column, and no banned headers in live/*.csv (PASS).
+- Result: 2 passed, 2 skipped (`.venv/bin/python -m pytest tests/test_guardrails_live.py -v`). The skips are the two predictions.csv checks, which need the file.
+- NOT pushed. Manager reviews, user OKs the first push.
+- **Flag for Manager (B3 gap):** the workflow runs `live_predict.py` nightly. `live/predictions.csv` does not exist yet, and the D62 fix is not confirmed in. Once this is pushed, the first run (or a manual run) would create that file with whatever `live_predict.py` does at that moment. The `--today` option already exists in the code. Do not push until B3 (D62 fix) is in, or confirm the script is final.
+- Python pin: "3.14.10" is the venv version. If setup-python cannot find it on the runner, the job fails at setup. Easy to change to "3.14" if you want.
 
 ## DONE (V4-I1): game_eval functions and V4 guardrails
 - `src/game_eval.py` (functions only, numpy only, no file reads): `baseline_rate`, `log_loss`, `brier`, `calibration_slope` (Newton fit of y on logit(p), with intercept), `bootstrap_gap(y, p_model, p_base, n=2000, seed=42)` returns (mean gap, 2.5%, 97.5%). Gap = baseline log loss minus model log loss per game (positive = model better).

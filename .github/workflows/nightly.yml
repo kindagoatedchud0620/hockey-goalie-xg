@@ -1,0 +1,42 @@
+# V5 nightly live job (D62). Runs daily at 13:00 UTC and on the manual button.
+# Commits only live/ and pushes. Any failed step fails the job.
+name: nightly
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Install pinned requirements
+        run: pip install -r requirements.txt
+
+      - name: Update live history
+        run: python src/live_update.py
+
+      - name: Write next-day predictions
+        run: python src/live_predict.py
+
+      - name: Commit and push live/ only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live/
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "nightly $(date -u +%F)"
+          git push
