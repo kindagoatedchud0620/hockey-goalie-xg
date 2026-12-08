@@ -1,0 +1,153 @@
+"""V6-A2 market recording (D68). One call to The Odds API (NHL, regions us, market h2h, decimal odds); matches each
+upcoming event to our game_id; appends DERIVED rows to live/market.csv:
+  game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob, n_books, kind
+home_nv_prob = median over bookmakers of the no-vig home probability (1/home) / (1/home + 1/away).
+No prices and no bookmaker names go in the public file. The raw JSON of the call goes to --raw-dir (a private job
+artifact, never committed). The market is a benchmark only: no model code may read live/market.csv (D68).
+
+The key comes from the environment variable ODDS_API_KEY only. The API takes it as a URL parameter, so errors are
+reported by class and status code only, never with the URL.
+
+Usage: ODDS_API_KEY=... python src/market_fetch.py --kind morning|pre [--raw-dir odds_raw]
+Exit code 0 = recorded, 1 = the odds call failed, 2 = no key. A failure must not block predictions (workflow's job).
+"""
+import argparse
+import json
+import os
+import statistics
+import sys
+import unicodedata
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+LIVE = ROOT / "live"
+URL = "https://api.the-odds-api.com/v4/sports/icehockey_nhl/odds"
+MARKET_COLS = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob", "n_books", "kind"]
+MAX_START_GAP_HOURS = 12  # an event matches a scheduled game only if the start times are this close
+TEAM_IDS = {  # NHL team id by name as the Odds API spells it (normalised by norm()); the small team-name table of D68
+    "anaheim ducks": 24, "boston bruins": 6, "buffalo sabres": 7, "calgary flames": 20, "carolina hurricanes": 12,
+    "chicago blackhawks": 16, "colorado avalanche": 21, "columbus blue jackets": 29, "dallas stars": 25,
+    "detroit red wings": 17, "edmonton oilers": 22, "florida panthers": 13, "los angeles kings": 26,
+    "minnesota wild": 30, "montreal canadiens": 8, "nashville predators": 18, "new jersey devils": 1,
+    "new york islanders": 2, "new york rangers": 3, "ottawa senators": 9, "philadelphia flyers": 4,
+    "pittsburgh penguins": 5, "san jose sharks": 28, "seattle kraken": 55, "st louis blues": 19,
+    "tampa bay lightning": 14, "toronto maple leafs": 10, "utah mammoth": 68, "utah hockey club": 68,
+    "vancouver canucks": 23, "vegas golden knights": 54, "washington capitals": 15, "winnipeg jets": 52}
+
+
+def norm(name: str) -> str:
+    """Lower case, no accents, no dots: 'Montréal Canadiens' -> 'montreal canadiens', 'St. Louis' -> 'st louis'."""
+    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower().replace(".", "")
+    return " ".join(s.split())
+
+
+def no_vig_home(event: dict) -> tuple[float, int] | None:
+    """Median over books of the home no-vig probability, and how many books had both prices. None if no book did."""
+    probs = []
+    for b in event.get("bookmakers", []):
+        for m in b.get("markets", []):
+            if m.get("key") != "h2h":
+                continue
+            price = {o["name"]: o["price"] for o in m.get("outcomes", [])}
+            h, a = price.get(event["home_team"]), price.get(event["away_team"])
+            if h and a and h > 1 and a > 1:  # decimal odds are above 1; anything else is junk
+                probs.append((1 / h) / (1 / h + 1 / a))
+    return (statistics.median(probs), len(probs)) if probs else None
+
+
+def parse_utc(s: str) -> datetime:
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+
+def match_events(events: list[dict], schedule: pd.DataFrame, now: datetime) -> tuple[list[dict], list[str]]:
+    """Pair each not-yet-started event with a scheduled game (same home and away team, start times close).
+    Returns (matched rows without kind, unmatched descriptions). Nothing is guessed."""
+    matched, unmatched = [], []
+    for ev in events:
+        label = f"{ev['away_team']} @ {ev['home_team']} {ev['commence_time']}"
+        if parse_utc(ev["commence_time"]) <= now:
+            continue  # started: in-play prices are not a pre-game price
+        h, a = TEAM_IDS.get(norm(ev["home_team"])), TEAM_IDS.get(norm(ev["away_team"]))
+        sch = schedule[(schedule["home_id"] == h) & (schedule["away_id"] == a)] if h and a else schedule.iloc[0:0]
+        sch = sch[[abs((parse_utc(s) - parse_utc(ev["commence_time"])).total_seconds()) <= MAX_START_GAP_HOURS * 3600 for s in sch["start_utc"]]]
+        nv = no_vig_home(ev)
+        if len(sch) != 1 or nv is None:
+            unmatched.append(label + (" (unknown team name)" if not (h and a) else " (no schedule match)" if len(sch) != 1 else " (no usable prices)"))
+            continue
+        start = sch.iloc[0]["start_utc"]
+        matched.append({"game_id": str(sch.iloc[0]["game_id"]), "start_utc": start, "home_nv_prob": round(nv[0], 5), "n_books": nv[1]})
+    return matched, unmatched
+
+
+def snapshot_rows(matched: list[dict], now: datetime, kind: str) -> pd.DataFrame:
+    snap = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = [{"game_id": m["game_id"], "snapshot_utc": snap, "start_utc": m["start_utc"],
+             "minutes_before_start": round((parse_utc(m["start_utc"]) - now).total_seconds() / 60, 1),
+             "home_nv_prob": m["home_nv_prob"], "n_books": m["n_books"], "kind": kind} for m in matched]
+    return pd.DataFrame(rows, columns=MARKET_COLS)
+
+
+def append_market(path: Path, new: pd.DataFrame) -> int:
+    """Append only; a (game_id, snapshot_utc) pair already in the file is skipped; the header is checked first."""
+    if new.empty:
+        return 0
+    if path.exists():
+        old = pd.read_csv(path, dtype={"game_id": str})
+        assert list(old.columns) == MARKET_COLS, "market.csv: unexpected columns"
+        have = set(zip(old["game_id"], old["snapshot_utc"]))
+        new = new[[(g, s) not in have for g, s in zip(new["game_id"], new["snapshot_utc"])]]
+    new.to_csv(path, mode="a", header=not path.exists(), index=False, lineterminator="\n")
+    return len(new)
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+def fetch(key: str):
+    """One call. Returns (events, response headers). Errors carry the class or status only: the URL holds the key."""
+    try:
+        r = requests.get(URL, params={"apiKey": key, "regions": "us", "markets": "h2h", "oddsFormat": "decimal"}, timeout=(5, 30))
+    except requests.RequestException as err:
+        raise RuntimeError(f"odds call failed: {type(err).__name__}") from None
+    if r.status_code != 200:
+        raise RuntimeError(f"odds call failed: HTTP {r.status_code}")
+    return r.json(), r.headers
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kind", choices=["morning", "pre"], required=True)
+    ap.add_argument("--raw-dir", type=Path, default=ROOT / "odds_raw")
+    ap.add_argument("--live-dir", type=Path, default=LIVE)
+    a = ap.parse_args()
+    key = os.environ.get("ODDS_API_KEY")
+    if not key:
+        print("ODDS_API_KEY is not set")
+        return 2
+    now = utcnow()
+    try:
+        events, headers = fetch(key)
+    except RuntimeError as err:
+        print(err)
+        return 1
+    usage = {k: headers.get(f"x-requests-{k}") for k in ("used", "remaining", "last")}
+    print(f"API usage (credits): used {usage['used']}, remaining {usage['remaining']}, cost of this call {usage['last']}")
+    a.raw_dir.mkdir(parents=True, exist_ok=True)
+    stamp = now.strftime("%Y%m%dT%H%M%SZ")
+    (a.raw_dir / f"odds_{stamp}.json").write_text(json.dumps({"snapshot_utc": stamp, "usage": usage, "events": events}))
+    schedule = pd.read_csv(a.live_dir / "schedule.csv", dtype={"game_id": str})
+    matched, unmatched = match_events(events, schedule, now)
+    n = append_market(a.live_dir / "market.csv", snapshot_rows(matched, now, a.kind))
+    print(f"{len(events)} events from the API, {len(matched)} matched to our games, {n} rows appended ({a.kind})")
+    for u in unmatched:
+        print("  UNMATCHED:", u)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
