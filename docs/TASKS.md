@@ -129,4 +129,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V6-A3 Engineer B: `src/market_grade.py` (model vs market, CLV, paper trading by the D68 rules).
 - [x] V6-A4 Intern: guardrails (no model code reads market files; no raw odds committed; odds failure never blocks predictions).
 - [ ] V6-A5 Manager: review, go-live of market recording.
-- [ ] V6-B Manager: design the shadow models and get the user's OK.
+- [x] V6-B0 Manager: shadow models designed, promotion rule fixed, user OK (D73).
+- [ ] V6-B1 Engineer B: fit and freeze recal, more, elo in `live/shadow/`; `src/shadow_predict.py`; replay tests; `src/shadow_grade.py` (promotion rule).
+- [ ] V6-B2 Intern: nightly step (continue-on-error) and guardrails for `live/shadow_predictions.csv`.
+- [ ] V6-B3 Manager: review, freeze logged, push with the user's OK.
