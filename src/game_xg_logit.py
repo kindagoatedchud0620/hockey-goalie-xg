@@ -29,11 +29,12 @@ W_GRID, K_GRID = (10, 20, 40, 10_000), (5, 10, 20, 40)  # 10_000 = every earlier
 XG_COL = "p_boost_cal"
 
 
-def load_xg(path=OOS):
-    """Per game: xG for and against each side. Season filter runs inside the read (D53)."""
-    shots = pd.read_parquet(path, filters=[("season", "in", [FIT_SEASON, VALID_SEASON])],
+def load_xg(path=OOS, seasons=(FIT_SEASON, VALID_SEASON)):
+    """Per game: xG for and against each side. Season filter runs inside the read (D53).
+    Only the one-time final test passes a wider `seasons` (final_test_games.py)."""
+    shots = pd.read_parquet(path, filters=[("season", "in", list(seasons))],
                             columns=["game_id", "season", "defending_team_id", XG_COL])
-    assert set(shots["season"]) <= {FIT_SEASON, VALID_SEASON}
+    assert set(shots["season"]) <= set(seasons)
     return shots.groupby(["game_id", "defending_team_id"])[XG_COL].sum().rename("xg_against_team")
 
 

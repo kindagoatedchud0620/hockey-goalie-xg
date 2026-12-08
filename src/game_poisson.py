@@ -44,9 +44,9 @@ def regulation_goals(games: pd.DataFrame) -> pd.DataFrame:
     return g
 
 
-def windows(games: pd.DataFrame):
-    """7-day windows over the predicted season: (start, end, games in window)."""
-    s = games[games["season"] == PREDICT_SEASON]
+def windows(games: pd.DataFrame, season: int = PREDICT_SEASON):
+    """7-day windows over the predicted season: (start, games in window)."""
+    s = games[games["season"] == season]
     start0 = pd.Timestamp(s["game_date"].min())
     ds = pd.to_datetime(s["game_date"])
     k = ((ds - start0).dt.days // 7).to_numpy()
@@ -112,13 +112,13 @@ def predict(idata, games_w: pd.DataFrame, team_index: dict, p_home_extra: float)
     return win_probability(lam_h, lam_a, p_home_extra)
 
 
-def main(max_weeks=None):
-    games = load_games_dev()
-    games = regulation_goals(games[games["season"].isin([TRAIN_START_SEASON, PREDICT_SEASON])])
+def weekly_predictions(games: pd.DataFrame, season: int, max_weeks=None, verbose=True):
+    """games: regulation_goals() output for 2023-24 up to `season`. One fit per 7-day window of `season`,
+    each on games strictly before the window. Returns (predictions, fit log)."""
     teams = sorted(set(games["home_id"]) | set(games["away_id"]))
     team_index = {t: i for i, t in enumerate(teams)}
     preds, log = [], []
-    for k, (start, w) in enumerate(windows(games)):
+    for k, (start, w) in enumerate(windows(games, season)):
         if max_weeks is not None and k >= max_weeks:
             break
         train = past_games(games, start)
@@ -131,17 +131,24 @@ def main(max_weeks=None):
         preds.append(pd.DataFrame({"game_id": w["game_id"].to_numpy(), "p_home": p}))
         log.append({"week": k, "window_start": start.date(), "train_games": len(train), "games_predicted": len(w),
                     "home_ot_so_rate": round(p_extra, 4), **chk})
-        print(f"week {k:2d} {start.date()}  train {len(train):4d}  predict {len(w):3d}  div {chk['divergences']}  "
-              f"rhat {chk['max_rhat']:.4f}  ess {chk['min_bulk_ess']:.0f}  {'PASS' if chk['pass'] else 'FAIL'}", flush=True)
-    log = pd.DataFrame(log)
+        if verbose:
+            print(f"week {k:2d} {start.date()}  train {len(train):4d}  predict {len(w):3d}  div {chk['divergences']}  "
+                  f"rhat {chk['max_rhat']:.4f}  ess {chk['min_bulk_ess']:.0f}  {'PASS' if chk['pass'] else 'FAIL'}", flush=True)
+    return pd.concat(preds, ignore_index=True), pd.DataFrame(log)
+
+
+def main(max_weeks=None):
+    games = load_games_dev()
+    games = regulation_goals(games[games["season"].isin([TRAIN_START_SEASON, PREDICT_SEASON])])
+    preds, log = weekly_predictions(games, PREDICT_SEASON, max_weeks)
     fails = log[~log["pass"]]
     print(f"\nFit checks (D41): {len(log) - len(fails)} of {len(log)} weekly fits pass. "
           + ("All pass." if fails.empty else "FAILED weeks: " + ", ".join(map(str, fails["week"]))))
     if max_weeks is None:
-        pd.concat(preds, ignore_index=True).to_parquet(OUT, index=False)
+        preds.to_parquet(OUT, index=False)
         log.to_csv(FITS_OUT, index=False)
-        print(f"Wrote {OUT} ({sum(len(p) for p in preds)} games) and {FITS_OUT}")
-    return pd.concat(preds, ignore_index=True), log
+        print(f"Wrote {OUT} ({len(preds)} games) and {FITS_OUT}")
+    return preds, log
 
 
 if __name__ == "__main__":

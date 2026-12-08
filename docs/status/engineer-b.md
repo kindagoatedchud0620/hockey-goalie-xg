@@ -403,8 +403,31 @@ CHOSEN RUNG: xG logistic (rung 2)
 ```
 Next: Manager review, then user approval for the final test (V4-B4). I will not run anything on the held-out season.
 
+## V4-B4: PREPARED. Rehearsal run and matches. REAL TEST NOT RUN. Waiting for the Manager's line "D55 condition met" in DECISIONS.md.
+`src/final_test_games.py` (tests: tests/test_model_game_final.py, 7 new; 143 pass in repo).
+- `--rehearsal` (dev data only): the SAME `predict_season()` code with 2024-25 as the test season and 2023-24 as the fit season. Elo settings are re-fitted on 2021-22 and 2022-23 only (same code as game_elo.py), the xG logistic uses W=40, K=20 frozen, the Poisson refits weekly from 2023-24. It asserts all nine validation numbers (log loss, Brier, slope for Elo, xG logistic, Poisson, to five decimals) and stops with "REHEARSAL MISMATCH" if any differs. **Result: all nine match exactly; all 27 Poisson fits pass the D41 checks.** The rehearsal does not touch the guard file; `reports/final_test_games.txt` does not exist.
+- `--confirm-user-approved` (the real run), in this order: (1) refuses unless DECISIONS.md has a line saying "D55 condition met" outside quotation marks (the D55 entry quotes the phrase, so it does not count); (2) atomically creates `reports/final_test_games.txt` BEFORE any held-out data is loaded and exits if it exists (a crash still leaves the file); (3) loads all games through `load_final_games()` (the only function that reads the held-out season) and xG for seasons 2023, 2024, 2025 (the 2025 rows are the final shot recipe `train2022-2023_cal2024`); (4) predicts each 2025-26 game once with the three rungs: Elo with frozen settings carried through every earlier game, xG logistic refitted on 2023-24 + 2024-25 games with ratings built only from earlier 2025-26 games, Poisson refits every 7 days from 2023-24 on; (5) prints and saves the table (baseline = home-win rate of the games the recipe is fitted on = 2023-24 + 2024-25, per D54), bootstrap gaps, the D51 pass line on the chosen rung (xG logistic: log loss below baseline AND the 95% range of the gap above 0; slope between 0.8 and 1.2 inclusive), and the number of Poisson fits that pass. Writes `data/processed/pred_final_games.parquet` (`game_id`, `p_elo`, `p_xg`, `p_poisson`). Crash rule as D28.
+- Small edits to my own files to share code, behaviour unchanged (all earlier numbers reproduce): `game_xg_logit.load_xg` takes an optional `seasons` argument (default still 2023 and 2024); `game_poisson.py` now has `weekly_predictions(games, season)` and `windows(games, season)`, and `main()` calls it.
+- Rehearsal output (the 27 weekly fit lines left out; all PASS):
+```
+xG logistic fitted on 1312 games of seasons [2023]: intercept +0.2479, home_exp +1.2561, away_exp -1.2817
+REHEARSAL, test season 2024-25, 1312 games (this is NOT the final test)
+                   model  log_loss   brier   slope     gap  gap_low  gap_high
+baseline (always 0.5412)   0.68623 0.24655     NaN 0.00000      NaN       NaN
+            Elo (rung 1)   0.67284 0.24006 0.77479 0.01339  0.00151   0.02634
+    xG logistic (rung 2)   0.66925 0.23843 0.85897 0.01698  0.00497   0.02844
+        Poisson (rung 3)   0.66777 0.23765 1.08620 0.01846  0.00901   0.02808
+D51 on the rehearsal, for information:
+D51.1 beats the baseline: log loss 0.66925 vs 0.68623, gap +0.01698, 95% range +0.00497 to +0.02844 -> PASS
+D51.2 honest confidence: calibration slope 0.859 in (0.8, 1.2) -> PASS
+D51 PASS LINE (xG logistic (rung 2)): PASS
+REHEARSAL REPRODUCES the 2024-25 validation numbers (log loss, Brier, slope for every rung): OK
+.venv/bin/python -W ignore src/final_test_games.py --rehearsal  248.02s user 8.52s system 322% cpu 1:19.58 total
+```
+I have not run `--confirm-user-approved`. I will not until the line exists.
+
 ## DOING
-- V4-B1, B2, B3 done. Waiting for the Manager review (then B4, only after approval). B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
+- V4-B4 prepared and rehearsed. Waiting for "D55 condition met" before the real run. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 
 ## DOING
 - Nothing. B10 waits for M4/M5.
