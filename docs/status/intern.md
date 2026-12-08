@@ -13,7 +13,7 @@
   - slices run forward in time
 
 ## DOING
-- Nothing. I6 done. Handed off.
+- Nothing. V4-I1 done, waiting for Manager review.
 
 ## DONE (I5, run on user's direct request)
 - `.venv/bin/python src/check_shots.py`, exit code 0. Output exactly as printed:
