@@ -462,6 +462,24 @@ Poisson weekly fits passing D41 checks: 26 of 26
 wrote /Users/keelthebananapeel/Downloads/Goalie XG/reports/final_test_games.txt and /Users/keelthebananapeel/Downloads/Goalie XG/data/processed/pred_final_games.parquet
 ```
 
+## V5-B1: DONE. Walk-forward harness and the plain xG logistic reference (D59). V5-B2 waits for A1.
+`src/v5_walkforward.py` (tests: tests/test_model_v5_walkforward.py, 4 new; 148 pass in repo). One command: `python src/v5_walkforward.py`.
+- For each season S in 2024-25 and 2025-26: ratings (W=40, K=20, reset each season, strictly earlier dates) and a logistic fitted on the single season before S; predicts every game of S. Pooled 2,624 games. Baseline per game = home-win rate of the season before S (0.5412, then the 2024-25 rate). Uses `predictions_oos.parquet` (honest step-forward xG, 2023 to 2025) and `game_eval`. The harness takes a `predict(ctx, season)` function, so each B2 fix is one new function.
+- 2024-25 reproduces V4 validation exactly (log loss 0.66925, Brier 0.23843, slope 0.85897); asserted in the script.
+- Tests: every game predicted once; baseline is the fit season's rate; rewriting 2025 results and xG does not move any 2024 prediction; rewriting 2024 moves 2025 predictions (fit season is the one before); source has no odds and no final-test loader.
+```
+V5 walk-forward, plain xG logistic (W=40, K=20), pooled over [2024, 2025]; baseline = fit-season home-win rate
+  scope  games  log_loss  baseline_log_loss   brier   slope     gap  gap_low  gap_high
+ pooled   2624   0.67742            0.69085 0.24236 0.79066 0.01343  0.00566   0.02119
+2024-25   1312   0.66925            0.68623 0.23843 0.85897 0.01698  0.00497   0.02844
+2025-26   1312   0.68560            0.69547 0.24629 0.80927 0.00987  0.00034   0.01961
+
+2024-25 reproduces the V4 validation numbers (log loss 0.66925, Brier 0.23843, slope 0.85897): OK
+REFERENCE ROW (pooled 2624 games): log loss 0.67742 (baseline 0.69085), Brier 0.24236, slope 0.791, gap +0.01343 (95% range +0.00566 to +0.02119)
+```
+Plain reading: pooled slope 0.791 is just under the 0.8 band edge and the 95% range of the gap is above 0 (+0.0057 to +0.0212). 2025-26 alone: slope 0.809, gap range barely above 0 (+0.0003). This is the reference the four fixes must beat on pooled log loss AND |slope - 1|.
+Note: in this walk-forward the 2025-26 plain model is fitted on 2024-25 only (D59), so its numbers differ from the V4 final test (fitted on 2023-24 + 2024-25, slope 0.741). That is by design (that is fix 3).
+
 ## DOING
 - Nothing. V4-B4 final test done (D51 FAIL). Waiting for the Manager review. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 
