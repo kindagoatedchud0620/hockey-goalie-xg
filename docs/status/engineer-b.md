@@ -523,6 +523,16 @@ Final recipe pooled: log loss 0.67724, slope 0.795, gap +0.01361 (+0.00589 to +0
 ```
 Waiting for the Manager (V5-M1: review and log the freeze).
 
+## V5-B3: DONE. Live prediction and grading code, model_2026.json fitted once. (Tests: 164 pass.)
+Files: `src/live_predict.py`, `src/live_grade.py`, `live/model_2026.json`, tests/test_model_live_predict.py (7 new).
+- `python src/live_predict.py --fit` (done once, refuses to overwrite): coefficients on 2025-26 games (ratings and xG exactly as in the walk-forward), intercept fixed. **home_exp +0.86335, away_exp -0.88727, intercept 0.16961 (= logit 0.5423, 2024-25 + 2025-26, 2,624 games, matches D61), baseline_rate 0.5221 (2025-26, 1,312 games).** Saved with W=40, K=20, fit season, intercept seasons, git commit 02260c7 (the commit of the code that fitted it) and time. Model file name is by season (`model_2026.json`); the September 2027 refit is `model_2027.json`, same code, and each prediction carries its `model_version`.
+- `python src/live_predict.py` (nightly): reads `live/game_xg.csv` (history) and `live/schedule.csv`, predicts each regular-season game that has no prediction yet, one day at a time, and appends to `live/predictions.csv` (game_id, game_date, start_utc, home_id, away_id, p_home, made_at_utc, model_version). It only appends (file opened in append mode; existing rows untouched; a game already predicted is skipped), never predicts a game whose start time has passed, skips preseason ids, and refuses if history already reaches the scheduled day. Ratings are built from earlier games of the current season only; scheduled games enter as rows with unknown xG that the rating code skips.
+- `python src/live_grade.py`: D51 on every game with a prediction and a result in `live/results.csv`, baseline per game = `baseline_rate` of its model. Prints "PROGRESS ONLY"; needs 30 games before it prints a slope.
+- **Proof it is the frozen recipe** (real-data test, skipped if `data/` is missing): fit on 2024-25 with the 2023-24 + 2024-25 intercept, then replay five 2025-26 days (opening day, day 2, and days 30, 90, 150) as if live, from earlier games only. The probabilities equal the `home` fix's walk-forward predictions to 1e-9. Other tests: same inputs give the same p_home; append-only and skip-done; no prediction after puck drop; made_at before start; history reaching the day is refused; grade works and refuses too few games.
+**REQUEST to Engineer A (contract I coded against):** `live/schedule.csv` with columns `game_id, game_date, start_utc, home_id, away_id` (game_date = the NHL local date, same as in `game_xg.csv`; start_utc like `2026-10-08T23:00:00Z`). It may hold only the next day's games or the whole season; I skip anything already predicted or already started. `live/game_xg.csv` must already hold yesterday's games when I run (A2's update runs first). A2's `live/results.csv` is read as written in the task.
+Limits: the first game-day of a season has no earlier games, so ratings are 0 and the prediction is just the home-ice offset (same as the walk-forward). Prediction time uses the job's clock; the git commit time is the real proof (D58).
+Next: V5-I1 (workflow) after A2.
+
 ## DOING
 - Nothing. V4-B4 final test done (D51 FAIL). Waiting for the Manager review. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 

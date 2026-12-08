@@ -1,0 +1,22 @@
+{
+ "model_version": "v5-2026",
+ "season": 2026,
+ "W": 40,
+ "K": 20,
+ "fit_season": 2025,
+ "fit_games": 1312,
+ "coef": {
+  "home_exp": 0.8633520894998102,
+  "away_exp": -0.8872711598730969
+ },
+ "intercept": 0.16961277600986902,
+ "intercept_seasons": [
+  2024,
+  2025
+ ],
+ "intercept_rate": 0.5423018292682927,
+ "intercept_games": 2624,
+ "baseline_rate": 0.5221036585365854,
+ "git_commit": "02260c7fbe60457b9b95644e986d4350921f1186",
+ "fitted_at_utc": "2026-12-08T05:49:44Z"
+}
