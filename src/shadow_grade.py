@@ -57,12 +57,17 @@ def load(live=LIVE):
     return main, sh, res
 
 
+def joined(main_p, sh, res, model):
+    """Games with a main prediction, a prediction from `model` and a result (columns p_main, p_home = challenger, home_win)."""
+    return main_p.merge(sh[sh["model"] == model][["game_id", "p_home"]], on="game_id").merge(res, on="game_id")
+
+
 def main(live=LIVE):
     main_p, sh, res = load(live)
     print("PROGRESS ONLY. Promotion is decided once, at the end of 2027-28 (D73). Nothing is swapped before Version 7.")
     out = {}
     for m in CHALLENGERS:
-        g = main_p.merge(sh[sh["model"] == m][["game_id", "p_home"]], on="game_id").merge(res, on="game_id")
+        g = joined(main_p, sh, res, m)
         if len(g) < 2:
             print(f"\n{m}: {len(g)} graded games, too few.")
             continue

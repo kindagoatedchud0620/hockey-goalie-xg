@@ -105,8 +105,8 @@ def place_bets(g: pd.DataFrame) -> pd.DataFrame:
 def paper_trade(g: pd.DataFrame) -> dict:
     b = place_bets(g)
     bank, peak, max_dd, per_bet, staked, profit_total = BANKROLL0, BANKROLL0, 0.0, [], 0.0, 0.0
-    path = [BANKROLL0]
-    for _, day in b.groupby("game_date", sort=True):
+    path, dates = [BANKROLL0], []
+    for date_, day in b.groupby("game_date", sort=True):
         start_bank, day_profit = bank, 0.0  # all of a day's stakes use the bankroll at the start of the day
         for r in day[day["bet"]].itertuples():
             stake = start_bank * min(KELLY_FRACTION * r.ev / (r.price - 1), STAKE_CAP)
@@ -116,6 +116,7 @@ def paper_trade(g: pd.DataFrame) -> dict:
             per_bet.append(profit / stake)
         bank = start_bank + day_profit
         path.append(bank)
+        dates.append(date_)
         peak = max(peak, bank)
         max_dd = max(max_dd, (peak - bank) / peak)
         profit_total += day_profit
@@ -124,7 +125,8 @@ def paper_trade(g: pd.DataFrame) -> dict:
             "return_on_stakes": profit_total / staked if staked else float("nan"), "max_drawdown_pct": max_dd * 100,
             "max_drawdown_units": float(max(np.maximum.accumulate(path) - np.array(path))),
             "per_bet_sharpe": float(pb.mean() / pb.std(ddof=1)) if len(pb) > 1 and pb.std(ddof=1) > 0 else float("nan"),
-            "win_rate": float(np.mean(pb > 0)) if len(pb) else float("nan")}
+            "win_rate": float(np.mean(pb > 0)) if len(pb) else float("nan"),
+            "bankroll_path": path, "path_dates": dates}  # path[0] = start, path[i+1] = after dates[i]
 
 
 def main(live=LIVE):
