@@ -97,6 +97,39 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## V4-A1 DONE: `src/build_games.py` -> `data/processed/games.parquet` (D50)
+Command: `python src/build_games.py` (a few seconds). 6,560 games, 1,312 per season, 2021 to 2025 (season = starting year), 32 teams a season, no repeats, no ties. Same game ids as `shots.parquet` (checked). Sorted by date then id.
+**Real field names (checked on a real game, then surveyed over all 6,560 files; none missing, nothing to stop for):**
+| need | real field | notes |
+|---|---|---|
+| game id | `id` | 10 digits, kept as text like `shots.parquet` |
+| season | `season` | `20242025`; we store the starting year |
+| game date | `gameDate` | local date, `YYYY-MM-DD` (also `startTimeUTC`, not used). Several games share a date |
+| home / away team id | `homeTeam.id`, `awayTeam.id` | |
+| abbreviation | `homeTeam.abbrev`, `awayTeam.abbrev` | e.g. BUF, NJD. Not stored in the table (your column list has none); Elo and the rest use ids |
+| final score | `homeTeam.score`, `awayTeam.score` | present in all 6,560 |
+| how it ended | `gameOutcome.lastPeriodType` | `REG` 5,101, `OT` 984, `SO` 475 |
+| finished | `gameState` | `OFF` = official final, in all 6,560 |
+| regular season | `gameType` | 2 in all 6,560 |
+**Columns, exactly as asked:** `game_id`, `season`, `game_date`, `home_id`, `away_id`, `home_goals`, `away_goals`, `end_type` (REG, OT, SO), `home_win` (bool; OT and SO count).
+**Printed per season** (2021 to 2024; 2025-26 shows the game count only, 1,312, no outcomes):
+| season | games | home-win rate | OT | SO |
+|---|---|---|---|---|
+| 2021-22 | 1,312 | 53.7% | 14.2% | 7.8% |
+| 2022-23 | 1,312 | 52.4% | 15.8% | 7.2% |
+| 2023-24 | 1,312 | 54.1% | 14.5% | 6.2% |
+| 2024-25 | 1,312 | 56.2% | 14.8% | 5.9% |
+| 2025-26 | 1,312 | not shown (held out) | not shown | not shown |
+**Asserts in the build (stop on failure):** each game is regular season, final, a known ending, and not tied; ids unique; exactly 1,312 games a season.
+**Things the later rungs need to know:**
+- Shootout scores include ONE added goal for the winner. Every OT and SO game is decided by exactly one goal (checked on all 1,459). So for the Poisson rung (B2), the score of an SO game is NOT goals scored in play (the real in-play score is a tie), and OT scores include the overtime goal.
+- Home-win rate is 52% to 56% a year, so the baseline (always the training home-win rate) is already about 54%.
+- Same-day games exist, so "only games on earlier dates" means strictly earlier `game_date`, not earlier `game_id`.
+**Held-out hygiene (hard rule):** the file holds 2025-26 results, by design, because the final test needs them. To keep them out of memory I added `load_games_dev()` (parquet filter `season < 2025`, same idea as `split.load_dev()`). **Please tell Intern, Engineer B and me to read games only through it until the final test is approved**, and add a guardrail. I read the 2025-26 raw files to build the table (unavoidable) and printed nothing from them but the count.
+**Contracts:** `games.parquet` is not in `docs/TEAM.md`. Please log it as contract 5 (Engineer A writes it).
+**Tests:** `tests/test_data_build_games.py`, 8 cases: one fake game each for REG home win, OT away win (counts as a home loss), SO home win; ties, unfinished, playoff and unknown endings all stop the build; the dev loader never returns 2025. 114 pass, 1 skipped (not mine).
+HANDOFF to Manager (V4-A2 waits for I1, `game_eval.py`).
+
 ## V3-A3 DONE: `src/export_sim_shots.py` -> `data/processed/sim_shots.csv` (D47)
 Command: `python src/export_sim_shots.py` (a few seconds). 4,904 rows, no empty cells. Reads positions and the existing `p_boost_cal`; runs no model.
 | group | shots | goals | sum of xG |
