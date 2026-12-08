@@ -21,7 +21,7 @@ Read these first, every session:
 ## Hard rules (never break)
 - **Goalie id is never a model feature.** It is kept in the table only for the goalie evaluator.
 - **Time-based splits only.** No random shuffling across seasons.
-- **The latest full season (2025-26) is held out.** Touch it once, at the end.
+- **Held-out data is touched once, at the end.** 2025-26 was the held-out season for the shot model (D29) and the V4 game model (D57); both tests are done, so it is now development data. For V5, the held-out data is every live regular-season game from the day after the V5 freeze to the end of 2027-28 (D58).
 - **The calibration pass line is written down before the held-out test.** Never move it afterward.
 - **Features use only events before the shot.** Score and rebound are measured before the shot, never after.
 - **MoneyPuck is a benchmark only.** Never use it as training input (its xG would leak).
@@ -37,6 +37,7 @@ Read these first, every session:
 - Version 2: shooter-skill experiment, MoneyPuck comparison.
 - Version 3: goalie vs defense split, hierarchical model, Blender sim, article.
 - Version 4: game win-probability model, first step toward an NHL moneyline predictor (D49 to D51). Betting odds are never model input. The game model's 2025-26 final test is touched once, after the user's approval.
+- Version 5: fix the game model's overconfidence, then a live forward test (nightly GitHub Actions job, predictions committed before games) graded on all games from the V5 freeze to the end of 2027-28 (D58).
 
 ## Tech stack
 Python, `requests`, `pandas`, `numpy`, `pyarrow`, `scikit-learn`, `lightgbm`, `matplotlib`, `scipy`. `PyMC` only in Version 3. Git and a public GitHub repo are the deliverable.
@@ -62,4 +63,4 @@ docs/       spec and plan
 ## Do not
 - Do not train on or peek at the held-out season before the final test.
 - Do not add features or experiments outside the plan without asking me first.
-- Do not commit `data/` or `.venv/`.
+- Do not commit `data/` or `.venv/`. The small `live/` folder (frozen models, ratings state, game-level history, append-only predictions) is the only data-like folder in git (D58).

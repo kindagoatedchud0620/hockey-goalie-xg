@@ -106,3 +106,14 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V4-M1 Manager: review, pick the rung by the validation rule, get the user's approval for the 2025-26 final test.
 - [x] V4-B4 Final test on 2025-26, once (after V4-M1 approval).
 - [ ] V4-M2 Manager: report section (done, D57); live 2026-27 forward test plan (waiting for the user).
+
+## VERSION 5: CALIBRATED GAME MODEL AND LIVE TEST (D58)
+
+- [ ] V5-A1 Engineer A: game-level xG history for 2021-22 to 2025-26 (`live/game_xg.csv`), and the frozen live shot model (train 2023+2024, cal 2025) saved in `live/`.
+- [ ] V5-B1 Engineer B: walk-forward harness (2023-24, 2024-25, 2025-26 pooled) and the plain xG logistic as the reference.
+- [ ] V5-B2 Engineer B: the four fixes, each run once; keep rule; combination once; post the table.
+- [ ] V5-M1 Manager: review, log the freeze.
+- [ ] V5-A2 Engineer A: live pipeline: download yesterday's games, parse, add xG, update `live/` history.
+- [ ] V5-B3 Engineer B: `live/predict.py`: ratings state update and next-day predictions, append-only.
+- [ ] V5-I1 Intern: GitHub Actions workflow (nightly), and guardrails (append-only, made before start time, no odds, nothing in `data/` tracked).
+- [ ] V5-M2 Manager: go-live check, then the April 2027 progress report.
