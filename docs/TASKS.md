@@ -114,6 +114,6 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V5-B2 Engineer B: the four fixes, each run once; keep rule; combination once; post the table.
 - [x] V5-M1 Manager: review, log the freeze.
 - [x] V5-A2 Engineer A: live pipeline: download yesterday's games, parse, add xG, update `live/` history.
-- [ ] V5-B3 Engineer B: `live/predict.py`: ratings state update and next-day predictions, append-only.
-- [ ] V5-I1 Intern: GitHub Actions workflow (nightly), and guardrails (append-only, made before start time, no odds, nothing in `data/` tracked).
+- [x] V5-B3 Engineer B: `live/predict.py`: ratings state update and next-day predictions, append-only.
+- [x] V5-I1 Intern: GitHub Actions workflow (nightly), and guardrails (append-only, made before start time, no odds, nothing in `data/` tracked).
 - [ ] V5-M2 Manager: go-live check, then the April 2027 progress report.
