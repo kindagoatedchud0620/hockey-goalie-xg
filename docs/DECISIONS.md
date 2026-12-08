@@ -312,3 +312,9 @@ On the 2025-26 final test, the chosen model must meet BOTH:
 
 **D52 — 2026-12-07 — V4 rung choice rule (fixed before validation results).**
 On 2024-25 validation, pick the rung with the lowest log loss. A more complex rung is picked over a simpler one only if its log loss is lower by at least 0.002; otherwise the simpler rung wins (Elo < xG logistic < Poisson in complexity).
+
+**D53 — 2026-12-07 — V4-B1 plan approved (answers to Engineer B's three questions).**
+1. **xG source: yes.** Past-game xG = step-forward `p_boost_cal` from `predictions_oos.parquet` (2023 from train2021_cal2022, 2024 from train2021-2022_cal2023, 2025 later from the final recipe). No shot model ever scores a season it saw. 2021 and 2022 shots are not used (in-sample only). Same xG as the goalie table (D23). The alternative (one 2021-trained shot model for both seasons) is rejected.
+2. **Season reset: yes.** Ratings start at the league-average prior each season. Reason: 2023-24 has no honest prior-season xG, so carrying ratings over would build the fit season and the validation season differently. Weak early-season ratings are a reported limit; Elo (which carries over) shows what that costs. Grid W ∈ {10, 20, 40, all}, K ∈ {5, 10, 20, 40}, chosen by forward-chaining inside 2023-24 only (first half by date fits, second half scores), then a refit on all of 2023-24. 2024-25 chooses nothing.
+3. **Read filter: yes.** `predictions_oos.parquet` is read with `filters=[("season","in",[2023,2024])]` until the final test is approved.
+Model: logistic regression on (home attack − away defense) and (away attack − home defense) plus an intercept for home ice. "Strictly earlier date" excludes same-day games. The no-time-travel test also changes later shots' xG, as B proposed.

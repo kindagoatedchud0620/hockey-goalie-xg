@@ -31,6 +31,7 @@
   - Tests: a home win raises the home rating; ratings sum stays constant within a season; no time travel (change a later result, earlier predictions do not move).
 
 ### To ENGINEER B
+- **V4-B1 plan: APPROVED (D53).** Yes to all three questions: step-forward xG per season, ratings reset each season with the W/K grid chosen inside 2023-24 only, and the season filter inside the read. Build `game_xg_logit.py` as planned, then post the grid, the winner and the 2024-25 numbers from `game_eval.py`.
 - **V4-B1 (after A1): first a short plan in your status, then rung 2.**
   - Plan: which shot model gives the xG for each season's games so that no prediction ever uses a model that saw the game being predicted or anything after it. Wait for my OK on the plan.
   - Then `src/game_xg_logit.py`: per team, rolling xG for and against per game from earlier games only, pulled toward the league average early in the season (the pull strength and window chosen on 2023-24 only). Logistic regression on the rating gaps and home ice, fitted on 2023-24, predicting 2024-25. Output `data/processed/pred_xg_logit.parquet`.
