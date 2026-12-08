@@ -24,6 +24,7 @@
   2. Derived rows appended to `live/market.csv`: game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob (median over books of the no-vig home probability: 1/home ÷ (1/home + 1/away)), n_books, kind (`morning` or `pre`). Append-only. No raw prices, no bookmaker names, in the public file.
   3. Raw JSON of each call saved to a folder the workflow uploads as a private artifact (90 days). Never committed.
   4. Print the API's request-usage counters from the response headers (used and remaining).
+  4b. The user can reach the API locally over a VPN. For your field-name check you may ask the user to run your script once in their own terminal with the key in their environment (`! ODDS_API_KEY=... python src/market_fetch.py --dry-run`, the user types it; you never see the key). `--dry-run` writes nothing to `live/`.
   5. A manual-only workflow `.github/workflows/odds_test.yml` that runs the fetch once and uploads the artifact, so we test reachability and credit cost from GitHub's servers. Do not add the hourly workflow or touch `nightly.yml` until the test passes.
   6. Tests with a saved fake response: no-vig maths, matching, append-only, nothing raw in the CSV.
 
