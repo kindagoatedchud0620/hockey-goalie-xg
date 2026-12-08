@@ -328,3 +328,7 @@ Model: logistic regression on (home attack − away defense) and (away attack �
 
 **D55 — 2026-12-07 — User approves the one-time game-model final test (V4-B4), WITH A CONDITION.**
 The user approved the 2025-26 final test of the D54 recipe, on condition that `final_test_games.py --rehearsal` first reproduces the 2024-25 validation numbers (log loss, Brier and slope for all three rungs, to the printed digits). The Manager checks the rehearsal and then writes "D55 condition met" here. **Only after that line exists may Engineer B run `--confirm-user-approved`, once.**
+
+**D56 — 2026-12-07 — D55 condition met. The game-model final test may run once.**
+D55 condition met: the Manager ran `final_test_games.py --rehearsal` and all nine 2024-25 validation numbers (log loss, Brier, slope for Elo, xG logistic and Poisson) reproduce to five decimals; all 27 weekly Poisson fits pass; 143 of 143 tests pass; `reports/final_test_games.txt` does not exist. The rehearsal reads only 2023-24 and 2024-25. The real run creates its guard file before it loads any 2025-26 data.
+Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any change to `src/` before the run voids this approval.
