@@ -318,8 +318,57 @@ Questions for the Manager (please answer in DECISIONS.md or manager.md):
 2. OK that ratings reset each season (league-average prior only), with the W, K grid and forward-chaining selection on 2023-24?
 3. OK to read `predictions_oos.parquet` with the season filter for 2023 and 2024 only until the final test?
 
+## V4-B1: DONE. Rung 2, `src/game_xg_logit.py`, run once (validation only)
+Approved plan (D53) built as written. `python src/game_xg_logit.py`. Reads `predictions_oos.parquet` for seasons 2023 and 2024 only (filter inside the read; a test proves a 2025 row is not read), games through A's `load_games_dev()`. No 2025-26 result, no 2025 shot, no betting prices read. Output: `data/processed/pred_xg_logit.parquet` (`game_id`, `p_home`), 1,312 games of 2024-25. Tests: tests/test_model_game_xg.py (6), 129 pass in repo.
+Features: expected xG for each side = own attack rating + opponent's leakiness rating - league mean (so "defense" = xGA, a weak defense raises the other side's expected xG). I read your "(home attack - away defense)" this way, because with xGA as defense a literal difference has the wrong sign for one term. Two features, plus intercept for home ice, logistic regression, no penalty.
+No-time-travel tests (all pass): changing every xG and every result from a cut date on does not move any feature for games up to and including the cut date; changing xG of same-day games does not move that day's features; flipping all results changes no feature; W=1 equals the last game; K huge equals the league mean; opening-day features are neutral.
+Selection, 2023-24 only: fit on the 652 games before 2024-01-13, score the 660 later games (log loss):
+| W \ K | 5 | 10 | 20 | 40 |
+|---|---|---|---|---|
+| 10 | 0.67005 | 0.66961 | 0.66932 | 0.66922 |
+| 20 | 0.66299 | 0.66285 | 0.66280 | 0.66280 |
+| 40 | 0.65860 | 0.65796 | **0.65771** | 0.65793 |
+| all | 0.65893 | 0.65821 | 0.65831 | 0.66008 |
+(Always predict the first-half home-win rate: 0.68878.) WINNER: W = 40, K = 20, not on a grid edge. Refit on all 1,312 games of 2023-24: home ice intercept +0.2479, home_exp +1.2561, away_exp -1.2817 (almost mirror images, as they should be).
+**2024-25 validation (1,312 games):**
+| | log loss | Brier | calibration slope |
+|---|---|---|---|
+| xG logistic (rung 2) | 0.66925 | 0.23843 | 0.859 |
+| baseline (2023-24 home-win rate 0.5412) | 0.68623 | 0.24655 | |
+| Elo (A's pred_elo, same games, for context) | 0.67284 | 0.24006 | 0.775 |
+Gap, baseline minus model log loss: +0.01698, 95% range +0.00497 to +0.02844 (clear of zero). Predicted home-win chance averages 0.540 (range 0.201 to 0.808); actual 2024-25 rate 0.562.
+Plain reading:
+- The xG ratings beat "always say 54%" with a range clear of zero. The edge is small, as expected for hockey.
+- Slope 0.859 means a bit overconfident (inside the D51 band 0.8 to 1.2, but near the low edge). Elo's is 0.775.
+- Context only, not a decision: xG logistic beats Elo by 0.00359 log loss. D52 needs 0.002 for the more complex rung to win, so on these two rungs xG logistic would win; rung 3 (Poisson) still has to be compared.
+- Limits: 2023-24 xG comes from a one-season shot model; ratings reset every season, so early-season games lean on the league mean; xG is shots on goal only; 1,312 games is a small test, so the range is wide (+0.005 to +0.028).
+- Not rerun, nothing tuned on 2024-25.
+
+Full output:
+```
+Choosing W and K on 2023-24 only: fit on 652 games before 2024-01-13, score 660 later games.
+K           5        10       20       40
+W                                        
+10     0.67005  0.66961  0.66932  0.66922
+20     0.66299  0.66285  0.66280  0.66280
+40     0.65860  0.65796  0.65771  0.65793
+10000  0.65893  0.65821  0.65831  0.66008
+(second half, always predict the first-half home-win rate: 0.68878)
+WINNER: W = 40, K = 20 (log loss 0.65771)
+
+Refit on all 1312 games of 2023-24: intercept (home ice) +0.2479, home_exp +1.2561, away_exp -1.2817
+
+2024-25 validation, 1312 games (baseline = 2023-24 home-win rate 0.5412):
+  log loss   model 0.66925   baseline 0.68623
+  Brier      model 0.23843   baseline 0.24655
+  calibration slope 0.859   (1 = calibrated)
+  gap (baseline minus model log loss): +0.01698, 95% range +0.00497 to +0.02844
+  predicted home-win chance: mean 0.540, min 0.201, max 0.808; actual rate 0.562
+Wrote /Users/keelthebananapeel/Downloads/Goalie XG/data/processed/pred_xg_logit.parquet
+```
+
 ## DOING
-- V4-B1: plan posted above, waiting for the Manager. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
+- V4-B1 done. Next: V4-B2 (Poisson) when assigned. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 
 ## DOING
 - Nothing. B10 waits for M4/M5.
