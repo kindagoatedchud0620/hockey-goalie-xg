@@ -461,3 +461,7 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Nightly: build, upload-pages-artifact@v4 and deploy-pages@v4 come after the commit-and-push of `live/`, each with `continue-on-error`. Job has `pages: write`, `id-token: write`, environment `github-pages`.
 - Known limits: the page refreshes once a day (13:00 UTC), so the market rows added during the day show up the next morning. If the `live/` push fails, the page steps do not run that day (the predictions matter more). The market column on the page is the derived no-vig probability, which is already public in `live/market.csv` (D69 is kept).
 - Scheduled market_close runs started (first one 19:50 UTC Dec 8).
+
+**D77 — 2026-12-08 — Manager tiny fix: Pages deploy moved to its own job.**
+- First live run (48164556731): the upload worked, but deploy-pages in the same job looked for the artifact 0.5 s later and found none. continue-on-error hid it: the run was green and the page was a 404.
+- Fix, following GitHub's Pages docs: the `nightly` job builds and uploads (still continue-on-error); a new `pages` job (`needs: nightly`, environment `github-pages`) deploys. A deploy failure now shows red on the run and still cannot touch the predictions, which are already pushed.

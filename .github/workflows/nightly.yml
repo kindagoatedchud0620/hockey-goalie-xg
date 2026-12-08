@@ -15,7 +15,6 @@ permissions:
 jobs:
   nightly:
     runs-on: ubuntu-latest
-    environment: github-pages
     steps:
       - uses: actions/checkout@v4
 
@@ -67,7 +66,15 @@ jobs:
         with:
           path: site
 
-      - name: Deploy the Pages site (cannot block the nightly job)
-        continue-on-error: true
+  # Own job, as in GitHub's docs: a deploy step in the same job ran before the artifact was visible (D77).
+  # Runs after the predictions are pushed; if it fails it shows red but cannot undo them.
+  pages:
+    needs: nightly
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the Pages site
         id: deployment
         uses: actions/deploy-pages@v4
