@@ -382,3 +382,8 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Manager checks: 173 pass, 2 skipped (the guardrails waiting for `live/predictions.csv`). B's fix predicts only today's games (New York) and drops same-day games from the history. Workflow Python 3.14.10 matches the local one.
 - **Dry run in a scratch copy at 13:28 UTC:** `live_update.py` added nothing new and saw 24 scheduled games; `live_predict.py` wrote 10 predictions, all for 2026-12-08 games starting at 00:00 UTC on 12-09, model v5-2026; a second run wrote nothing. Nothing from the dry run is in the repo.
 - **Manager's tiny fix to the Intern's workflow:** the guardrail tests were not run by the job. Added one step that runs `tests/test_guardrails_live.py` after predicting and before committing, so a broken rule stops the commit. Logged here.
+
+**D64 — 2026-12-08 — V5 LIVE. Go-live check passed. Test window starts 2026-12-08.**
+- The user approved the push and the hand-started first run. Pushed at 81ec4fb. Manual run 48072708720: every step passed, guardrails included. Bot commit 45796e2 at 2026-12-08T13:41:32Z holds 10 predictions for 2026-12-08 games (earliest puck drop 2026-12-09T00:00:00Z), model v5-2026. The probabilities equal the Manager's dry run to 6 decimals.
+- **The V5 live test window is every regular-season game from 2026-12-08 to the end of the 2027-28 regular season** whose prediction is in git before its start time. Graded once, at the end, on D51 (pooled), with the D61 baselines. Games before 2026-12-08 are not graded. Missed days are gaps, reported, never filled.
+- Next Manager checkpoints: April 2027 progress report (not a grade); September 2027 refit (`model_2027.json`, same code, D61).
