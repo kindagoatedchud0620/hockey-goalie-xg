@@ -48,6 +48,17 @@ All sanity checks passed.
 ```
 - Note: the 2025 row count (72,525) IS printed by the script. Goal rate for 2025 is hidden. Flagged earlier; user asked for the run anyway.
 
+## DONE (V4-I1): game_eval functions and V4 guardrails
+- `src/game_eval.py` (functions only, numpy only, no file reads): `baseline_rate`, `log_loss`, `brier`, `calibration_slope` (Newton fit of y on logit(p), with intercept), `bootstrap_gap(y, p_model, p_base, n=2000, seed=42)` returns (mean gap, 2.5%, 97.5%). Gap = baseline log loss minus model log loss per game (positive = model better).
+- Fake-data check (20,000 games): calibrated slope 1.002; sharpened x3 gives 0.334; flattened x0.5 gives 2.004. Bootstrap gap 0.062 (0.058 to 0.067) for a model vs flat 0.5 baseline.
+- `tests/test_game_eval.py`: 7 tests, fake data only.
+- V4 guardrails in `tests/test_guardrails.py`:
+  1. No V4 source has "odds" in a quoted string (paths or columns).
+  2. V4 prediction files hold no 2025 game_ids. Reads only `game_id` and `season`. Skips until the files exist.
+  3. `game_eval.py` has no open/read*/load* calls (checked with ast).
+- Result at commit d5b86ac: 23 passed, 1 skipped (`.venv/bin/python -m pytest tests/test_game_eval.py tests/test_guardrails.py -q`). The skip is guardrail 2, as expected.
+- Test file location: Manager confirmed `tests/test_game_eval.py` stays its own file. Guardrails stay in `tests/test_guardrails.py`. Accepted in D54.
+
 ## V3-I4 number check: Blender end card and counters
 
 Checked the rendered MP4 (`reports/shot_flood.mp4`) by pulling frames with ffmpeg and reading them: frame 899 (last frame with counters), frame 900 (end card), and frame at 29.9 s. Also checked `data/processed/sim_shots.csv` and `reports/report.md` §11. Frames are in my scratchpad, not in the repo. Nothing edited.
