@@ -29,11 +29,12 @@ PREDICT_SEASONS = (2023, 2024)
 GRID = {"K": [2, 4, 6, 8, 10, 12, 16, 20], "HOME": [0, 10, 20, 30, 40, 50, 60, 70], "REVERT": [0.0, 0.1, 0.2, 0.3, 0.4, 0.5]}
 
 
-def run_elo(games: pd.DataFrame, K: float, HOME: float, REVERT: float):
+def run_elo(games: pd.DataFrame, K: float, HOME: float, REVERT: float, rating0=None, season0=None):
     """Go through games in date order, predict each BEFORE updating. Returns (p_home array, ratings dict).
-    The p_home order follows the games sorted by (game_date, game_id)."""
+    The p_home order follows the games sorted by (game_date, game_id).
+    rating0, season0 (V6 shadow model): start from saved ratings of season0 instead of 1500; default unchanged."""
     g = games.sort_values(["game_date", "game_id"])
-    rating, season, p = {}, None, np.empty(len(g))
+    rating, season, p = (dict(rating0) if rating0 else {}), season0, np.empty(len(g))
     for i, (s, h, a, win) in enumerate(zip(g["season"], g["home_id"], g["away_id"], g["home_win"])):
         if s != season:  # new season: every team moves part of the way back to 1500
             rating = {t: r + REVERT * (START - r) for t, r in rating.items()}
