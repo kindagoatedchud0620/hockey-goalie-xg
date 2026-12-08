@@ -2,10 +2,10 @@
 
 ## DONE
 - MVP, Version 2 and Version 3 done and pushed (D1 to D48).
-- V4 game win-probability model (D49 to D57): xG logistic chosen on validation; final test on 2025-26 run once and verified; **pass line D51 FAILS** (gap range touches 0, slope 0.74). Report section 12. Not pushed yet.
+- V4 game win-probability model (D49 to D57): xG logistic chosen on validation; final test on 2025-26 run once and verified; **pass line D51 FAILS** (gap range touches 0, slope 0.74). Report section 12. Pushed (user OK).
 
 ## DOING
-- Nothing. Waiting for the user: push, and what comes next (live 2026-27 forward test, or a new model version).
+- Nothing. Waiting for the user: what comes next for the game model.
 
 ## BLOCKED
 - Nothing.
@@ -25,4 +25,4 @@
 - Nothing to do now.
 
 ## QUESTIONS FOR USER
-- Push V4 to GitHub? What next for the game model?
+- What next for the game model?
