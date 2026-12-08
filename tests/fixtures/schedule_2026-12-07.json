@@ -1,0 +1,75 @@
+{
+ "regularSeasonStartDate": "2026-09-29",
+ "gameWeek": [
+  {
+   "date": "2026-12-07",
+   "games": [
+    {
+     "id": 2026020482,
+     "season": 20262027,
+     "gameType": 2,
+     "gameState": "OFF",
+     "startTimeUTC": "2026-12-07T18:00:00Z",
+     "homeTeam": {
+      "id": 2,
+      "abbrev": "NYI"
+     },
+     "awayTeam": {
+      "id": 21,
+      "abbrev": "COL"
+     }
+    },
+    {
+     "id": 2026020483,
+     "season": 20262027,
+     "gameType": 2,
+     "gameState": "OFF",
+     "startTimeUTC": "2026-12-08T00:00:00Z",
+     "homeTeam": {
+      "id": 14,
+      "abbrev": "TBL"
+     },
+     "awayTeam": {
+      "id": 29,
+      "abbrev": "CBJ"
+     }
+    }
+   ]
+  },
+  {
+   "date": "2026-12-08",
+   "games": [
+    {
+     "id": 2026020486,
+     "season": 20262027,
+     "gameType": 2,
+     "gameState": "FUT",
+     "startTimeUTC": "2026-12-09T00:00:00Z",
+     "homeTeam": {
+      "id": 8,
+      "abbrev": "MTL"
+     },
+     "awayTeam": {
+      "id": 54,
+      "abbrev": "VGK"
+     }
+    },
+    {
+     "id": 2026020487,
+     "season": 20262027,
+     "gameType": 2,
+     "gameState": "FUT",
+     "startTimeUTC": "2026-12-09T00:00:00Z",
+     "homeTeam": {
+      "id": 9,
+      "abbrev": "OTT"
+     },
+     "awayTeam": {
+      "id": 24,
+      "abbrev": "ANA"
+     }
+    }
+   ]
+  }
+ ]
+}
