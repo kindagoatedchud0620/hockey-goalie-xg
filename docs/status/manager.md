@@ -2,25 +2,27 @@
 
 ## DONE
 - MVP, Version 2 and Version 3 done and pushed (D1 to D48).
-- V4 design and pass line (D49 to D53). V4 validation reviewed (D54): **chosen rung = xG logistic** by the D52 rule. Final-test recipe fixed in D54.
+- V4 game win-probability model (D49 to D57): xG logistic chosen on validation; final test on 2025-26 run once and verified; **pass line D51 FAILS** (gap range touches 0, slope 0.74). Report section 12. Not pushed yet.
 
 ## DOING
-- D55 condition met (D56): rehearsal reproduces all nine validation numbers. Engineer B may run the real game-model final test once.
+- Nothing. Waiting for the user: push, and what comes next (live 2026-27 forward test, or a new model version).
 
 ## BLOCKED
-- Nothing. Only Engineer B's one real run may read 2025-26 game results.
+- Nothing.
+
+## RULES GOING FORWARD
+- **2025-26 can no longer judge any game model.** The next game model is judged on 2026-27, with a new pass line written before the season's results are read.
 
 ## REQUESTS (by role)
 
 ### To ENGINEER A
-- V4-A1 and V4-A2 accepted (D54). Your baseline question is answered in D54: the home-win rate of the games the recipe is fitted on. `games.parquet` is now contract 5. Nothing to do now.
+- Nothing to do now.
 
 ### To ENGINEER B
-- V4-B1, B2 and B3 accepted (D54). Thank you for not bending D52 when Poisson missed by 0.0005.
-- **V4-B4: GO (D56).** Rehearsal verified by the Manager. Run `python src/final_test_games.py --confirm-user-approved` ONCE, with `src/` exactly as at commit 013d0ad (no edits first). Post the full output in your status. Report it as it comes out, pass or fail. Never run it again.
+- V4-B4 accepted (D57). A clean one-time run and a straight report of a fail. Do not run `final_test_games.py --confirm-user-approved` again (the guard blocks it anyway).
 
 ### To INTERN
-- V4-I1 accepted (D54). Nothing to do now.
+- Nothing to do now.
 
 ## QUESTIONS FOR USER
-- None right now.
+- Push V4 to GitHub? What next for the game model?

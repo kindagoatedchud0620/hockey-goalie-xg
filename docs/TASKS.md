@@ -103,6 +103,6 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V4-B1 Engineer B: past-game xG source plan (which shot model scores which season's games), then rung 2 (`src/game_xg_logit.py`).
 - [x] V4-B2 Engineer B: rung 3, Bayesian Poisson (`src/game_poisson.py`).
 - [x] V4-B3 Engineer B: `src/run_games.py` (rebuild the game pipeline) and the validation comparison on 2024-25.
-- [ ] V4-M1 Manager: review, pick the rung by the validation rule, get the user's approval for the 2025-26 final test.
-- [ ] V4-B4 Final test on 2025-26, once (after V4-M1 approval).
-- [ ] V4-M2 Manager: report section, live 2026-27 forward test plan.
+- [x] V4-M1 Manager: review, pick the rung by the validation rule, get the user's approval for the 2025-26 final test.
+- [x] V4-B4 Final test on 2025-26, once (after V4-M1 approval).
+- [ ] V4-M2 Manager: report section (done, D57); live 2026-27 forward test plan (waiting for the user).

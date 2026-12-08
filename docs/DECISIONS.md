@@ -332,3 +332,9 @@ The user approved the 2025-26 final test of the D54 recipe, on condition that `f
 **D56 — 2026-12-07 — D55 condition met. The game-model final test may run once.**
 D55 condition met: the Manager ran `final_test_games.py --rehearsal` and all nine 2024-25 validation numbers (log loss, Brier, slope for Elo, xG logistic and Poisson) reproduce to five decimals; all 27 weekly Poisson fits pass; 143 of 143 tests pass; `reports/final_test_games.txt` does not exist. The rehearsal reads only 2023-24 and 2024-25. The real run creates its guard file before it loads any 2025-26 data.
 Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any change to `src/` before the run voids this approval.
+
+**D57 — 2026-12-08 — V4 game-model final test verified. Pass line D51: FAIL.**
+- Verified by the Manager: one run only (one guard file and one predictions file, both written at 00:02:33, one commit 0da3f2e); `src/` unchanged since the pinned commit 013d0ad (no diff). Manager recomputed every metric from `pred_final_games.parquet` with `game_eval.py`: all match the guard file exactly. Recomputing scores from saved predictions chooses nothing.
+- 2025-26, xG logistic (chosen): log loss 0.68407 vs baseline 0.69395, gap +0.00988, 95% range −0.00032 to +0.02020 → D51.1 FAIL. Calibration slope 0.741 → D51.2 FAIL. Elo slope 0.545; Poisson slope 0.368 and worse than the baseline on log loss. Home-win rate 0.5221 vs 0.5518 in the fit seasons.
+- Not retuned, not rerun, line not moved. The guard file's label "2023-26" is a wording slip (it means the 2023-24 and 2024-25 fit seasons); the number is right; the file is left as written and the report notes it.
+- Report section 12 and a README line written. Verdict: not ready for betting. Any next model is a new version with a NEW held-out season (2026-27); 2025-26 cannot be used again to judge a game model.

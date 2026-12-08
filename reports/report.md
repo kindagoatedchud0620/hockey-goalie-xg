@@ -246,6 +246,47 @@ All 32 teams, 2023-24 to 2025-26, from the same honest predictions as section 5.
 - Volume is not purely defense. Teams that lead tend to allow more shots late in games.
 - Defense and goalie can blur: a goalie who gives up rebounds creates extra and harder shots.
 
+## 12. Version 4: predicting who wins the game
+
+The next step toward a moneyline predictor: a win chance for every game, not just every shot (D49 to D56). The target is "home team wins", overtime and shootouts included, which is how a moneyline settles.
+
+**Three models, simplest first** (each predicts a game using only games on earlier dates):
+1. **Elo:** one rating per team, nudged after every game. Settings fitted on 2021-22 and 2022-23.
+2. **xG logistic:** each team's recent expected goals for and against (from this project's shot model, which never saw the games it scores), turned into a win chance by logistic regression.
+3. **Bayesian Poisson (PyMC):** an attack and a defense strength per team, refitted every week, then goals simulated.
+
+**Choosing a model, on 2024-25 only.** A more complex model had to beat a simpler one by at least 0.002 in log loss (D52). The xG logistic won: it beat Elo by 0.0036. Poisson was lower again, but only by 0.0015, so it did not take over.
+
+| 2024-25 validation (1,312 games) | log loss | calibration slope |
+|---|---|---|
+| always the home-win rate (baseline) | 0.6862 | — |
+| Elo | 0.6728 | 0.77 |
+| **xG logistic (chosen)** | **0.6693** | **0.86** |
+| Poisson | 0.6678 | 1.09 |
+
+**The pass line, written down before 2025-26 was touched (D51).** Both had to hold:
+1. Beat the baseline, with the 95% bootstrap range of the gap fully above zero.
+2. Calibration slope between 0.8 and 1.2. Under 1 means the model is overconfident: its favourites are not as safe as it says.
+
+The user approved the test after a rehearsal reproduced the validation numbers exactly (D55, D56). It ran once, with the code pinned.
+
+**Final test, 2025-26 (1,312 games): FAIL.**
+
+| model | log loss | Brier | calibration slope | gap vs baseline (95% range) |
+|---|---|---|---|---|
+| baseline (always 0.552) | 0.6940 | 0.2504 | — | — |
+| Elo | 0.6905 | 0.2486 | 0.54 | +0.003 (−0.008 to +0.014) |
+| **xG logistic (chosen)** | **0.6841** | **0.2456** | **0.74** | **+0.010 (−0.0003 to +0.020)** |
+| Poisson | 0.6962 | 0.2513 | 0.37 | −0.002 (−0.011 to +0.006) |
+
+- **Part 1 fails by a hair.** The chosen model beat the baseline on average (0.010), but the 95% range dips 0.0003 below zero.
+- **Part 2 fails clearly.** The slope is 0.74: the model is overconfident.
+- All three models were overconfident on 2025-26. Poisson, the best on validation, was the worst here, and lost to the baseline.
+- The home-win rate fell from 56.2% in 2024-25 to 52.2% in 2025-26. The models learned home ice from seasons when it was stronger.
+- Nothing was retuned and the pass line was not moved. (The saved output labels the baseline's seasons "2023-26"; it means 2023-24 and 2024-25. The number is right.)
+
+**What it means:** the model picks winners a little better than a coin weighted to the home team, but its probabilities are not honest enough to bet with. A moneyline model lives on honest probabilities, so **this is not ready for betting**, and the test says so before any money could be lost. Likely causes (untested guesses): one season of fit data, ratings that reset every season, and a home-ice edge that shrank.
+
 ## How to reproduce
 
 ```bash
@@ -266,6 +307,8 @@ python src/moneypuck_goalies.py    # goalie-level comparison
 python src/goalie_hier.py          # Version 3 hierarchical goalie model
 python src/hier_prediction_check.py   # its 2025-26 prediction test
 python src/team_split.py           # Version 3 goalie vs defense split
+python src/run_games.py            # Version 4 game models, 2024-25 validation
+python src/final_test_games.py --rehearsal   # repeats the validation; never loads 2025-26
 pytest
 ```
 

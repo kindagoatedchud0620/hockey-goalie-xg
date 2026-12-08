@@ -68,6 +68,8 @@ Short reads: [article.md](article.md) (the Leafs story, for fans) · [case-study
 
 **Version 2:** a shooter-skill feature did not pass its pre-set rule (report section 8). Against MoneyPuck, our model scores shots less sharply but is about as well calibrated, and the goalie rankings agree closely; no Leafs verdict changes (section 9). MoneyPuck data: source MoneyPuck.com.
 
+**Version 4 (game win probability, first step to a moneyline model):** the chosen model beat the home-team baseline on average but failed its pre-set pass line on the held-out 2025-26 season (overconfident, calibration slope 0.74). Not ready for betting. Report section 12.
+
 ## Limits
 
 - **Noise is big.** One season is about 2,400 shots per team; luck alone moves a team by roughly ±27 goals. A real gap of 10 to 15 goals a season would not show up.
