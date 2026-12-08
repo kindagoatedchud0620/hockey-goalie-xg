@@ -1,0 +1,49 @@
+# V6-A2 hourly closing-price job (D68, D70). Runs at :45 past each hour from 16 to 23 and 0 to 2 UTC (11 runs a day)
+# and on the manual button. One odds call per run, derived rows only, no raw odds written anywhere (D69).
+# Commits live/market.csv (and live/odds_quota.txt when the credit floor trips). The nightly job pushes too, so pull
+# with rebase first and retry the push once.
+name: market_close
+
+on:
+  schedule:
+    - cron: "45 16-23 * * *"
+    - cron: "45 0-2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: market-close
+  cancel-in-progress: false
+
+jobs:
+  market_close:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Install pinned requirements
+        run: pip install -r requirements.txt
+
+      - name: Record the price before puck drop (prints credit counters, never the key)
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python src/market_fetch.py --kind pre
+
+      - name: Commit and push the market file only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A live/  # this job only ever changes market.csv and odds_quota.txt there
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+            exit 0
+          fi
+          git commit -m "market $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase || { git rebase --abort; exit 1; }
+          git push || { git pull --rebase && git push; }

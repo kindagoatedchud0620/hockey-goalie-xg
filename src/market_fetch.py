@@ -1,9 +1,14 @@
 """V6-A2 market recording (D68). One call to The Odds API (NHL, regions us, market h2h, decimal odds); matches each
 upcoming event to our game_id; appends DERIVED rows to live/market.csv:
-  game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob, n_books, kind
+  game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob, n_books, home_med_price, away_med_price, kind
 home_nv_prob = median over bookmakers of the no-vig home probability (1/home) / (1/home + 1/away).
-No prices and no bookmaker names go in the public file. The raw JSON of the call goes to --raw-dir (a private job
-artifact, never committed). The market is a benchmark only: no model code may read live/market.csv (D68).
+home_med_price, away_med_price = median decimal price per side over the same books (D70, derived numbers).
+No per-book prices and no bookmaker names go in the public file. Raw responses are kept NOWHERE (D69): --raw-dir is an
+optional local debugging switch and the workflows never use it. The market is a benchmark only: no model code may read
+live/market.csv (D68).
+
+Credit floor (D70): when a call reports fewer than QUOTA_FLOOR credits remaining, live/odds_quota.txt is written and
+`pre` runs make no call (a gap, not an error) until the UTC month changes. `morning` runs always call.
 
 The key comes from the environment variable ODDS_API_KEY only. The API takes it as a URL parameter, so errors are
 reported by class and status code only, never with the URL.
@@ -26,7 +31,10 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = ROOT / "live"
 URL = "https://api.the-odds-api.com/v4/sports/icehockey_nhl/odds"
-MARKET_COLS = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob", "n_books", "kind"]
+MARKET_COLS = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob", "n_books",
+               "home_med_price", "away_med_price", "kind"]
+QUOTA_FLOOR = 60
+QUOTA_FILE = "odds_quota.txt"
 MAX_START_GAP_HOURS = 12  # an event matches a scheduled game only if the start times are this close
 TEAM_IDS = {  # NHL team id by name as the Odds API spells it (normalised by norm()); the small team-name table of D68
     "anaheim ducks": 24, "boston bruins": 6, "buffalo sabres": 7, "calgary flames": 20, "carolina hurricanes": 12,
@@ -45,9 +53,10 @@ def norm(name: str) -> str:
     return " ".join(s.split())
 
 
-def no_vig_home(event: dict) -> tuple[float, int] | None:
-    """Median over books of the home no-vig probability, and how many books had both prices. None if no book did."""
-    probs = []
+def no_vig_home(event: dict) -> tuple[float, int, float, float] | None:
+    """(median home no-vig probability, books counted, median home price, median away price) over the books that had
+    both prices. None if no book did."""
+    probs, hp, ap = [], [], []
     for b in event.get("bookmakers", []):
         for m in b.get("markets", []):
             if m.get("key") != "h2h":
@@ -56,7 +65,9 @@ def no_vig_home(event: dict) -> tuple[float, int] | None:
             h, a = price.get(event["home_team"]), price.get(event["away_team"])
             if h and a and h > 1 and a > 1:  # decimal odds are above 1; anything else is junk
                 probs.append((1 / h) / (1 / h + 1 / a))
-    return (statistics.median(probs), len(probs)) if probs else None
+                hp.append(h)
+                ap.append(a)
+    return (statistics.median(probs), len(probs), statistics.median(hp), statistics.median(ap)) if probs else None
 
 
 def parse_utc(s: str) -> datetime:
@@ -79,7 +90,8 @@ def match_events(events: list[dict], schedule: pd.DataFrame, now: datetime) -> t
             unmatched.append(label + (" (unknown team name)" if not (h and a) else " (no schedule match)" if len(sch) != 1 else " (no usable prices)"))
             continue
         start = sch.iloc[0]["start_utc"]
-        matched.append({"game_id": str(sch.iloc[0]["game_id"]), "start_utc": start, "home_nv_prob": round(nv[0], 5), "n_books": nv[1]})
+        matched.append({"game_id": str(sch.iloc[0]["game_id"]), "start_utc": start, "home_nv_prob": round(nv[0], 5), "n_books": nv[1],
+                        "home_med_price": round(nv[2], 4), "away_med_price": round(nv[3], 4)})
     return matched, unmatched
 
 
@@ -87,7 +99,8 @@ def snapshot_rows(matched: list[dict], now: datetime, kind: str) -> pd.DataFrame
     snap = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     rows = [{"game_id": m["game_id"], "snapshot_utc": snap, "start_utc": m["start_utc"],
              "minutes_before_start": round((parse_utc(m["start_utc"]) - now).total_seconds() / 60, 1),
-             "home_nv_prob": m["home_nv_prob"], "n_books": m["n_books"], "kind": kind} for m in matched]
+             "home_nv_prob": m["home_nv_prob"], "n_books": m["n_books"],
+             "home_med_price": m["home_med_price"], "away_med_price": m["away_med_price"], "kind": kind} for m in matched]
     return pd.DataFrame(rows, columns=MARKET_COLS)
 
 
@@ -102,6 +115,28 @@ def append_market(path: Path, new: pd.DataFrame) -> int:
         new = new[[(g, s) not in have for g, s in zip(new["game_id"], new["snapshot_utc"])]]
     new.to_csv(path, mode="a", header=not path.exists(), index=False, lineterminator="\n")
     return len(new)
+
+
+def quota_low_this_month(live_dir: Path, now: datetime) -> str | None:
+    """A note like 'remaining 57 in 2026-12' if odds_quota.txt says the quota ran low this UTC month, else None."""
+    f = live_dir / QUOTA_FILE
+    if not f.exists():
+        return None
+    info = dict(line.split("=", 1) for line in f.read_text().splitlines() if "=" in line)
+    return f"remaining {info.get('remaining')} in {info['month']}" if info.get("month") == now.strftime("%Y-%m") else None
+
+
+def record_quota(live_dir: Path, remaining, now: datetime) -> None:
+    """Under the floor: write the small file. At or above it: remove an old one (the quota came back). Unknown: leave alone."""
+    f = live_dir / QUOTA_FILE
+    try:
+        left = int(float(remaining))
+    except (TypeError, ValueError):
+        return
+    if left < QUOTA_FLOOR:
+        f.write_text(f"remaining={left}\nmonth={now.strftime('%Y-%m')}\nnote=quota low; pre calls are skipped until the UTC month changes\n")
+    elif f.exists():
+        f.unlink()
 
 
 def utcnow() -> datetime:
@@ -122,7 +157,7 @@ def fetch(key: str):
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--kind", choices=["morning", "pre"], required=True)
-    ap.add_argument("--raw-dir", type=Path, default=ROOT / "odds_raw")
+    ap.add_argument("--raw-dir", type=Path, default=None, help="local debugging only; the workflows leave it out")
     ap.add_argument("--live-dir", type=Path, default=LIVE)
     a = ap.parse_args()
     key = os.environ.get("ODDS_API_KEY")
@@ -130,6 +165,10 @@ def main() -> int:
         print("ODDS_API_KEY is not set")
         return 2
     now = utcnow()
+    low = quota_low_this_month(a.live_dir, now) if a.kind == "pre" else None
+    if low:
+        print(f"Credit floor: {low} (under {QUOTA_FLOOR}). No call made; this snapshot is a gap.")
+        return 0
     try:
         events, headers = fetch(key)
     except RuntimeError as err:
@@ -137,9 +176,11 @@ def main() -> int:
         return 1
     usage = {k: headers.get(f"x-requests-{k}") for k in ("used", "remaining", "last")}
     print(f"API usage (credits): used {usage['used']}, remaining {usage['remaining']}, cost of this call {usage['last']}")
-    a.raw_dir.mkdir(parents=True, exist_ok=True)
-    stamp = now.strftime("%Y%m%dT%H%M%SZ")
-    (a.raw_dir / f"odds_{stamp}.json").write_text(json.dumps({"snapshot_utc": stamp, "usage": usage, "events": events}))
+    record_quota(a.live_dir, usage["remaining"], now)
+    if a.raw_dir:
+        a.raw_dir.mkdir(parents=True, exist_ok=True)
+        stamp = now.strftime("%Y%m%dT%H%M%SZ")
+        (a.raw_dir / f"odds_{stamp}.json").write_text(json.dumps({"snapshot_utc": stamp, "usage": usage, "events": events}))
     schedule = pd.read_csv(a.live_dir / "schedule.csv", dtype={"game_id": str})
     matched, unmatched = match_events(events, schedule, now)
     n = append_market(a.live_dir / "market.csv", snapshot_rows(matched, now, a.kind))

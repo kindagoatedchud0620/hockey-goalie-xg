@@ -29,6 +29,12 @@ jobs:
       - name: Write next-day predictions
         run: python src/live_predict.py
 
+      - name: Record the morning market price (odds can never block predictions)
+        continue-on-error: true
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+        run: python src/market_fetch.py --kind morning
+
       - name: Guardrails (append-only, made before start, no data, no odds)
         run: python -m pytest -q tests/test_guardrails_live.py
 

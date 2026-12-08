@@ -38,7 +38,8 @@ SCHEDULE = pd.DataFrame({"game_id": ["2026020486", "2026020487"], "game_date": "
 
 
 def test_no_vig_home_probability_is_the_median_over_books_that_have_both_prices():
-    p, n = mf.no_vig_home(EVENTS[0])
+    p, n, hmed, amed = mf.no_vig_home(EVENTS[0])
+    assert hmed == 1.80 and amed == 2.10  # median of (1.80, 1.83, 1.77) and (2.10, 2.05, 2.15)
     each = [(1 / h) / (1 / h + 1 / a) for h, a in ((1.80, 2.10), (1.83, 2.05), (1.77, 2.15))]
     assert n == 3 and abs(p - sorted(each)[1]) < 1e-12 and abs(each[0] - 0.53846) < 1e-4  # the one-sided book is ignored
     assert mf.no_vig_home(event("A", "B", "x", [])) is None
@@ -62,7 +63,8 @@ def test_rows_have_minutes_before_start_and_the_csv_is_append_only_and_has_no_ra
     assert mf.append_market(path, later) == 2 and path.read_bytes().startswith(first)  # old rows untouched
     text = path.read_text().lower()
     assert list(pd.read_csv(path).columns) == mf.MARKET_COLS
-    assert not any(w in text for w in ("fanduel", "draftkings", "betmgm", "1.8", "price"))  # no book names, no raw prices
+    assert not any(w in text for w in ("fanduel", "draftkings", "betmgm"))  # no book names
+    assert rows.loc[0, "home_med_price"] == 1.8 and rows.loc[0, "away_med_price"] == 2.1  # only the median price per side, not per book
 
 
 def test_a_failed_call_never_prints_the_key(monkeypatch, tmp_path, capsys):
@@ -100,3 +102,44 @@ def test_a_good_call_saves_raw_json_outside_live_prints_usage_and_appends_derive
     out = capsys.readouterr().out
     assert "used 7, remaining 493, cost of this call 1" in out and "UNMATCHED: Vegas Golden Knights @ Seattle Krakens" in out
     assert len(list(raw.glob("odds_*.json"))) == 1 and sorted(p.name for p in live.iterdir()) == ["market.csv", "schedule.csv"]
+
+
+def run_main(monkeypatch, live, kind, now, remaining, calls):
+    """Run main() with a fake API that reports `remaining` credits and counts its calls."""
+    monkeypatch.setenv("ODDS_API_KEY", "k")
+    monkeypatch.setattr(mf, "utcnow", lambda: now)
+
+    def fake(key):
+        calls.append(1)
+        return EVENTS, {"x-requests-used": "1", "x-requests-remaining": remaining, "x-requests-last": "1"}
+    monkeypatch.setattr(mf, "fetch", fake)
+    monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", kind, "--live-dir", str(live)])
+    return mf.main()
+
+
+def test_credit_floor_pre_runs_skip_while_low_until_the_month_changes_morning_still_calls(monkeypatch, tmp_path, capsys):
+    SCHEDULE.to_csv(tmp_path / "schedule.csv", index=False)
+    calls = []
+    assert run_main(monkeypatch, tmp_path, "pre", NOW, "59", calls) == 0 and len(calls) == 1  # this call dips under 60
+    q = (tmp_path / "odds_quota.txt").read_text()
+    assert "remaining=59" in q and "month=2026-12" in q
+    assert run_main(monkeypatch, tmp_path, "pre", NOW, "58", calls) == 0 and len(calls) == 1  # skipped: no call made
+    assert "Credit floor" in capsys.readouterr().out
+    assert run_main(monkeypatch, tmp_path, "morning", NOW, "58", calls) == 0 and len(calls) == 2  # morning is never skipped
+    new_month = datetime(2027, 1, 1, 0, 45, tzinfo=timezone.utc)
+    assert run_main(monkeypatch, tmp_path, "pre", new_month, "490", calls) == 0 and len(calls) == 3  # month changed: calls again
+    assert not (tmp_path / "odds_quota.txt").exists()  # quota is back, the file is removed
+
+
+def test_unknown_remaining_means_call_and_write_no_quota_file(monkeypatch, tmp_path):
+    SCHEDULE.to_csv(tmp_path / "schedule.csv", index=False)
+    calls = []
+    assert run_main(monkeypatch, tmp_path, "pre", NOW, None, calls) == 0
+    assert run_main(monkeypatch, tmp_path, "pre", NOW, None, calls) == 0 and len(calls) == 2
+    assert not (tmp_path / "odds_quota.txt").exists()
+
+
+def test_no_raw_file_is_written_unless_asked(monkeypatch, tmp_path):
+    SCHEDULE.to_csv(tmp_path / "schedule.csv", index=False)
+    run_main(monkeypatch, tmp_path, "morning", NOW, "400", [])
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["market.csv", "schedule.csv"]
