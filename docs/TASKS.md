@@ -138,4 +138,4 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] D-B1 Engineer B: `src/dashboard.py` builds `site/index.html` and charts from `live/` with the existing graders; works with empty and tiny data.
 - [x] D-I1 Intern: nightly step (build + deploy to Pages, last, `continue-on-error`), test that the page builds from empty, 1-day and fake 200-game data.
 - [x] D-U1 User: Settings → Pages → Source "GitHub Actions".
-- [ ] D-M1 Manager: review, push with the user's OK, check the live page.
+- [x] D-M1 Manager: review, push with the user's OK, check the live page.
