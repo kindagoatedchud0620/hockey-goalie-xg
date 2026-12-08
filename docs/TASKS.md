@@ -123,5 +123,10 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V6-C1 Engineer B: `src/sim_study.py`, questions 1 to 3 of D65, one seed, tables and 2 to 3 plots in `reports/`.
 - [x] V6-C2 Intern: `tests/test_sim_study.py`, the known-answer checks (perfect slope about 1; no-edge D51.1 pass about 2.5%; same seed gives the same numbers).
 - [x] V6-C3 Manager: review, report section.
-- [ ] V6-A Manager: design the market benchmark (needs a free odds source, terms checked) and get the user's OK.
+- [x] V6-A0 Manager: market benchmark designed, terms checked, user OK (D68).
+- [ ] V6-A1 User: free Odds API key stored as repo secret `ODDS_API_KEY`.
+- [ ] V6-A2 Engineer A: `src/market_fetch.py` and the reachability test run; `live/market.csv` (derived only); hourly close workflow.
+- [ ] V6-A3 Engineer B: `src/market_grade.py` (model vs market, CLV, paper trading by the D68 rules).
+- [ ] V6-A4 Intern: guardrails (no model code reads market files; no raw odds committed; odds failure never blocks predictions).
+- [ ] V6-A5 Manager: review, go-live of market recording.
 - [ ] V6-B Manager: design the shadow models and get the user's OK.
