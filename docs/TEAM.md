@@ -21,6 +21,8 @@ Only the owner edits a file. Need a change in someone else's file? Write it unde
 
 4. data/processed/predictions_oos.parquet. Written by Engineer B. Honest step-forward predictions for goalie GSAx (DECISIONS D23). One row per shot, seasons 2023 and 2024; 2025 appended only by the final test run. Columns: contract 2's 9 columns + recipe. The goalie evaluator reads only this file.
 
+5. data/processed/games.parquet. Written by Engineer A (D54). One row per regular-season game, 2021 to 2025: game_id, season, game_date, home_id, away_id, home_goals, away_goals, end_type (REG, OT, SO), home_win (OT and SO count). Shootout scores include the winner's extra goal. Read it only through `build_games.load_games_dev()` until the user approves the game-model final test.
+
 season = the starting year (2025 means 2025-26).
 
 ## Hard rules (break one = stop and tell the Manager)
