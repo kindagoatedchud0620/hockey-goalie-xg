@@ -97,6 +97,29 @@ Shot counts per goalie-season, honest rows (2023 | 2024): median 767 | 670, bott
 - Why 500: about 18 starts. At 500 shots, luck alone moves GSAx by about 6 goals, so below that a rank is mostly noise. 500 still keeps 92.9% of shots and most starters. Shrinkage already pulls small samples to average, so the cutoff only decides who gets a printed rank, not the numbers.
 - Below the cutoff: the goalie keeps a row and a shrunk number, `league_rank` is empty. Leafs goalies below it are still shown, labelled "too few shots to rank". Stays at 500 for the final table unless you say otherwise. `MIN_SHOTS` is one line in `goalie_eval.py`.
 
+## V4-A2 DONE: rung 1, Elo (`src/game_elo.py`, D50)
+Command: `python src/game_elo.py` (about 1 second). Reads games ONLY through `build_games.load_games_dev()`, so 2025-26 results are never in memory; nothing from 2025-26 is predicted or printed. Scoring uses the Intern's `game_eval.py` as is.
+**Method (standard Elo, no goal margin):** every team starts at 1500. `p_home = 1 / (1 + 10^(-(r_home + HOME - r_away) / 400))`. After the game `r_home += K x (home_win - p_home)` and `r_away -= the same`. At the first game of each new season every rating moves REVERT of the way back to 1500. A team that is new to the data (Utah, 2024-25) starts at 1500. A team plays once a day, so a game's two ratings only changed on earlier dates. OT and SO wins count as wins.
+**Fit, 2021-22 and 2022-23 games only (2,624 games), 384 combinations, log loss:**
+- Grid: K in {2, 4, 6, 8, 10, 12, 16, 20}; HOME in {0, 10, 20, 30, 40, 50, 60, 70}; REVERT in {0, 0.1, 0.2, 0.3, 0.4, 0.5}. Full grid saved to `data/processed/elo_grid.csv` (git-ignored).
+- Best log loss for each value (others free): K: 2 0.67694, 4 0.66935, 6 0.66516, 8 0.66279, 10 0.66135, 12 0.66056, **16 0.66026**, 20 0.66105. HOME: 0 0.66225, 10 0.66085, **20 0.66026**, 30 0.66046, 40 0.66147, 50 0.66327, 60 0.66586, 70 0.66922. REVERT: 0 0.66102, 0.1 0.66073, 0.2 0.66044, 0.3 0.66028, **0.4 0.66026**, 0.5 0.66036.
+- Top 5: (K16, HOME20, REVERT0.4) 0.66026; (16, 20, 0.3) 0.66028; (16, 20, 0.5) 0.66036; (16, 20, 0.2) 0.66044; (16, 30, 0.4) 0.66046.
+- **WINNER: K = 16, HOME = 20, REVERT = 0.4.** Inside the grid on every setting (no edge). The surface is flat near the top (REVERT 0.2 to 0.5 differ by 0.0002), so the exact winner is not fragile. HOME 20 Elo points is about 53% for two equal teams, close to the real home rate. Fit-period baseline (always the home-win rate 0.5301): 0.69133. Settings are now frozen.
+**Forward run:** one pass through 2021-22 to 2024-25 with the frozen settings, each game predicted before its result updates the ratings. Wrote `data/processed/pred_elo.parquet` (`game_id`, `p_home`), 2,624 rows, 2023-24 and 2024-25 only.
+**2024-25 validation numbers from `game_eval.py` (1,312 games, home won 56.25%):**
+| | Elo | baseline (always 0.5338) |
+|---|---|---|
+| log loss | **0.67284** | 0.68698 |
+| Brier | 0.24006 | 0.24692 |
+- Baseline minus Elo log loss: **+0.01413**, 95% bootstrap range (2,000 resamples, seed 42) +0.00231 to +0.02697. Entirely above 0, so Elo beats the baseline on 2024-25.
+- Calibration slope **0.775** (under 1: overconfident; D51's final-test band is 0.8 to 1.2, and this is just under it). Predictions run from 0.189 to 0.856, mean 0.5264. K = 16 swings ratings a lot; a lower K would calm the slope but the fit period preferred 16. I did not retune to the validation numbers.
+- For context, 2023-24 (also forward, never in the fit): Elo 0.66609 vs baseline 0.69000, gap +0.02391 (+0.01046 to +0.03696), slope 0.872.
+**Which baseline? (Manager please confirm):** D51 says "taken from the training games". For 2024-25 I used ALL earlier games (2021-22 to 2023-24, rate 0.5338). Using only 2023-24 (rate 0.5412) gives baseline log loss 0.68623 and gap +0.01339. Both lead to the same reading. Tell me which one the report should use.
+**Leak checks I ran on the real data (not committed, all clean):** (1) shuffling the outcomes inside each season gives log loss 0.69874, worse than the baseline 0.68979, so there is no hidden signal; (2) flipping EVERY result from 2024-01-01 on changes no earlier prediction (largest change 0.0); (3) final rating spread: sd 65 Elo points, 1306 to 1617, believable for the NHL.
+**Tests:** `tests/test_data_game_elo.py`, 8 pass (115 in total): equal teams give 0.5; home bonus lifts home; a home win raises home and lowers away by exactly K x 0.5; an away win does the opposite; the rating total stays at 4 x 1500 inside a season; a new season moves ratings back by the REVERT share (exact value); changing later results never moves earlier predictions; input row order does not matter.
+**Notes:** the rating total is constant while the set of teams is fixed. A new team (Utah) enters at 1500, and Arizona's rating stays stored but unused. Elo ignores scores, rest, travel and players, by design: it is rung 1. Ratings can be carried through 2025-26 later by calling `run_elo` on the full table; I have not done that.
+HANDOFF to Manager (rung 1 done; B's rungs 2 and 3 compare against `pred_elo.parquet`).
+
 ## V4-A1 DONE: `src/build_games.py` -> `data/processed/games.parquet` (D50)
 Command: `python src/build_games.py` (a few seconds). 6,560 games, 1,312 per season, 2021 to 2025 (season = starting year), 32 teams a season, no repeats, no ties. Same game ids as `shots.parquet` (checked). Sorted by date then id.
 **Real field names (checked on a real game, then surveyed over all 6,560 files; none missing, nothing to stop for):**
