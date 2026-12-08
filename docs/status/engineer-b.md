@@ -556,6 +556,23 @@ Outputs: `reports/sim_study.md` (all tables with Monte Carlo errors), `reports/s
 **Limits (important):** the Q3 candidates here are independent noise with logit sd 0.38, much noisier than the real rungs and fixes, which are near copies of one model. So Q3 overstates the selection effect for V4 and V5; D52's 0.002 bar is small against this noise but not against real differences of 0.0001 to 0.004. Treat Q3 as an upper bound. Also: the world uses one spread (2025-26 predictions of our own model); the V5 combination step is not simulated (best single kept fix is used); bootstrap 500 not 2,000 (edge-0 D51.1 comes out 2.5% to 3.4%, slightly high at large n, probably that and the skew of the noise model).
 Open for the Manager: whether the report should state the Q1/Q2 reading above; I changed no rule.
 
+## V6-C1 FIX (D66): DONE. Calibrated partial-information case added; old "full spread + noise" relabelled. Reran once, seed 42. 178 tests pass.
+Changes in `src/sim_study.py` (Q2 and Q3 numbers unchanged; old Q1 cells unchanged; new cells use their own seed stream): (1) new main case **calibrated partial information**: signal = logit(truth) + N(0, sigma); model = logistic fit of y on the signal, fitted once on 400,000 simulated games (own fixed seed, same draws for every sigma); sigma solved by root-finding so the model's exact true edge (Gauss-Hermite expectation) is 0.005 or 0.01 (sigma 0.588 and 0.317). (2) the old case is now "edge + noise, overconfident (true slope 0.58 / 0.70)"; (3) every Q1 row prints its true slope (400,000-game sample): calibrated 0.99 / 1.00; overconfident 0.58 / 0.70 (your 0.72, same ballpark); truth shrunk 6.41 / 2.85 (very underconfident); truth 1.01; edge-0 noise 0.49. (4) the power plot shows the calibrated case (plus edge 0, truth and the 0.02 row).
+**New main Q1 table (calibrated, true slope about 1), n = 700 / 2,000 / 2,624:**
+| true edge | D51.1 | D51.2 | both |
+|---|---|---|---|
+| 0.005 | 26% / 61% / 71% | 41% / 64% / 70% | 1% / 44% / 58% |
+| 0.01 | 46% / 88% / 96% | 53% / 78% / 85% | 24% / 77% / 85% |
+| 0.017 (perfect) | 69% / 99% / 99.6% | 66% / 89% / 93% | 52% / 89% / 93% |
+(Monte Carlo errors 0.004 to 0.011, in `reports/sim_study.md`.)
+**Corrected plain reading (replaces the earlier one):**
+- My earlier line "a model with a true edge of 0.01 passes both parts only 14% to 24%" was wrong for an honest model (it described the overconfident case). For a calibrated model with true edge 0.01: both parts pass about 77% at 2,000 games and 85% at 2,624, but only 24% at 700. At true edge 0.005 it is 44% at 2,000 and 58% at 2,624.
+- So the live test (about 2,000 games by the end of 2027-28) would pass a real 0.01 edge about three times in four. A fail would not prove there is no edge, a pass is likely if the edge is as big as the V5 walk-forward gap (0.013).
+- D51.1 and D51.2 pull against each other for weak models: a weak model only clears D51.1 when its measured slope happens to be high (often above 1.2). That is why "both" is much lower than either part at small n (edge 0.005, n=700: 26%, 41%, but both 1%).
+- Zero-edge false-pass rate is unchanged (2.5% to 3.4% on D51.1). The Q2 conclusions stand: even a perfect model fails D51.2 7% of the time at 2,624 games.
+- Q3 stays an upper bound (independent noise); no rule changed.
+Output: `reports/sim_study.md`, `reports/sim_power.png` (calibrated main curve), `sim_slope.png`, `sim_selection.png`. Intern's added test (calibrated model true slope within 0.05 of 1) can use `sim_study.calibrated_for_edge(pw, target)`, `q_calibrated(sigma, ab)` and `true_slope(pw, make_q)`; the 400,000-game fit takes about a second per sigma.
+
 ## DOING
 - Nothing. V4-B4 final test done (D51 FAIL). Waiting for the Manager review. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 

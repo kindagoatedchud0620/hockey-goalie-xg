@@ -6,31 +6,37 @@ One script (`src/sim_study.py`), seed 42, 2,000 simulations per cell, bootstrap 
 
 ## Q1. Power: how often does a model with a true edge pass D51?
 
-Edges 0.005 and 0.01, two ways. (a) **Full spread + noise**: the truth plus independent logit noise, sized so the true edge hits the target; the model keeps a realistic spread but part of it is noise (my main case). (b) **Truth shrunk**: the truth scaled toward the mean on the logit scale (factor s solved for the target); a quiet, efficient forecaster, so its small edge is easy to detect (a best case). A perfect model cannot reach 0.02 in this world, so for that row the world's logit spread is stretched by 1.090 until the truth's own edge is 0.02, and the model is its truth. Edge 0: truth plus independent noise (logit sd 0.381) whose expected log loss equals the baseline's: real per-game differences, no real edge.
+Edges 0.005 and 0.01, three ways. (a) **Calibrated partial information (the main case, D66)**: signal = logit(truth) + N(0, sigma); the model is the logistic fit of the outcome on the signal, fitted once on a large independent simulated sample (400,000 games, own fixed seed); sigma is solved so the model's true edge hits the target. Its true slope is about 1. (b) **Edge + noise, overconfident**: truth plus logit noise with no recalibration. It has the right edge but is overconfident by construction (true slope shown), so its D51.2 and 'both' rates mostly show D51.2 working, not bad luck. (c) **Truth shrunk** toward the mean (factor s solved for the target): a quiet, efficient forecaster, underconfident (true slope far above 1), so its small edge is easy to detect (a best case). The true slope of every model is measured on one large simulated sample (400,000 games). A perfect model cannot reach 0.02 in this world, so for that row the world's logit spread is stretched by 1.090 until the truth's own edge is 0.02, and the model is its truth. Edge 0: truth plus independent noise (logit sd 0.381) whose expected log loss equals the baseline's: real per-game differences, no real edge.
 
-| model | n | D51.1 | D51.2 | both |
-|---|---|---|---|---|
-| edge 0 (truth + noise) | 700 | 0.025 ± 0.004 | 0.019 ± 0.003 | 0.018 ± 0.003 |
-| edge 0 (truth + noise) | 2000 | 0.028 ± 0.004 | 0.001 ± 0.000 | 0.001 ± 0.000 |
-| edge 0 (truth + noise) | 2624 | 0.034 ± 0.004 | 0.000 ± 0.000 | 0.000 ± 0.000 |
-| edge 0.005, full spread + noise (sd 0.320) | 700 | 0.088 ± 0.006 | 0.082 ± 0.006 | 0.075 ± 0.006 |
-| edge 0.005, full spread + noise (sd 0.320) | 2000 | 0.163 ± 0.008 | 0.012 ± 0.002 | 0.012 ± 0.002 |
-| edge 0.005, full spread + noise (sd 0.320) | 2624 | 0.192 ± 0.009 | 0.003 ± 0.001 | 0.003 ± 0.001 |
-| edge 0.01, full spread + noise (sd 0.244) | 700 | 0.242 ± 0.010 | 0.295 ± 0.010 | 0.236 ± 0.010 |
-| edge 0.01, full spread + noise (sd 0.244) | 2000 | 0.522 ± 0.011 | 0.172 ± 0.008 | 0.172 ± 0.008 |
-| edge 0.01, full spread + noise (sd 0.244) | 2624 | 0.676 ± 0.010 | 0.139 ± 0.008 | 0.139 ± 0.008 |
-| edge 0.005, truth shrunk (s=0.157), best case | 700 | 0.998 ± 0.001 | 0.000 ± 0.000 | 0.000 ± 0.000 |
-| edge 0.005, truth shrunk (s=0.157), best case | 2000 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
-| edge 0.005, truth shrunk (s=0.157), best case | 2624 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
-| edge 0.01, truth shrunk (s=0.352), best case | 700 | 0.984 ± 0.003 | 0.001 ± 0.000 | 0.000 ± 0.000 |
-| edge 0.01, truth shrunk (s=0.352), best case | 2000 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
-| edge 0.01, truth shrunk (s=0.352), best case | 2624 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
-| edge 0.0170 (truth itself) | 700 | 0.694 ± 0.010 | 0.655 ± 0.011 | 0.515 ± 0.011 |
-| edge 0.0170 (truth itself) | 2000 | 0.986 ± 0.003 | 0.892 ± 0.007 | 0.892 ± 0.007 |
-| edge 0.0170 (truth itself) | 2624 | 0.996 ± 0.001 | 0.929 ± 0.006 | 0.929 ± 0.006 |
-| edge 0.02 (world stretched, model = its truth) | 700 | 0.789 ± 0.009 | 0.720 ± 0.010 | 0.629 ± 0.011 |
-| edge 0.02 (world stretched, model = its truth) | 2000 | 0.997 ± 0.001 | 0.922 ± 0.006 | 0.922 ± 0.006 |
-| edge 0.02 (world stretched, model = its truth) | 2624 | 1.000 ± 0.000 | 0.953 ± 0.005 | 0.953 ± 0.005 |
+| model | true slope | n | D51.1 | D51.2 | both |
+|---|---|---|---|---|---|
+| edge 0 (truth + noise) | 0.49 | 700 | 0.025 ± 0.004 | 0.019 ± 0.003 | 0.018 ± 0.003 |
+| edge 0 (truth + noise) | 0.49 | 2000 | 0.028 ± 0.004 | 0.001 ± 0.000 | 0.001 ± 0.000 |
+| edge 0 (truth + noise) | 0.49 | 2624 | 0.034 ± 0.004 | 0.000 ± 0.000 | 0.000 ± 0.000 |
+| edge 0.005, + noise, overconfident (true slope 0.58) (sd 0.320) | 0.58 | 700 | 0.088 ± 0.006 | 0.082 ± 0.006 | 0.075 ± 0.006 |
+| edge 0.005, + noise, overconfident (true slope 0.58) (sd 0.320) | 0.58 | 2000 | 0.163 ± 0.008 | 0.012 ± 0.002 | 0.012 ± 0.002 |
+| edge 0.005, + noise, overconfident (true slope 0.58) (sd 0.320) | 0.58 | 2624 | 0.192 ± 0.009 | 0.003 ± 0.001 | 0.003 ± 0.001 |
+| edge 0.01, + noise, overconfident (true slope 0.70) (sd 0.244) | 0.70 | 700 | 0.242 ± 0.010 | 0.295 ± 0.010 | 0.236 ± 0.010 |
+| edge 0.01, + noise, overconfident (true slope 0.70) (sd 0.244) | 0.70 | 2000 | 0.522 ± 0.011 | 0.172 ± 0.008 | 0.172 ± 0.008 |
+| edge 0.01, + noise, overconfident (true slope 0.70) (sd 0.244) | 0.70 | 2624 | 0.676 ± 0.010 | 0.139 ± 0.008 | 0.139 ± 0.008 |
+| edge 0.005, truth shrunk (s=0.157), best case | 6.41 | 700 | 0.998 ± 0.001 | 0.000 ± 0.000 | 0.000 ± 0.000 |
+| edge 0.005, truth shrunk (s=0.157), best case | 6.41 | 2000 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
+| edge 0.005, truth shrunk (s=0.157), best case | 6.41 | 2624 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
+| edge 0.01, truth shrunk (s=0.352), best case | 2.85 | 700 | 0.984 ± 0.003 | 0.001 ± 0.000 | 0.000 ± 0.000 |
+| edge 0.01, truth shrunk (s=0.352), best case | 2.85 | 2000 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
+| edge 0.01, truth shrunk (s=0.352), best case | 2.85 | 2624 | 1.000 ± 0.000 | 0.000 ± 0.000 | 0.000 ± 0.000 |
+| edge 0.0170 (truth itself) | 1.01 | 700 | 0.694 ± 0.010 | 0.655 ± 0.011 | 0.515 ± 0.011 |
+| edge 0.0170 (truth itself) | 1.01 | 2000 | 0.986 ± 0.003 | 0.892 ± 0.007 | 0.892 ± 0.007 |
+| edge 0.0170 (truth itself) | 1.01 | 2624 | 0.996 ± 0.001 | 0.929 ± 0.006 | 0.929 ± 0.006 |
+| edge 0.02 (world stretched, model = its truth) | 1.00 | 700 | 0.789 ± 0.009 | 0.720 ± 0.010 | 0.629 ± 0.011 |
+| edge 0.02 (world stretched, model = its truth) | 1.00 | 2000 | 0.997 ± 0.001 | 0.922 ± 0.006 | 0.922 ± 0.006 |
+| edge 0.02 (world stretched, model = its truth) | 1.00 | 2624 | 1.000 ± 0.000 | 0.953 ± 0.005 | 0.953 ± 0.005 |
+| edge 0.005, calibrated partial information (sd 0.588) | 0.99 | 700 | 0.260 ± 0.010 | 0.407 ± 0.011 | 0.011 ± 0.002 |
+| edge 0.005, calibrated partial information (sd 0.588) | 0.99 | 2000 | 0.613 ± 0.011 | 0.636 ± 0.011 | 0.442 ± 0.011 |
+| edge 0.005, calibrated partial information (sd 0.588) | 0.99 | 2624 | 0.711 ± 0.010 | 0.698 ± 0.010 | 0.579 ± 0.011 |
+| edge 0.01, calibrated partial information (sd 0.317) | 1.00 | 700 | 0.464 ± 0.011 | 0.527 ± 0.011 | 0.236 ± 0.009 |
+| edge 0.01, calibrated partial information (sd 0.317) | 1.00 | 2000 | 0.883 ± 0.007 | 0.777 ± 0.009 | 0.766 ± 0.009 |
+| edge 0.01, calibrated partial information (sd 0.317) | 1.00 | 2624 | 0.963 ± 0.004 | 0.854 ± 0.008 | 0.854 ± 0.008 |
 
 ## Q2. The slope check
 

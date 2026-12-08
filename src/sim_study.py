@@ -75,6 +75,57 @@ def noise_for_edge(pw, target):
     return brentq(lambda sg: base - noise_cost(pw, sg) - target, 1e-9, zero_edge_sigma(pw))
 
 
+BIG = 400_000  # size of the large independent samples (calibration map and true slopes)
+
+
+def logistic_fit(x, y, iters=50):
+    """y ~ logistic(a + b x), unpenalised Newton. Returns (a, b)."""
+    X = np.column_stack([np.ones_like(x), x])
+    beta = np.array([float(logit(y.mean())), 0.0])  # start from "no information": safe when the signal is mostly noise
+    for _ in range(iters):
+        q = expit(X @ beta)
+        step = np.linalg.solve(X.T @ (X * (q * (1 - q))[:, None]), X.T @ (y - q))
+        beta = beta + step
+        if np.max(np.abs(step)) < 1e-10:
+            break
+    return float(beta[0]), float(beta[1])
+
+
+def calibrated_map(pw, sigma):
+    """Calibrated partial information: signal = logit(truth) + N(0, sigma); model = logistic fit of y on the signal, fitted on
+    ONE large independent simulated sample (BIG games, its own fixed seed, same draws for every sigma). Returns (a, b)."""
+    rng = np.random.default_rng([SEED, 777])
+    idx, p, y = draw(rng, pw, BIG)
+    return logistic_fit(logit(p) + sigma * rng.standard_normal(BIG), y)
+
+
+def calibrated_edge(pw, sigma):
+    """True expected edge of the calibrated model (exact expectation over the games and the signal noise)."""
+    a, b = calibrated_map(pw, sigma)
+    x, w = HERMITE
+    z = np.sqrt(2) * x
+    q = expit(a + b * (logit(pw)[:, None] + sigma * z[None, :]))
+    cost = float((ce(pw[:, None], q) * (w / np.sqrt(np.pi))[None, :]).sum(axis=1).mean())
+    return float(ce(pw, np.full_like(pw, pw.mean())).mean() - cost)
+
+
+def calibrated_for_edge(pw, target):
+    sg = brentq(lambda g: calibrated_edge(pw, g) - target, 1e-4, 3.0, xtol=1e-5)
+    return sg, calibrated_map(pw, sg)
+
+
+def q_calibrated(sigma, ab):
+    a, b = ab
+    return lambda rng, idx, p: expit(a + b * (logit(p) + sigma * rng.standard_normal(len(p))))
+
+
+def true_slope(pw, make_q):
+    """True calibration slope of a model: measured on one large independent simulated sample (BIG games, own fixed seed)."""
+    rng = np.random.default_rng([SEED, 888])
+    idx, p, y = draw(rng, pw, BIG)
+    return ev.calibration_slope(y, make_q(rng, idx, p))
+
+
 def stretch_for_edge(pool, target):
     return brentq(lambda c: edge(stretch(pool, c), stretch(pool, c)) - target, 1.0, 4.0)
 
@@ -157,23 +208,35 @@ def run(pool, nsim=NSIM, ns=NS, q3_ns=Q3_NS, log=print):
     log(f"World: {len(pool)} resampled probabilities, mean {pw.mean():.4f}, sd {pw.std():.4f}. A perfect model's true edge over the baseline is {full:.5f}.")
     log(f"Zero-edge noise (logit sd) = {sig0:.4f}. Stretch factor for a true edge of 0.02: {c20:.4f}.")
 
-    # Q1 power
-    cases = [("edge 0 (truth + noise)", pw, q_noise(sig0), 0.0)]
+    # Q1 power. Cases: (label, world, q builder, true edge, main curve?, new case?)
+    cases = [("edge 0 (truth + noise)", pw, q_noise(sig0), 0.0, True, False)]
     for t in TARGETS[:2]:
         sg = noise_for_edge(pw, t)
-        cases.append((f"edge {t}, full spread + noise (sd {sg:.3f})", pw, q_noise(sg), t))
+        cases.append((f"edge {t}, + noise, overconfident (sd {sg:.3f})", pw, q_noise(sg), t, False, False))
     for t in TARGETS[:2]:
-        s = shrink_for_edge(pw, t)
-        cases.append((f"edge {t}, truth shrunk (s={s:.3f}), best case", pw, q_fixed(shrink(pw, s)), t))
-    cases.append((f"edge {full:.4f} (truth itself)", pw, q_fixed(pw), full))
+        s_ = shrink_for_edge(pw, t)
+        cases.append((f"edge {t}, truth shrunk (s={s_:.3f}), best case", pw, q_fixed(shrink(pw, s_)), t, False, False))
+    cases.append((f"edge {full:.4f} (truth itself)", pw, q_fixed(pw), full, True, False))
     pw20 = stretch(pool, c20)
-    cases.append(("edge 0.02 (world stretched, model = its truth)", pw20, q_fixed(pw20), 0.02))
-    for name, world, qf, t in cases:
+    cases.append(("edge 0.02 (world stretched, model = its truth)", pw20, q_fixed(pw20), 0.02, True, False))
+    for t in TARGETS[:2]:  # the main case (D66): calibrated partial information
+        sg, ab = calibrated_for_edge(pw, t)
+        res["info"].setdefault("calibrated", {})[t] = dict(sigma=sg, a=ab[0], b=ab[1])
+        cases.append((f"edge {t}, calibrated partial information (sd {sg:.3f})", pw, q_calibrated(sg, ab), t, True, True))
+    k_new = 0
+    for name, world, qf, t, main, new in cases:
+        ts = true_slope(world, qf)
+        if "overconfident" in name:
+            name = name.replace("overconfident", f"overconfident (true slope {ts:.2f})")
         for n in ns:
-            d1, d2, sl = simulate_power(rng_for(), world, n, nsim, qf)
+            if new:
+                rg, k_new = np.random.default_rng([SEED, 5000 + k_new]), k_new + 1
+            else:
+                rg = rng_for()
+            d1, d2, sl = simulate_power(rg, world, n, nsim, qf)
             (r1, e1), (r2, e2), (rb, eb) = rate(d1), rate(d2), rate(d1 & d2)
-            res["q1"].append(dict(case=name, true_edge=t, n=n, d51_1=r1, se1=e1, d51_2=r2, se2=e2, both=rb, seb=eb))
-            log(f"Q1 {name:48s} n={n:5d}: D51.1 {r1:.3f}±{e1:.3f}  D51.2 {r2:.3f}±{e2:.3f}  both {rb:.3f}±{eb:.3f}")
+            res["q1"].append(dict(case=name, true_edge=t, n=n, true_slope=ts, main=main, d51_1=r1, se1=e1, d51_2=r2, se2=e2, both=rb, seb=eb))
+            log(f"Q1 {name:66s} true slope {ts:5.2f} n={n:5d}: D51.1 {r1:.3f}±{e1:.3f}  D51.2 {r2:.3f}±{e2:.3f}  both {rb:.3f}±{eb:.3f}")
 
     # Q2 slope
     for name, qpool in (("perfect model (true slope 1)", pw), ("overconfident (true slope 0.75)", expit(logit(pw) / 0.75))):
@@ -208,13 +271,15 @@ def report(res):
          f"A perfect model's true edge over this baseline is only **{i['full_truth_edge']:.4f}** in log loss. "
          "Scored with `game_eval.py`; D51.1 = log loss below baseline and the 95% bootstrap range of the gap above 0; D51.2 = slope in [0.8, 1.2].", "",
          "## Q1. Power: how often does a model with a true edge pass D51?", "",
-         "Edges 0.005 and 0.01, two ways. (a) **Full spread + noise**: the truth plus independent logit noise, sized so the true edge hits the target; the model keeps a realistic spread but part of it is noise (my main case). "
-         "(b) **Truth shrunk**: the truth scaled toward the mean on the logit scale (factor s solved for the target); a quiet, efficient forecaster, so its small edge is easy to detect (a best case). "
+         "Edges 0.005 and 0.01, three ways. (a) **Calibrated partial information (the main case, D66)**: signal = logit(truth) + N(0, sigma); the model is the logistic fit of the outcome on the signal, fitted once on a large independent simulated sample (400,000 games, own fixed seed); sigma is solved so the model's true edge hits the target. Its true slope is about 1. "
+         "(b) **Edge + noise, overconfident**: truth plus logit noise with no recalibration. It has the right edge but is overconfident by construction (true slope shown), so its D51.2 and 'both' rates mostly show D51.2 working, not bad luck. "
+         "(c) **Truth shrunk** toward the mean (factor s solved for the target): a quiet, efficient forecaster, underconfident (true slope far above 1), so its small edge is easy to detect (a best case). "
+         "The true slope of every model is measured on one large simulated sample (400,000 games). "
          f"A perfect model cannot reach 0.02 in this world, so for that row the world's logit spread is stretched by {i['stretch_for_0_02']:.3f} until the truth's own edge is 0.02, and the model is its truth. "
          f"Edge 0: truth plus independent noise (logit sd {i['zero_edge_sigma']:.3f}) whose expected log loss equals the baseline's: real per-game differences, no real edge.", "",
-         "| model | n | D51.1 | D51.2 | both |", "|---|---|---|---|---|"]
+         "| model | true slope | n | D51.1 | D51.2 | both |", "|---|---|---|---|---|---|"]
     for r in res["q1"]:
-        L.append(f"| {r['case']} | {r['n']} | {r['d51_1']:.3f} ± {r['se1']:.3f} | {r['d51_2']:.3f} ± {r['se2']:.3f} | {r['both']:.3f} ± {r['seb']:.3f} |")
+        L.append(f"| {r['case']} | {r['true_slope']:.2f} | {r['n']} | {r['d51_1']:.3f} ± {r['se1']:.3f} | {r['d51_2']:.3f} ± {r['se2']:.3f} | {r['both']:.3f} ± {r['seb']:.3f} |")
     L += ["", "## Q2. The slope check", "", "| model | n | D51.2 pass rate | slope 2.5% | median | 97.5% |", "|---|---|---|---|---|---|"]
     for r in res["q2"]:
         a, b, c = r["slope_q"]
@@ -242,11 +307,11 @@ def plots(res, out):
     fig, ax = plt.subplots(1, 3, figsize=(13, 4), sharey=True)
     for a, key, title in zip(ax, ("d51_1", "d51_2", "both"), ("D51.1: beats the baseline", "D51.2: slope in 0.8 to 1.2", "Both parts")):
         for n, mk in zip(ns, "osD"):
-            pts = sorted((r["true_edge"], r[key]) for r in res["q1"] if r["n"] == n and "shrunk" not in r["case"])
+            pts = sorted((r["true_edge"], r[key]) for r in res["q1"] if r["n"] == n and r["main"])
             a.plot(*zip(*pts), marker=mk, label=f"n = {n}")
         a.set_title(title); a.set_xlabel("true log-loss edge over the baseline"); a.grid(alpha=.3)
     ax[0].set_ylabel("pass rate"); ax[0].axhline(0.025, color="grey", ls=":", lw=1); ax[0].legend()
-    fig.suptitle("Q1: how often a model with a TRUE edge (full spread + noise) passes D51 (dotted line: 2.5%)"); fig.tight_layout(); fig.savefig(out / "sim_power.png", dpi=130); plt.close(fig)
+    fig.suptitle("Q1: how often a model with a TRUE edge (calibrated, true slope about 1) passes D51 (dotted line: 2.5%)"); fig.tight_layout(); fig.savefig(out / "sim_power.png", dpi=130); plt.close(fig)
 
     fig, ax = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
     for a, name in zip(ax, ("perfect model (true slope 1)", "overconfident (true slope 0.75)")):
