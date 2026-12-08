@@ -31,8 +31,22 @@
   5. The odds step in `nightly.yml` has `continue-on-error: true` (text check; no YAML library in the venv). PASS. Item 5 is from the Manager's V6-A4 list.
 - Result: 7 passed, 2 skipped (`.venv/bin/python -m pytest tests/test_guardrails_live.py -v`). Skips are tests 1 and 2.
 
+## DONE (V6-B2): nightly shadow step and shadow guardrails (NOT PUSHED)
+- Nightly (`.github/workflows/nightly.yml`): new step `python src/shadow_predict.py` with `continue-on-error: true`. Order is now: live_update, live_predict, shadow_predict, market morning (continue-on-error), guardrails, commit and push. Checked: the YAML parses, and a test checks the order and the flag.
+- Shadow guardrails added to `tests/test_guardrails_live.py` (4 tests):
+  1. `live/shadow_predictions.csv`: committed rows are an exact prefix of the current file (skips until committed).
+  2. Every shadow `made_at_utc` is before its game's `start_utc` (start times from predictions.csv and schedule.csv). Skips until the file exists.
+  3. No file in `src/shadow_*.py` has a write call on a line that names predictions.csv (not shadow_predictions.csv) or model_2026.json. This is a line-level check; it cannot see a write made through a variable.
+  4. Nightly order and non-blocking flag for the shadow step.
+- **Run against real files (D72 lesson):** the real repo has no `live/shadow_predictions.csv` yet, so tests 1 and 2 skip there. To test for real, I ran `src/shadow_predict.py --today 2026-12-08` in a scratch copy (not in the repo): 30 rows written (10 games x 3 models), and a rerun is the same script. Then I committed that scratch file and ran all of `tests/test_guardrails_live.py` in the copy: **13 passed, 0 skipped**.
+- Negative check: I changed one committed row in the scratch copy. Test 1 failed, as it should. Then I restored the copy.
+- Real repo: `.venv/bin/python -m pytest tests/test_guardrails_live.py -v` gives 11 passed, 2 skipped (tests 1 and 2, the shadow file).
+
+**Flag for Manager:** the nightly guardrail step has no `continue-on-error`, and it runs before the commit. So if a shadow guardrail fails on real data, the job stops before it pushes the main `live/predictions.csv`. A shadow problem could then block the main predictions. Decide whether the guardrail step should cover only the main files, or whether shadow checks should run in their own step with `continue-on-error: true`.
+- Not pushed. Waiting for Manager review.
+
 ## DOING
-- Nothing. V6-A4 done. Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
+- Nothing. V6-B2 done (local, not pushed). Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
 ## BLOCKED
 - V5-I1 (not pushed): waiting for Manager review and the B3 fix (see earlier entry).

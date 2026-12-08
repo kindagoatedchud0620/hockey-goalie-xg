@@ -99,3 +99,63 @@ def test_odds_step_cannot_block_nightly():
     odds = [s for s in steps if "market_fetch.py" in s]
     assert odds, "nightly.yml has no odds step"
     assert all("continue-on-error: true" in s for s in odds), "odds step can block nightly"
+
+
+# ---- V6-B2: shadow guardrails (D73) ----
+SHADOW = ROOT / "live" / "shadow_predictions.csv"
+SHADOW_SRC = sorted((ROOT / "src").glob("shadow_*.py"))
+MAIN_PRED = ROOT / "live" / "predictions.csv"
+SCHEDULE = ROOT / "live" / "schedule.csv"
+# the V5 files, read only. Matches predictions.csv but not shadow_predictions.csv.
+V5_NAME = re.compile(r"(?<!shadow_)predictions\.csv|model_2026\.json")
+WRITE_WORDS = ("to_csv", "to_parquet", "write_", "os.replace", "os.rename", "unlink", "remove(",
+               "mode=", "'w'", '"w"', "'a'", '"a"', "'r+'", '"r+"', "'x'", '"x"')
+
+
+def test_shadow_predictions_append_only_against_last_commit():
+    if not SHADOW.exists():
+        pytest.skip("live/shadow_predictions.csv not there yet")
+    try:
+        old = _git("show", "HEAD:live/shadow_predictions.csv")
+    except subprocess.CalledProcessError:
+        pytest.skip("live/shadow_predictions.csv not in the last commit yet")
+    assert SHADOW.read_text().startswith(old), "live/shadow_predictions.csv changed a committed row"
+
+
+def test_every_shadow_prediction_made_before_its_start():
+    if not SHADOW.exists():
+        pytest.skip("live/shadow_predictions.csv not there yet")
+    starts = []
+    for f in (MAIN_PRED, SCHEDULE):
+        if f.exists():
+            d = pd.read_csv(f)[["game_id", "start_utc"]]
+            starts.append(d)
+    assert starts, "no start times to check against"
+    start = pd.concat(starts).drop_duplicates("game_id").set_index("game_id")["start_utc"]
+    sh = pd.read_csv(SHADOW)
+    missing = sh.loc[~sh["game_id"].isin(start.index), "game_id"].tolist()
+    assert not missing, f"shadow rows with no known start time: {missing[:5]}"
+    made = pd.to_datetime(sh["made_at_utc"], utc=True)
+    st = pd.to_datetime(sh["game_id"].map(start), utc=True)
+    late = sh.loc[made >= st, "game_id"].tolist()
+    assert not late, f"shadow predictions made at or after start: {late[:5]}"
+
+
+def test_shadow_code_never_writes_v5_files():
+    # Filename check: a line that names predictions.csv or model_2026.json may not contain a write call.
+    for src in SHADOW_SRC:
+        for n, line in enumerate(src.read_text().splitlines(), 1):
+            if V5_NAME.search(line):
+                bad = [w for w in WRITE_WORDS if w in line]
+                assert not bad, f"{src.name}:{n} names a V5 file next to a write call: {bad}"
+
+
+def test_nightly_shadow_step_is_after_main_and_cannot_block():
+    text = (ROOT / ".github" / "workflows" / "nightly.yml").read_text()
+    steps = re.split(r"\n\s*- name:", text)
+    idx = {k: next(i for i, s in enumerate(steps) if k in s)
+           for k in ("src/live_predict.py", "src/shadow_predict.py", "src/market_fetch.py")}
+    assert idx["src/live_predict.py"] < idx["src/shadow_predict.py"] < idx["src/market_fetch.py"], \
+        "shadow step must run after the main prediction and before the odds step"
+    shadow = steps[idx["src/shadow_predict.py"]]
+    assert "continue-on-error: true" in shadow, "shadow step can block the nightly job"

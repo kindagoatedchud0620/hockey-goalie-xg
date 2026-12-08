@@ -29,6 +29,10 @@ jobs:
       - name: Write next-day predictions
         run: python src/live_predict.py
 
+      - name: Write shadow predictions (a shadow failure can never block the main predictions)
+        continue-on-error: true
+        run: python src/shadow_predict.py
+
       - name: Record the morning market price (odds can never block predictions)
         continue-on-error: true
         env:
