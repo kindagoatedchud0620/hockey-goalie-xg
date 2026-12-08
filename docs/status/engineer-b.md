@@ -540,6 +540,22 @@ Next: V5-I1 (workflow) after A2.
 - Tests (new): a 3-day schedule writes only today's games; a same-day rerun writes nothing and leaves the file byte-identical; next morning adds only the next day's games, with the old rows unchanged and today's finished game in the history; same-day rerun after a game finished does not crash; grade reports gaps. The five-day real-data replay (equal to the walk-forward at 1e-9) still passes.
 - Limit: a failed night is never repaired. Gaps show in the grader; the D51 pooled grade runs on the games that were predicted.
 
+## V6-C1: DONE. Simulation study (D65). `src/sim_study.py`, seed 42, 2,000 sims per cell, about 2 minutes. Information only.
+Outputs: `reports/sim_study.md` (all tables with Monte Carlo errors), `reports/sim_power.png`, `sim_slope.png`, `sim_selection.png`. Nothing in V5 live touched. 175 tests pass. A rerun gives an identical report (checked).
+**World:** truth = resampled home-fix 2025-26 walk-forward predictions (mean 0.5648, sd 0.0906). A PERFECT model's true edge over the constant baseline is only **0.0170** log loss. Bootstrap inside each sim is 500 resamples (not 2,000), for time.
+**Two things I had to decide (your call whether to change):**
+1. The brief's edge 0.02 is above a perfect model's 0.0170 in this world. For that row I stretched the world's logit spread (x1.09) until the truth's own edge is 0.02; the model is its truth. Say so in the report.
+2. "Truth shrunk toward the mean" is a quiet, efficient forecaster and gives silly power (about 100% at edge 0.005, but slope far above 1.2, so D51.2 fails 100%). I kept it as a labelled best case and added the main case: **full spread + noise** (truth plus logit noise sized to hit the target edge). Only that family is plotted.
+**Q1 power (D51.1 / both), full spread + noise:** edge 0 = 2.5% / 1.8% (n=700), 2.8% / 0.1% (2,000), 3.4% / 0.0% (2,624) [self-check: D51.1 false-pass about 2.5%, ok]. Edge 0.005: 9% / 8%, 16% / 1%, 19% / 0.3%. Edge 0.01: 24% / 24%, 52% / 17%, 68% / 14%. Perfect model (0.017): 69% / 52%, 99% / 89%, 99.6% / 93%. Edge 0.02: 79% / 63%, 99.7% / 92%, 100% / 95%.
+**Q2 slope:** a perfect model passes D51.2 only 65% (n=700), 88% (2,000), 93% (2,624) of the time (slope 2.5-97.5% range: 0.59-1.44, 0.76-1.25, 0.78-1.22). A truly overconfident model (true slope 0.75) passes 38%, 32%, 27%. [self-check: perfect slope median 1.00, ok.]
+**Q3 too many tries (independent candidates with identical expected log loss; measured minus true log loss of the chosen one):** V4 D52 (3 rungs): mean -0.0039 (n=1,312), -0.0028 (2,624); 5th percentile -0.016, -0.011. V5 keep rule (plain + 4 fixes): mean -0.0061, -0.0043; 5th percentile -0.017, -0.013. At least one fix kept when none is better: 80% (n=1,312), 79% (2,624); D52 picks a non-simplest rung 55% / 50%.
+**Plain reading:**
+- Our real edge is about 0.01 (V5 walk-forward gap 0.0134; V4 final test 0.0099). A model with a TRUE edge of 0.01 would pass D51 both parts only about 14-24% of the time. A fail does not mean no edge.
+- D51.2 is a weak test in itself: even a perfect model fails it 7% of the time at n=2,624 and 35% at n=700, and an overconfident model passes 27-38%. The slope band needs more games than the live test has to separate the two.
+- Selection noise of 0.003 to 0.006 log loss is as big as the whole fix gains in V5 (0.00018) and V4 (0.0036 for rung 2 over Elo). Read those as consistent with no difference. This is the point of D65, stated carefully below.
+**Limits (important):** the Q3 candidates here are independent noise with logit sd 0.38, much noisier than the real rungs and fixes, which are near copies of one model. So Q3 overstates the selection effect for V4 and V5; D52's 0.002 bar is small against this noise but not against real differences of 0.0001 to 0.004. Treat Q3 as an upper bound. Also: the world uses one spread (2025-26 predictions of our own model); the V5 combination step is not simulated (best single kept fix is used); bootstrap 500 not 2,000 (edge-0 D51.1 comes out 2.5% to 3.4%, slightly high at large n, probably that and the skew of the noise model).
+Open for the Manager: whether the report should state the Q1/Q2 reading above; I changed no rule.
+
 ## DOING
 - Nothing. V4-B4 final test done (D51 FAIL). Waiting for the Manager review. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 
