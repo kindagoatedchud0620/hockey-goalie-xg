@@ -62,6 +62,8 @@ The final test on 2025-26 was run once. `--reproduce` rebuilds its predictions a
 
 Full write-up, including limits: [reports/report.md](reports/report.md).
 
+![The shot flood: Leafs vs an average team, 2025-26](reports/shot_flood.gif)
+
 Short reads: [article.md](article.md) (the Leafs story, for fans) · [case-study.md](case-study.md) (approach and lessons).
 
 **Version 2:** a shooter-skill feature did not pass its pre-set rule (report section 8). Against MoneyPuck, our model scores shots less sharply but is about as well calibrated, and the goalie rankings agree closely; no Leafs verdict changes (section 9). MoneyPuck data: source MoneyPuck.com.

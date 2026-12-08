@@ -86,11 +86,11 @@ Tick when done and reviewed. Statuses live in docs/status/.
   - [x] V3-A2 Engineer A: `src/team_split.py`, table, chart, Leafs rows, tests.
   - [x] V3-I2 Intern: guardrail test on the real output (pieces add up for every team-season).
   - [x] V3-M2 Manager: review, report section 11.
-- [ ] Blender 3D sim "the shot flood". Design: D47.
-  - [ ] V3-A3 Engineer A: `src/export_sim_shots.py` → `data/processed/sim_shots.csv`.
-  - [ ] V3-B2 Engineer B: `blender/shot_flood.py`, render MP4 and GIF.
-  - [ ] V3-I4 Intern: check end card and counters against the report and the CSV.
-  - [ ] V3-M4 Manager: review frames, add GIF to article and README, push.
+- [x] Blender 3D sim "the shot flood". Design: D47.
+  - [x] V3-A3 Engineer A: `src/export_sim_shots.py` → `data/processed/sim_shots.csv`.
+  - [x] V3-B2 Engineer B: `blender/shot_flood.py`, render MP4 and GIF.
+  - [x] V3-I4 Intern: check end card and counters against the report and the CSV.
+  - [x] V3-M4 Manager: review frames, add GIF to article and README, push.
 - [x] Article. Design agreed with the user (D45).
   - [x] V3-M3 Manager: write `article.md` (fans) and `case-study.md` (recruiters), numbers copied from the report.
   - [x] V3-I3 Intern: check every number in both files against `reports/report.md`.

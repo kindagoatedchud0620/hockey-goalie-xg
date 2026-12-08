@@ -285,3 +285,10 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - Shot spots come from the raw game files (`xCoord`, `yCoord`), flipped so every shot attacks the same net, because the shots table stores only unsigned distance and angle. xG = existing `p_boost_cal`; no model is run. This reads positions only; the shot-model rule on 2025 is not affected.
 - Blender 5.3.0 (installed, free), headless script `blender/shot_flood.py`. EEVEE, 1920×1080, 30 fps, about 30 s of season plus a 5 s end card. Pucks fly from the real spot to the net in straight lines, coloured by xG, goals flash; live counters per side. On-screen note: "Shot paths are straight lines for illustration; timing compressed."
 - Outputs: `reports/shot_flood.mp4` and a short `reports/shot_flood.gif`. End card numbers must match the report (Intern check).
+
+**D48 — 2026-12-07 — V3 Blender shot flood reviewed and accepted. Version 3 done.**
+- V3-A3: `export_sim_shots.py` accepted. `shot_id` is a filtered counter, not the API event id, so A added an opt-in `keep_xy=False` flag to `parse_game` and reruns the parser for positions. Default output unchanged (test added). After A's rebuild of `shots.parquet`: 389,191 rows, 97 of 97 tests pass, rehearsal reproduces ECE 0.00523. Every exported spot matches the table's distance to 0.01 ft.
+- V3-B2: scene, MP4 (6.9 MB, 35 s) and GIF (0.77 MB) accepted. Manager checked the stills. Numbers on screen are read from data.
+- V3-I4: 0 mismatches.
+- The average group is drawn from all 2025-26 shots, so it can include shots against the Leafs (as D47 wrote it). Noted, not changed.
+- GIF added to the article and README. Every Version 3 item is done.

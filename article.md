@@ -64,6 +64,12 @@ That's the story. The shots the Leafs allow are actually *easier* than average, 
 
 **The Leafs don't have a goalie problem. They have a shots-against problem.**
 
+Here's what that looks like. Every shot on goal the Leafs allowed in 2025-26, next to an average team, on the same clock:
+
+![The shot flood: Leafs vs an average team, 2025-26](reports/shot_flood.gif)
+
+*Full 35-second video: [reports/shot_flood.mp4](reports/shot_flood.mp4). Shot paths are straight lines for illustration; timing is compressed.*
+
 ## What could be wrong
 
 - **Luck is huge.** One season is about 2,400 shots. Luck alone can move a team by roughly ±27 goals, so a real 10-goal gap could hide inside the noise. "No evidence of bad" isn't proof of "average".
