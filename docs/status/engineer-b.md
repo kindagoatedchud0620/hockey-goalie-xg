@@ -367,8 +367,44 @@ Refit on all 1312 games of 2023-24: intercept (home ice) +0.2479, home_exp +1.25
 Wrote /Users/keelthebananapeel/Downloads/Goalie XG/data/processed/pred_xg_logit.parquet
 ```
 
+## V4-B2 and V4-B3: DONE. Rung 3 (Poisson) and the 2024-25 validation comparison. Winner by D52: xG logistic (rung 2).
+Files: `src/game_poisson.py` (rung 3), `src/run_games.py` (pipeline + comparison), tests in tests/test_model_game_poisson.py (7 new, 136 pass in repo). Outputs: `data/processed/pred_poisson.parquet` (1,312 games of 2024-25), `data/processed/poisson_fits.csv` (one line per weekly fit).
+**Rung 3 as built:** regulation goals, home ~ Poisson(exp(base + home + attack[home] - defense[away])), away ~ Poisson(exp(base + attack[away] - defense[home])). Team attack and defense are partially pooled (non-centred, HalfNormal spread; priors base N(1.1, 0.5), home N(0, 0.2), spreads HalfNormal(0.3)). Regulation goals come from the final score: an OT or SO game was tied after regulation, so the winner's extra goal is taken off (asserted: every OT/SO game ties after the fix). P(home wins) = P(home goals > away goals) + P(tie) x home OT/SO win rate from the training games (that rate was 0.52 to 0.55 across the weeks; see poisson_fits.csv). 27 weekly windows (the first 7 days start at the first game, 2024-10-04); each window is predicted by a fit on every game from the start of 2023-24 up to the day before the window. Sampler: 4 chains, 1,000 tune, 1,000 draws, target_accept 0.95, seed 42.
+**Fit checks (D41 thresholds): all 27 weekly fits PASS.** 0 divergences in every fit, worst R-hat 1.0085, lowest bulk ESS 796. Nothing to post as failed. Each fit took about 3 seconds.
+**Decision I made that you may want to change (D50 did not spell it out):** your note said "past games (2023-24 and earlier)". I read it as "from 2023-24 on", the same data rung 2 uses, so the three rungs are compared on similar information. Using 2021-22 and 2022-23 too would make team strengths less current, and I did not test it (testing it on 2024-25 would be tuning). Elo does use 2021-22 onward.
+**Comparison, 2024-25 validation, 1,312 games** (baseline = 2023-24 home-win rate 0.5412; gap = baseline minus model log loss):
+| model | log loss | Brier | calibration slope | gap vs baseline (95% range) |
+|---|---|---|---|---|
+| baseline | 0.68623 | 0.24655 | | 0 |
+| Elo (rung 1) | 0.67284 | 0.24006 | 0.775 | +0.01339 (+0.00151 to +0.02634) |
+| xG logistic (rung 2) | 0.66925 | 0.23843 | 0.859 | +0.01698 (+0.00497 to +0.02844) |
+| Poisson (rung 3) | 0.66777 | 0.23765 | 1.086 | +0.01846 (+0.00901 to +0.02808) |
+**D52 rule:** xG logistic beats Elo by 0.00359 (needs 0.002) so it takes over. Poisson beats xG logistic by 0.00148 (needs 0.002) so it does NOT. **CHOSEN RUNG: xG logistic (rung 2).**
+Plain reading:
+- All three beat the constant baseline with a range clear of zero. Each step up is a small gain, as hockey is a noisy sport.
+- Poisson has the best log loss and Brier and the best calibration (slope 1.086, closest to 1). It missed the D52 bar by 0.00052. The rule was fixed before the results, so I did not bend it. With 1,312 games, a gap of 0.0015 is inside the noise.
+- Elo is the most overconfident (slope 0.775, just under the 0.8 band that D51 asks for on the final test). The xG logistic slope 0.859 is inside the band.
+- The first compare run crashed on my own check (pred_elo.parquet also holds 2023-24 games). No table was printed. I fixed the filter, then ran `run_games.py --compare-only` for the table above. The whole pipeline (build_games, Elo, xG logistic, Poisson) ran once end to end; a rerun of the full pipeline is deterministic (fixed seeds).
+- Not tuned on 2024-25. Nothing from the held-out season (results or shots) was read. No betting prices read.
+- Output of the comparison:
+```
+
+2024-25 VALIDATION, 1312 games. Baseline = 2023-24 home-win rate. gap = baseline minus model log loss (95% range).
+                   model  log_loss   brier   slope  gap_vs_baseline  gap_low  gap_high
+baseline (always 0.5412)   0.68623 0.24655     NaN          0.00000      NaN       NaN
+            Elo (rung 1)   0.67284 0.24006 0.77479          0.01339  0.00151   0.02634
+    xG logistic (rung 2)   0.66925 0.23843 0.85897          0.01698  0.00497   0.02844
+        Poisson (rung 3)   0.66777 0.23765 1.08620          0.01846  0.00901   0.02808
+
+D52 rule (simplest rung wins unless a more complex one is lower by at least 0.002):
+  xG logistic (rung 2) vs current pick Elo (rung 1): log loss lower by +0.00359 (needs 0.002) -> takes over
+  Poisson (rung 3) vs current pick xG logistic (rung 2): log loss lower by +0.00148 (needs 0.002) -> does not
+CHOSEN RUNG: xG logistic (rung 2)
+```
+Next: Manager review, then user approval for the final test (V4-B4). I will not run anything on the held-out season.
+
 ## DOING
-- V4-B1 done. Next: V4-B2 (Poisson) when assigned. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
+- V4-B1, B2, B3 done. Waiting for the Manager review (then B4, only after approval). B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 
 ## DOING
 - Nothing. B10 waits for M4/M5.
