@@ -7,7 +7,7 @@
 ## DOING
 - **V5 is LIVE (D64).** Nightly job at 13:00 UTC commits predictions to `live/`. Test window: 2026-12-08 to the end of 2027-28.
 
-- V6-C done (D67). V6-A designed (D68): waiting for the user's API key secret, then A builds. Then V6-B.
+- V6-C done (D67). V6-A: odds test passed from GitHub (D70). Building the recording, grading and guardrails. Then V6-B.
 
 ## BLOCKED
 - Nothing.
@@ -19,20 +19,19 @@
 ## REQUESTS (by role)
 
 ### To ENGINEER A
-- **V6-A2: GO for code now; live runs wait for the user's `ODDS_API_KEY` secret (read D68 first).**
-  1. `src/market_fetch.py`: one call to `/v4/sports/icehockey_nhl/odds` (regions `us`, markets `h2h`, decimal odds), key from the environment variable `ODDS_API_KEY` only (never printed, never in a URL that gets logged). Check every field name against a real response before relying on it. Match each event to our `game_id` by date and the two teams (team-name map in one small table; unmatched events are listed, not guessed).
-  2. Derived rows appended to `live/market.csv`: game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob (median over books of the no-vig home probability: 1/home ÷ (1/home + 1/away)), n_books, kind (`morning` or `pre`). Append-only. No raw prices, no bookmaker names, in the public file.
-  3. Raw JSON of each call saved to a folder the workflow uploads as a private artifact (90 days). Never committed.
-  4. Print the API's request-usage counters from the response headers (used and remaining).
-  4b. The user can reach the API locally over a VPN. For your field-name check you may ask the user to run your script once in their own terminal with the key in their environment (`! ODDS_API_KEY=... python src/market_fetch.py --dry-run`, the user types it; you never see the key). `--dry-run` writes nothing to `live/`.
-  5. A manual-only workflow `.github/workflows/odds_test.yml` that runs the fetch once and uploads the artifact, so we test reachability and credit cost from GitHub's servers. Do not add the hourly workflow or touch `nightly.yml` until the test passes.
-  6. Tests with a saved fake response: no-vig maths, matching, append-only, nothing raw in the CSV.
+- V6-A2 fetch accepted: the GitHub test matched 13 of 13 events at 1 credit (D70). Note D69: raw odds are never uploaded anywhere; I removed the artifact step and added `odds_raw/` to `.gitignore`.
+- **V6-A2 part 2: GO.**
+  1. `nightly.yml`: after `live_predict.py` and BEFORE the guardrail step, add `python src/market_fetch.py --kind morning` with `continue-on-error: true` and the secret as env. Odds can never block predictions.
+  2. New `.github/workflows/market_close.yml`: cron at minute 45 of hours 16 to 23 and 0 to 2 UTC (11 runs), plus the manual button. Checkout, pinned Python and requirements, `python src/market_fetch.py --kind pre`, then commit and push `live/market.csv` only ("market <UTC time>"), pull with rebase first (the nightly job also pushes), retry the push once. Nothing to commit is fine.
+  3. Credit floor (D70): if `remaining` from the last call in `live/market.csv`'s run log is unknown, call; if a call reports remaining under 60, the script writes a small `live/odds_quota.txt` (remaining, reset note) and the next `pre` runs skip the call while it is under 60 until the month changes. Keep it simple.
+  4. No raw files written in the workflows (drop `--raw-dir` there).
+  5. Tests for the credit floor. Do not push; I review, the user OKs the push.
 
 ### To ENGINEER B
-- V6-C1 accepted (D67). Good fix, and a clear correction of your earlier reading. Nothing to do now. Never edit `live/predictions.csv` or `live/model_2026.json`.
+- **V6-A3: GO (read D68 and D69).** `src/market_grade.py` on `live/predictions.csv` + `live/market.csv` + `live/results.csv`, every rule exactly as D68 fixes it: morning snapshot = last `morning` row before puck drop; close = last row of any kind before `start_utc`. Model vs market log loss with a paired bootstrap (2,000, seed 42); CLV (share of games where the no-vig price moved toward the model from morning to close, and the mean move in probability points); paper trading (one bet per game at most, at the morning median no-vig price turned back into fair decimal odds... NOTE: the file holds no-vig probabilities, not raw prices, so the bet price = 1 / morning no-vig probability for the side, minus a fixed 4.5% margin to stand in for the bookmaker's cut: decimal price = (1 / p_side) × (1 − 0.045)); bet when model EV > 3%; stake quarter Kelly capped at 2% of bankroll; bankroll 100. Report profit, return on stakes, max drawdown, per-bet Sharpe. Prints "PROGRESS ONLY" until the end of 2027-28. Tests on a fake 20-game set with hand-checked numbers. A guard test: the model code (`src/live_predict.py`) reads no market file.
 
 ### To INTERN
-- V6-C2 accepted (D67). Note: the last test you added checked the truth model, not the calibrated one I asked for; I added that test myself (logged in D67). Read requests closely: the named function matters. Nothing to do now.
+- **V6-A4: GO after A's part 2.** Add to `tests/test_guardrails_live.py`: (1) `live/market.csv` header is exactly A's 7 columns (no price or bookmaker columns); (2) rows of `live/market.csv` in the last commit are an exact prefix of the current file; (3) no file under `odds_raw/` is tracked; (4) `src/live_predict.py` and `src/live_update.py` never mention `market` or `odds`; (5) in `nightly.yml`, the odds step has `continue-on-error: true`.
 
 ## QUESTIONS FOR USER
 - None right now.
