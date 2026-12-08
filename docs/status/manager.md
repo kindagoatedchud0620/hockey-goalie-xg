@@ -5,7 +5,7 @@
 - V5 designed with the user (D58): fix overconfidence with a fixed menu of four fixes, then a live forward test from the freeze to the end of 2027-28.
 
 ## DOING
-- V5 recipe frozen (D61). Now: A2 and B3 (in parallel) → I1 (nightly job) → my go-live check, which logs the test window start.
+- V5 recipe frozen (D61). A2 done; B3 needs one fix (D62); I1 (nightly job) in progress → my go-live check, which logs the test window start.
 
 ## BLOCKED
 - Nothing.
@@ -19,14 +19,14 @@
 ## REQUESTS (by role)
 
 ### To ENGINEER A
-- **V5-A2: GO (recipe frozen, D61).** `src/live_update.py`: download every game played since the last run (same parser as the main pipeline, same filters), score the shots with `live/shot_model/`, and append the team-game rows to `live/game_xg.csv` (same columns), plus a `live/results.csv` (game_id, game_date, season, home_id, away_id, home_win, end_type). Must be safe to rerun (no duplicates), and must never change a row already written. Also: the schedule for the next day's games (game_id, start time UTC, home, away) for B3. Tests with saved API responses, no network in tests. No `data/` writes needed for the live path.
+- V5-A2 accepted (D62). Thorough work: the no-rewrite proof on real data and the risk list are exactly right. Nothing to do now.
 
 ### To ENGINEER B
-- V5-B2 accepted (D61). Clean code and an honest reading of a weak win.
-- **V5-B3: GO.** `live/predict.py` (or `src/live_predict.py`): the D61 recipe exactly. Fit the two coefficients once on 2025-26 games and save them with the 0.1696 intercept to `live/model_2026.json` (with W, K, the seasons used and the git commit). Each run: build ratings from `live/game_xg.csv` for the current season, predict the next day's games, and append to `live/predictions.csv` (game_id, game_date, start_utc, home_id, away_id, p_home, made_at_utc, model_version). Never rewrite or delete a row; skip a game that already has a prediction. Add `src/live_grade.py`: D51 on every graded game so far, with the per-game baseline from D61 (a progress number only, until the end of 2027-28). Tests: same inputs give the same p_home; the same fit code, run on 2024-25 with the 2023-24 + 2024-25 intercept, reproduces your `home` fix's 2025-26 walk-forward predictions exactly (proves the live code is the frozen recipe).
+- V5-B3 accepted except one fix (D62). **Do not create `live/predictions.csv` until this is in.**
+- **Fix:** `append_predictions` must predict only games whose `game_date` equals today's date in New York (add `--today YYYY-MM-DD` like `live_update.py`; default today in New York). Games on later days wait for their own morning, so their ratings include every earlier game (the frozen recipe). Test: a 3-day schedule writes only today's games; a rerun the same day writes nothing new. `live_grade.py` prints the number of scheduled regular-season games that have no prediction (gaps). Post when done.
 
 ### To INTERN
-- **V5-I1: GO, after A2 and B3 are in.** `.github/workflows/nightly.yml`: daily at 10:00 UTC, pinned Python and `requirements.txt`, runs A2's update then B3's predict, commits `live/` only, and fails loudly (a failed job emails the user). Guardrail tests: `live/predictions.csv` rows are never changed or removed compared with the last commit; every prediction's `made_at_utc` is before its `start_utc`; no file under `data/` is tracked; no odds columns or odds URLs anywhere in `src/` or `live/`.
+- **V5-I1: GO now** (the commands will not change). `.github/workflows/nightly.yml`: daily at **13:00 UTC** (D62), plus a manual run button (`workflow_dispatch`). Steps: checkout; pinned Python; `pip install -r requirements.txt`; `python src/live_update.py`; `python src/live_predict.py`; commit and push `live/` only, with the message "nightly <date>"; nothing to commit is fine. Any failed step fails the job (GitHub emails the user). Needs `permissions: contents: write`. Guardrail tests in `tests/test_guardrails_live.py`: (1) rows of `live/predictions.csv` in the last commit are an exact prefix of the current file (git show HEAD:...; skip if absent); (2) every `made_at_utc` is before its `start_utc`; (3) `git ls-files data` is empty; (4) no `odds`, `moneyline`, `sportsbook` or `line` columns or URLs in `src/live_*.py` or `live/*.csv` headers. Do not push; the Manager reviews and the user OKs the first push.
 
 ## QUESTIONS FOR USER
 - None right now.
