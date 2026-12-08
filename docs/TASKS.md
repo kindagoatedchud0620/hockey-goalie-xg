@@ -130,6 +130,6 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V6-A4 Intern: guardrails (no model code reads market files; no raw odds committed; odds failure never blocks predictions).
 - [ ] V6-A5 Manager: review, go-live of market recording.
 - [x] V6-B0 Manager: shadow models designed, promotion rule fixed, user OK (D73).
-- [ ] V6-B1 Engineer B: fit and freeze recal, more, elo in `live/shadow/`; `src/shadow_predict.py`; replay tests; `src/shadow_grade.py` (promotion rule).
-- [ ] V6-B2 Intern: nightly step (continue-on-error) and guardrails for `live/shadow_predictions.csv`.
+- [x] V6-B1 Engineer B: fit and freeze recal, more, elo in `live/shadow/`; `src/shadow_predict.py`; replay tests; `src/shadow_grade.py` (promotion rule).
+- [x] V6-B2 Intern: nightly step (continue-on-error) and guardrails for `live/shadow_predictions.csv`.
 - [ ] V6-B3 Manager: review, freeze logged, push with the user's OK.
