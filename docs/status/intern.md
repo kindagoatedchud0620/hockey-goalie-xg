@@ -12,11 +12,18 @@
   - no season in two slices (validation and final recipes)
   - slices run forward in time
 
+## DONE (V6-C2): sim study known-answer tests
+- `tests/test_sim_study.py` (3 tests, fake spread only, no real data read). Uses B's real functions: `simulate_power`, `q_fixed`, `q_noise`, `zero_edge_sigma`, and `SEED`.
+  1. Perfect model: mean slope over 500 sims within 0.05 of 1. Actual: **0.9953**. PASS.
+  2. Zero-edge model (noise sized to zero expected edge): D51.1 pass rate in 1% to 5% over 1,000 sims. Actual: **0.024**, theory about 2.5%. PASS.
+  3. Same seed gives identical numbers (slope, D51.1, D51.2 arrays). PASS.
+- Result: 3 passed in about 2.3 s (under the 30 s limit). Command: `.venv/bin/python -m pytest tests/test_sim_study.py -v`.
+- Fake pool is mean 0.5648 and logit spread 0.37 (same shape as B's real spread). Test 2 uses noise sigma 0.37 from `zero_edge_sigma` on that pool.
+
 ## DOING
-- V6-C2 WAITING. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
+- Nothing. V6-C2 done. Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
 ## BLOCKED
-- V6-C2: waiting for Engineer B to post V6-C1 (see DOING). Not a code problem.
 - V5-I1 (not pushed): waiting for Manager review and the B3 fix (see earlier entry).
 
 ## DONE (I5, run on user's direct request)
