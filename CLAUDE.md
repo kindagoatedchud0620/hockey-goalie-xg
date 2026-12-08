@@ -36,6 +36,7 @@ Read these first, every session:
 - MVP means: shots table, three models, calibration test, goalie ranking, Leafs result, README and report.
 - Version 2: shooter-skill experiment, MoneyPuck comparison.
 - Version 3: goalie vs defense split, hierarchical model, Blender sim, article.
+- Version 4: game win-probability model, first step toward an NHL moneyline predictor (D49 to D51). Betting odds are never model input. The game model's 2025-26 final test is touched once, after the user's approval.
 
 ## Tech stack
 Python, `requests`, `pandas`, `numpy`, `pyarrow`, `scikit-learn`, `lightgbm`, `matplotlib`, `scipy`. `PyMC` only in Version 3. Git and a public GitHub repo are the deliverable.

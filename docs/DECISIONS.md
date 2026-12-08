@@ -292,3 +292,23 @@ Follow-ups before the report (A9): put the 3-season combined row in the script o
 - V3-I4: 0 mismatches.
 - The average group is drawn from all 2025-26 shots, so it can include shots against the Leafs (as D47 wrote it). Noted, not changed.
 - GIF added to the article and README. Every Version 3 item is done.
+
+## VERSION 4: GAME WIN-PROBABILITY MODEL
+
+**D49 — 2026-12-07 — Direction: this project becomes the base of an NHL moneyline predictor.**
+The user's goal is to master probability and statistics and later build a full-scale moneyline predictor. Focus areas: prediction and forecasting, plus engineering and reproducibility. First step (agreed): a game win-probability model. Betting odds are not used in this step, and never as model input.
+
+**D50 — 2026-12-07 — V4 design, agreed with the user (all choices A).**
+- **Target:** home team wins, including overtime and shootout (how a moneyline settles). Regular season, 2021-22 to 2025-26.
+- **No time travel:** every input for a game uses only games on earlier dates. A test changes all future results and checks that the prediction does not move. Past-game xG comes from a shot model that never saw the game being predicted.
+- **Ladder:** (1) Elo, with K, home bonus and between-season reset fitted on 2021-22 and 2022-23 only; (2) rolling xG for/against ratings, shrunk toward average early in the season, plus logistic regression; (3) Bayesian Poisson (PyMC): attack and defense per team, refitted weekly on past games, tied scores go to overtime at the home overtime win rate learned from past games.
+- **Splits:** fit on 2023-24, validate on 2024-25 (all choices, including the best rung). Final test once on 2025-26 with the chosen recipe refitted on 2023-24 + 2024-25; the other rungs are reported too. Then a live forward test on 2026-27, predictions written before games, graded after the season.
+- **2025-26 note:** the game model has never used 2025-26 game results. The shot model's one final test used 2025-26 shots; that is disclosed in the report. The game-model final test on 2025-26 needs the user's approval, logged here first.
+
+**D51 — 2026-12-07 — V4 pass line, written BEFORE anyone touches 2025-26 games. Never moved afterward.**
+On the 2025-26 final test, the chosen model must meet BOTH:
+1. **Beats the baseline:** log loss lower than always predicting the league home-win rate (that rate taken from the training games), AND the 95% bootstrap range (2,000 resamples of games, seed 42) of (baseline log loss − model log loss) is entirely above 0.
+2. **Honest confidence:** calibration slope between 0.8 and 1.2 inclusive. Slope = the coefficient from a logistic regression of the outcome on the model's log-odds (with an intercept).
+
+**D52 — 2026-12-07 — V4 rung choice rule (fixed before validation results).**
+On 2024-25 validation, pick the rung with the lowest log loss. A more complex rung is picked over a simpler one only if its log loss is lower by at least 0.002; otherwise the simpler rung wins (Elo < xG logistic < Poisson in complexity).
