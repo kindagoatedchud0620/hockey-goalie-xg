@@ -45,8 +45,21 @@
 **Flag for Manager:** the nightly guardrail step has no `continue-on-error`, and it runs before the commit. So if a shadow guardrail fails on real data, the job stops before it pushes the main `live/predictions.csv`. A shadow problem could then block the main predictions. Decide whether the guardrail step should cover only the main files, or whether shadow checks should run in their own step with `continue-on-error: true`.
 - Not pushed. Waiting for Manager review.
 
+## DONE (D-I1): Pages build and deploy in nightly, dashboard build tests (NOT PUSHED)
+- Checked the Pages actions in the official GitHub docs (Context7, `/websites/github_en_pages`): `actions/upload-pages-artifact@v4` and `actions/deploy-pages@v4`. Deploy needs `pages: write` and `id-token: write` and the `github-pages` environment. Used exactly those.
+- `nightly.yml`: top-level permissions now include `pages: write` and `id-token: write`. The job has `environment: github-pages`. After "Commit and push live/ only", three steps, all `continue-on-error: true`: build (`python src/dashboard.py --out site`), upload-pages-artifact (path `site`), deploy-pages. Parsed with PyYAML: all three flagged.
+- Note: I did NOT add `actions/configure-pages`. The Manager's spec did not list it. It is optional in the docs. Say if you want it.
+- Note: `site/` is in .gitignore (checked).
+- `tests/test_dashboard.py` (3 tests), temp folders only, the real `live/` is only copied:
+  1. Empty `live/`: builds, `index.html` has PROGRESS ONLY.
+  2. One day of the real `live/` (first game day only): builds, PROGRESS ONLY.
+  3. Fake 200 games (synthetic predictions, results, market and shadow rows, real model files): builds, PROGRESS ONLY, and shows "200 graded games".
+  Each also checks that no section failed. `build()` turns a failed section into the text "could not be built" instead of crashing, so this check is what makes the tests real.
+- Result: `tests/test_guardrails_live.py` + `tests/test_dashboard.py`: all pass (run them together). Builds take under 1 second each.
+- Not pushed. Waiting for Manager review.
+
 ## DOING
-- Nothing. V6-B2 done (local, not pushed). Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
+- Nothing. D-I1 done (local, not pushed). Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
 ## BLOCKED
 - V5-I1 (not pushed): waiting for Manager review and the B3 fix (see earlier entry).

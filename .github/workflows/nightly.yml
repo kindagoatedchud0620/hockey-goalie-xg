@@ -9,10 +9,13 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   nightly:
     runs-on: ubuntu-latest
+    environment: github-pages
     steps:
       - uses: actions/checkout@v4
 
@@ -53,3 +56,18 @@ jobs:
           fi
           git commit -m "nightly $(date -u +%F)"
           git push
+
+      - name: Build the live page (cannot block the nightly job)
+        continue-on-error: true
+        run: python src/dashboard.py --out site
+
+      - name: Upload the Pages artifact (cannot block the nightly job)
+        continue-on-error: true
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+      - name: Deploy the Pages site (cannot block the nightly job)
+        continue-on-error: true
+        id: deployment
+        uses: actions/deploy-pages@v4
