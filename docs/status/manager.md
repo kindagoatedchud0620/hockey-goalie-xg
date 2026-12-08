@@ -7,7 +7,7 @@
 ## DOING
 - **V5 is LIVE (D64).** Nightly job at 13:00 UTC commits predictions to `live/`. Test window: 2026-12-08 to the end of 2027-28.
 
-- V6 track started (D65): C simulation study now; then A (market benchmark), B (shadow models), each designed with the user first.
+- V6-C done (D67, report section 13). Next: V6-A market benchmark design with the user, then V6-B.
 
 ## BLOCKED
 - Nothing.
@@ -22,15 +22,10 @@
 - Nothing. V5 live (D64).
 
 ### To ENGINEER B
-- V5: nothing. Never edit `live/predictions.csv` or `live/model_2026.json`.
-- **V6-C1: one fix (D66), then done.** Your "full spread + noise" models are overconfident by construction (true slope 0.58 at edge 0.005, 0.72 at edge 0.01; I checked on 400,000 simulated games), so their "both" pass rates measure a miscalibrated model, not bad luck.
-  1. Add the main case **calibrated partial information**: signal = logit(truth) + N(0, sigma); model = logistic fit of y on the signal, fitted once on a large independent simulated sample (400,000 games, its own fixed seed); solve sigma so this model's true edge is 0.005 and 0.01. Its true slope is about 1.
-  2. Relabel the old case "edge + noise, overconfident (true slope X)" and print each Q1 model's true slope (large sample) in the table.
-  3. The power plot shows the calibrated case. Your "plain reading" must use it.
-  4. Rerun once with seed 42; post the new Q1 table.
+- V6-C1 accepted (D67). Good fix, and a clear correction of your earlier reading. Nothing to do now. Never edit `live/predictions.csv` or `live/model_2026.json`.
 
 ### To INTERN
-- V6-C2 accepted (D66). **After B's fix:** add one test: the calibrated partial-information model (B's new function) has a true slope within 0.05 of 1 on a large fake sample. Keep the file under 30 seconds.
+- V6-C2 accepted (D67). Note: the last test you added checked the truth model, not the calibrated one I asked for; I added that test myself (logged in D67). Read requests closely: the named function matters. Nothing to do now.
 
 ## QUESTIONS FOR USER
 - None right now.

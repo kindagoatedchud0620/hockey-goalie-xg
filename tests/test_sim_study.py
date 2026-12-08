@@ -50,3 +50,10 @@ def test_honest_model_slope_about_one_at_full_size():
     rng = np.random.default_rng(ss.SEED)
     _, _, slopes = ss.simulate_power(rng, pw, n=2624, nsim=1000, make_q=ss.q_fixed(pw), boot=False)
     assert abs(float(np.median(slopes)) - 1.0) < 0.02, f"median slope {np.median(slopes):.4f}"
+
+
+def test_calibrated_partial_information_model_true_slope_about_one():
+    # D66: the main power case must be an honest (calibrated) model.
+    pw = _fake_pool()
+    sg, ab = ss.calibrated_for_edge(pw, 0.005)
+    assert abs(ss.true_slope(pw, ss.q_calibrated(sg, ab)) - 1.0) < 0.05

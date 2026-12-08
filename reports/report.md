@@ -287,6 +287,38 @@ The user approved the test after a rehearsal reproduced the validation numbers e
 
 **What it means:** the model picks winners a little better than a coin weighted to the home team, but its probabilities are not honest enough to bet with. A moneyline model lives on honest probabilities, so **this is not ready for betting**, and the test says so before any money could be lost. Likely causes (untested guesses): one season of fit data, ratings that reset every season, and a home-ice edge that shrank.
 
+## 13. Is the edge real? A simulation study
+
+A quant's first rule for any backtest: before trusting a test, check it in a world where you already know the answer (D65, D66). We built that world: each game's TRUE home-win chance is drawn from the spread of our real 2025-26 predictions, games are played out by computer thousands of times (seed 42, 2,000 simulations per setting), and every model is scored with the same code and the same pass line (D51) as the real tests. Full tables: `reports/sim_study.md`.
+
+**1. Hockey games are close to coin flips.** Even a perfect model, one that knows every game's true chance, beats "always pick the home team" by only **0.017** in log loss. Our models' real edge, about 0.010 to 0.013, is over half of that ceiling.
+
+**2. Power: does an honest model with a real edge pass the pass line?** For a calibrated model (it knows part of the truth and is honest about how much):
+
+| true edge | 700 games | 2,000 games | 2,624 games |
+|---|---|---|---|
+| 0 (no edge) | 2% | 0% | 0% |
+| 0.005 | 1% | 44% | 58% |
+| 0.010 | 24% | 77% | 85% |
+| 0.017 (perfect) | 52% | 89% | 93% |
+
+![power](sim_power.png)
+
+- With about 2,000 live games, a real 0.01 edge passes about three times in four. **A fail is not proof of no edge; a pass is strong evidence of one** (a no-edge model passes almost never).
+- At 700 games (one half-season), even a perfect model fails half the time. That is why the live test runs to 2028 (D58), and why the April 2027 check is a progress report, not a grade.
+
+**3. The slope check is a weak test on its own.** At 2,624 games a perfectly honest model still fails the 0.8 to 1.2 band 7% of the time, and a truly overconfident model (slope 0.75) slips through 27% of the time. The V4 final-test slope (0.74) is real evidence of overconfidence; the V5 walk-forward slope (0.795) is not distinguishable from 0.8.
+
+![slope](sim_slope.png)
+
+**4. Too many tries.** When several equally good models are compared and the best-looking one is picked, the winner looks better than it is: by about 0.003 to 0.006 in log loss on average with our rules, more than every gain we chose a model on (V4: 0.0036; V5: 0.0002). This is an upper bound (our simulated candidates differ more than real near-copies do), but the lesson stands: those choices were consistent with luck. Quants correct for this the same way (the "deflated Sharpe ratio").
+
+![selection](sim_selection.png)
+
+**One mistake, caught and fixed:** the first version built its "real edge" models by adding noise to the truth, which secretly made them overconfident (true slope 0.58 to 0.72), so they failed the slope check for a real reason. The calibrated models above fix that (true slope 1.00). Both versions are in the full tables.
+
+Limits: one world (our own 2025-26 spread); 500 bootstrap resamples inside each simulation (the real tests use 2,000); the zero-edge false-pass rate comes out 2.5% to 3.4%, close to the 2.5% theory says. Information only: no rule or pass line was changed because of these results.
+
 ## How to reproduce
 
 ```bash
@@ -309,6 +341,7 @@ python src/hier_prediction_check.py   # its 2025-26 prediction test
 python src/team_split.py           # Version 3 goalie vs defense split
 python src/run_games.py            # Version 4 game models, 2024-25 validation
 python src/final_test_games.py --rehearsal   # repeats the validation; never loads 2025-26
+python src/sim_study.py            # V6 simulation study (about 3 minutes, seed 42)
 pytest
 ```
 
