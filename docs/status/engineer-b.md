@@ -480,6 +480,49 @@ REFERENCE ROW (pooled 2624 games): log loss 0.67742 (baseline 0.69085), Brier 0.
 Plain reading: pooled slope 0.791 is just under the 0.8 band edge and the 95% range of the gap is above 0 (+0.0057 to +0.0212). 2025-26 alone: slope 0.809, gap range barely above 0 (+0.0003). This is the reference the four fixes must beat on pooled log loss AND |slope - 1|.
 Note: in this walk-forward the 2025-26 plain model is fitted on 2024-25 only (D59), so its numbers differ from the V4 final test (fitted on 2023-24 + 2024-25, slope 0.741). That is by design (that is fix 3).
 
+## V5-B2: DONE. Four fixes, each run once. Kept: only "moving home ice". FINAL RECIPE = xG logistic (W=40, K=20) + fix 4.
+Files: `src/v5_fixes.py`, tests/test_model_v5_fixes.py (9 new; 157 pass in repo). `src/v5_walkforward.py` got two small additions (`carry_ratings`, and `Context` fields `F_carry`, `all_games`); the plain reference numbers are unchanged. One command, one run: `python src/v5_fixes.py`. Table saved to `data/processed/v5_fixes_table.csv` (not in git). Nothing retuned: W, K, carry 0.5, two-season home window all fixed. I did not rerun after seeing the numbers.
+How each fix is built (D59):
+- recal: logistic of outcome on logit(p). 2024-25: fitted on the second half of 2023-24 (by date; the plain model fitted on the first half predicts it). 2025-26: fitted on the plain model's 2024-25 walk-forward predictions.
+- carry: at season start rating = 0.5 x last season's final rating + 0.5 x league average, as extra shrinkage prior (rate += 0.5*K*(last season's final deviation from the league mean)/(games+K)); K lets this season's games take over. Last season's final rating uses only that season's games. No effect in 2023-24 (nothing earlier with honest xG).
+- more: logistic fitted on every earlier season with honest xG (2025-26: 2023-24 + 2024-25; 2024-25 same as plain).
+- home: intercept fixed at logit(home-win rate of the two most recent full seasons before S) (2022-23 + 2023-24 for 2024-25; 2023-24 + 2024-25 for 2025-26); only the two xG coefficients are fitted.
+Table (pooled 2,624 games; keep = log loss lower AND |slope-1| smaller than plain):
+| recipe | log loss | Brier | slope | |slope-1| | gap vs baseline (95% range) | keep |
+|---|---|---|---|---|---|---|
+| plain (reference) | 0.67742 | 0.24236 | 0.791 | 0.209 | +0.01343 (+0.00566 to +0.02119) | |
+| recal | 0.67880 | 0.24303 | 0.826 | 0.174 | +0.01205 (+0.00452 to +0.01941) | no (log loss worse) |
+| carry | 0.67884 | 0.24304 | 0.714 | 0.286 | +0.01201 (+0.00359 to +0.02025) | no (both worse) |
+| more | 0.67666 | 0.24200 | 0.787 | 0.213 | +0.01419 (+0.00617 to +0.02216) | no (log loss better, slope slightly worse) |
+| home | 0.67724 | 0.24228 | 0.795 | 0.205 | +0.01361 (+0.00589 to +0.02129) | KEEP |
+Combination: only one fix kept, so no combination was run (rule: "one fix kept: it is the recipe").
+**FINAL RECIPE: xG logistic, W=40, K=20, home term = logit of the home-win rate of the two most recent full seasons (fixed offset). Pooled walk-forward: log loss 0.67724, slope 0.795, gap +0.01361 (95% range +0.00589 to +0.02129).**
+Plain reading, facts only:
+- The kept fix wins by a hair: log loss lower by 0.00018, slope closer to 1 by 0.004. That is far inside the noise of 2,624 games. It passes the D58 rule as written; it is not strong evidence that moving home ice helps.
+- The pooled slope of the final recipe is 0.795, still just under the 0.8 band edge. By per-season slope: 2024-25 0.860, 2025-26 0.804. On this walk-forward the live pass line D51.2 would be borderline; nothing here fixes the overconfidence.
+- Recalibration did what it should on slope (0.826; 2025-26 alone 0.943) but cost log loss (0.00138 worse), so it fails the rule. 'more' is best on log loss (0.67666) but its slope is a touch worse and, in 2025-26 alone, 0.741. Carry hurts both.
+- The final recipe's home offset for the live model is not fixed yet: at the freeze the Manager/A choose which two full seasons are used (the same rule gives 2024-25 and 2025-26 for the live season 2026-27).
+Full output:
+```
+V5-B2, walk-forward 2024-25 + 2025-26 pooled (2624 games). Keep = pooled log loss lower AND |slope - 1| smaller than plain.
+           recipe  log_loss   brier   slope     gap  gap_low  gap_high  abs_slope_minus_1 kept
+plain (reference)   0.67742 0.24236 0.79066 0.01343  0.00566   0.02119            0.20934     
+       fix: recal   0.67880 0.24303 0.82637 0.01205  0.00452   0.01941            0.17363     
+       fix: carry   0.67884 0.24304 0.71368 0.01201  0.00359   0.02025            0.28632     
+        fix: more   0.67666 0.24200 0.78744 0.01419  0.00617   0.02216            0.21256     
+        fix: home   0.67724 0.24228 0.79473 0.01361  0.00589   0.02129            0.20527 KEEP
+
+Kept fixes: ['home']
+Decision: one fix kept: it is the recipe
+FINAL RECIPE: xG logistic, W=40, K=20, fixes = ['home']
+Final recipe pooled: log loss 0.67724, slope 0.795, gap +0.01361 (+0.00589 to +0.02129)
+  recal: per season 2024 slope 0.863, 2025 slope 0.943
+  carry: per season 2024 slope 0.749, 2025 slope 0.773
+  more: per season 2024 slope 0.859, 2025 slope 0.741
+  home: per season 2024 slope 0.860, 2025 slope 0.804
+```
+Waiting for the Manager (V5-M1: review and log the freeze).
+
 ## DOING
 - Nothing. V4-B4 final test done (D51 FAIL). Waiting for the Manager review. B tasks (B1-B11, V2-B1/B2, V3-B1/B2) all done. Waiting for Manager review.
 
