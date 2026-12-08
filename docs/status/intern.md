@@ -13,7 +13,11 @@
   - slices run forward in time
 
 ## DOING
-- Nothing. V5-I1 done locally, NOT pushed. Waiting for Manager review and the B3 fix.
+- V6-C2 WAITING. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
+
+## BLOCKED
+- V6-C2: waiting for Engineer B to post V6-C1 (see DOING). Not a code problem.
+- V5-I1 (not pushed): waiting for Manager review and the B3 fix (see earlier entry).
 
 ## DONE (I5, run on user's direct request)
 - `.venv/bin/python src/check_shots.py`, exit code 0. Output exactly as printed:
