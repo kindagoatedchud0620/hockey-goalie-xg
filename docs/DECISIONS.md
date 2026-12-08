@@ -387,3 +387,14 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - The user approved the push and the hand-started first run. Pushed at 81ec4fb. Manual run 48072708720: every step passed, guardrails included. Bot commit 45796e2 at 2026-12-08T13:41:32Z holds 10 predictions for 2026-12-08 games (earliest puck drop 2026-12-09T00:00:00Z), model v5-2026. The probabilities equal the Manager's dry run to 6 decimals.
 - **The V5 live test window is every regular-season game from 2026-12-08 to the end of the 2027-28 regular season** whose prediction is in git before its start time. Graded once, at the end, on D51 (pooled), with the D61 baselines. Games before 2026-12-08 are not graded. Missed days are gaps, reported, never filled.
 - Next Manager checkpoints: April 2027 progress report (not a grade); September 2027 refit (`model_2027.json`, same code, D61).
+
+## VERSION 6 TRACK (while V5 runs live): C simulation study, then A market benchmark, then B shadow models
+
+**D65 — 2026-12-08 — User's framing and order. V6-C design agreed (choice A).**
+- The user is an aspiring quant and wants this project to use the methods quants use. Order agreed: C (simulation study) first, then A (record market odds as a benchmark, paper trading), then B (shadow models). A and B get their own design and approval before any build. **Nothing in V6 touches the live V5 model, `live/model_2026.json`, `live/predictions.csv` or the V5 grade.**
+- **V6-C: "is the edge real?" simulation study.** A known "true world": true per-game home-win probabilities drawn by resampling the real 2025-26 walk-forward predictions (the realistic spread). A model with a chosen true edge or a chosen true slope is built on top; outcomes are drawn from the truth; the D51 checks and `game_eval.py` are applied exactly as in the real tests. Three questions:
+  1. **Power:** pass rate of D51 (both parts, and each part alone) for true log-loss edges 0.005, 0.01, 0.02 over the baseline, at 700, 2,000 and 2,624 games.
+  2. **Slope check:** how often a perfectly calibrated model (true slope 1) fails the 0.8 to 1.2 band, and how often a truly overconfident one (true slope 0.75) passes, at the same sizes.
+  3. **Too many tries:** run the V4 selection (3 rungs, D52 rule) and the V5 selection (4 fixes, D58 keep rule) on candidates with NO real difference; report how much better the chosen one looks than its true value, on average and at the 95th percentile.
+- Rules: one script, fixed seed, at least 2,000 simulations per cell (reported with its Monte Carlo error), no real outcomes used except the 2025-26 prediction spread. Self-checks: a perfect model's slope has mean about 1; the no-edge pass rate of D51.1 is about 2.5% (one-sided 95% range).
+- Report: a short section with 2 or 3 plots. The results are information only; no pass line or rule of V5 is changed because of them.

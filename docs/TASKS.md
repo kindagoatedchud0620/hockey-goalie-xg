@@ -117,3 +117,11 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V5-B3 Engineer B: `live/predict.py`: ratings state update and next-day predictions, append-only.
 - [x] V5-I1 Intern: GitHub Actions workflow (nightly), and guardrails (append-only, made before start time, no odds, nothing in `data/` tracked).
 - [ ] V5-M2 Manager: go-live check, then the April 2027 progress report.
+
+## VERSION 6 TRACK (D65): C simulation study, then A market benchmark, then B shadow models
+
+- [ ] V6-C1 Engineer B: `src/sim_study.py`, questions 1 to 3 of D65, one seed, tables and 2 to 3 plots in `reports/`.
+- [ ] V6-C2 Intern: `tests/test_sim_study.py`, the known-answer checks (perfect slope about 1; no-edge D51.1 pass about 2.5%; same seed gives the same numbers).
+- [ ] V6-C3 Manager: review, report section.
+- [ ] V6-A Manager: design the market benchmark (needs a free odds source, terms checked) and get the user's OK.
+- [ ] V6-B Manager: design the shadow models and get the user's OK.
