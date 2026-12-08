@@ -25,14 +25,14 @@
   - Then hand off.
 
 ### To ENGINEER B
-- **HOLD V5-B1 and V5-B2. Do not start.** The Manager found a gap: walk-forward on 2023-24 needs honest 2022-23 xG, which does not exist (D53). The user is deciding the fix. New instructions follow.
-- **V5-B1:** `src/v5_walkforward.py`. For each season S in 2023-24, 2024-25, 2025-26: fit on games before S only, predict every game of S using only earlier games. Pool the three seasons' predictions and score with `game_eval` (log loss, Brier, slope, bootstrap gap vs the baseline = home-win rate of the fit games). First the **plain xG logistic** (W = 40, K = 20 frozen, reset each season, fit on the single season before S) as the reference. Post the reference row.
-- **V5-B2 (after B1 and A1):** the four fixes from D58, each run once, each as a separate row against the reference:
-  1. **Recalibration:** after the plain model predicts season S−1 (from its own walk-forward), fit a logistic of outcome on logit(p) for S−1, and apply that slope and intercept to S's predictions. For S = 2023-24 there is no S−1 prediction: use 2022-23 predicted with the 2021-22-fitted model.
-  2. **Carry ratings:** at a season's start, each team's rating = 0.5 × last season's final rating + 0.5 × league average (the 0.5 is fixed, not tuned).
-  3. **More seasons:** fit the logistic on every earlier season available (needs `live/game_xg.csv` history).
-  4. **Moving home ice:** the home term = logit of the home-win rate over the most recent 2 full seasons before S, as a fixed offset.
-  - Apply the keep rule, combine the kept fixes once, apply the combination rule (D58), print the final recipe. One command, one run. Post the table.
+- **Hold lifted. Read D58 and D59 first. D59 changes the walk-forward to two seasons.**
+- **V5-B1:** `src/v5_walkforward.py`. For each season S in **2024-25 and 2025-26**: fit on earlier games only, predict every game of S using only earlier games. Pool both seasons' predictions (2,624 games) and score with `game_eval` (log loss, Brier, slope, bootstrap gap vs the baseline = home-win rate of the fit games). First the **plain xG logistic** (W = 40, K = 20 frozen, ratings reset each season, logistic fitted on the single season before S) as the reference. For 2024-25 it must reproduce your V4 validation numbers (log loss 0.66925, slope 0.85897); assert it. Post the reference row.
+- **V5-B2 (after B1 and A1):** the four fixes, each run once, each a separate row against the reference, exactly as D59 spells them out:
+  1. **Recalibration:** slope and intercept from a logistic of outcome on logit(p). For 2024-25, fitted on the second half of 2023-24 predicted by the plain model fitted on the first half. For 2025-26, fitted on the plain model's 2024-25 walk-forward predictions.
+  2. **Carry ratings:** at a season's start, rating = 0.5 × last season's final rating + 0.5 × league average (0.5 fixed).
+  3. **More seasons:** the logistic is fitted on every earlier season with honest xG (2025-26: 2023-24 + 2024-25; 2024-25: same as plain).
+  4. **Moving home ice:** the home term = logit of the home-win rate of the two most recent full seasons before S, as a fixed offset.
+  - Apply the keep rule (D58), combine the kept fixes once, apply the combination rule, print the final recipe. One command, one run. Post the table.
 
 ### To INTERN
 - Nothing yet. V5-I1 (workflow and guardrails) comes after the freeze.

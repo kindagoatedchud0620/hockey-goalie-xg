@@ -110,7 +110,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 ## VERSION 5: CALIBRATED GAME MODEL AND LIVE TEST (D58)
 
 - [ ] V5-A1 Engineer A: game-level xG history for 2021-22 to 2025-26 (`live/game_xg.csv`), and the frozen live shot model (train 2023+2024, cal 2025) saved in `live/`.
-- [ ] V5-B1 Engineer B: walk-forward harness (2023-24, 2024-25, 2025-26 pooled) and the plain xG logistic as the reference.
+- [ ] V5-B1 Engineer B: walk-forward harness (2024-25 and 2025-26 pooled, D59) and the plain xG logistic as the reference.
 - [ ] V5-B2 Engineer B: the four fixes, each run once; keep rule; combination once; post the table.
 - [ ] V5-M1 Manager: review, log the freeze.
 - [ ] V5-A2 Engineer A: live pipeline: download yesterday's games, parse, add xG, update `live/` history.

@@ -347,3 +347,12 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - **Live test:** every regular-season game from the day after the freeze to the end of 2027-28 (about 2,000 games). **Pass line = D51 unchanged**, pooled over all test games: (1) log loss below the baseline with the 95% bootstrap range (2,000 resamples, seed 42) of the gap above 0; (2) calibration slope 0.8 to 1.2 inclusive. Baseline = home-win rate of the seasons the frozen model is fitted on, fixed at the freeze. One automatic refit in September 2027 with the same frozen recipe, adding 2026-27. April 2027: progress report, not a grade.
 - **Nightly job:** GitHub Actions (free for public repos). Downloads yesterday's games, parses, updates ratings, predicts the next day's games, appends to an append-only predictions file (game, p_home, made_at, model_version), commits. Git timestamps prove every prediction came before puck drop. A failed job emails the user. Small `live/` folder in git (frozen shot model, ratings state, game-level history, predictions); raw data stays out of git.
 - Betting odds are never model input.
+
+**D59 — 2026-12-08 — Correction to D58: walk-forward over TWO seasons (user chose A).**
+- Gap found by the Manager after D58 was approved: walk-forward on 2023-24 needs honest 2022-23 game xG, and none exists (every model that scored 2022 shots trained on them; D53). D58's "three seasons, about 3,900 games" is replaced.
+- **Walk-forward seasons: 2024-25 and 2025-26 (2,624 games), pooled.** 2023-24 is the first fit season, as in V4. Honest game xG exists for 2023-24 to 2025-26 only.
+- Fix 1 (recalibration) for 2024-25: the slope and intercept come from the second half of 2023-24 (by date), predicted by the plain model fitted on the first half of 2023-24. For 2025-26: from the plain model's 2024-25 walk-forward predictions.
+- Fix 3 (more seasons) for 2024-25 is the same as the plain model (only 2023-24 has honest xG); for 2025-26 it fits on 2023-24 + 2024-25.
+- Fix 2 (carry ratings) for 2024-25 carries 2023-24's final ratings; it has no effect on 2023-24.
+- Fix 4 (moving home ice) uses the most recent 2 full seasons' home-win rate from games data (2022-23 and 2023-24 for 2024-25; 2023-24 and 2024-25 for 2025-26). Results are honest; only xG had the gap.
+- Everything else in D58 is unchanged, including the keep rule and the live pass line.
