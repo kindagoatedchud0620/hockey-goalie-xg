@@ -27,10 +27,9 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game_eval as ev
+from market_fetch import MARKET_COLS  # one source of truth for the file layout (D71)
 
 LIVE = Path(__file__).resolve().parent.parent / "live"
-MARKET_COLS = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob", "n_books", "kind",
-               "home_med_price", "away_med_price"]
 MIN_EV = 0.03
 KELLY_FRACTION = 0.25
 STAKE_CAP = 0.02
@@ -44,7 +43,7 @@ def load(live=LIVE):
     pred = pd.read_csv(live / "predictions.csv", dtype={"game_id": str})
     res = pd.read_csv(live / "results.csv", dtype={"game_id": str})[["game_id", "home_win"]]
     mkt = pd.read_csv(live / "market.csv", dtype={"game_id": str})
-    assert list(mkt.columns) == MARKET_COLS, f"market.csv columns are {list(mkt.columns)}"
+    assert set(mkt.columns) == set(MARKET_COLS), f"market.csv columns are {list(mkt.columns)}"
     assert pred["game_id"].is_unique, "predictions.csv has a game twice"
     return pred, mkt, res
 

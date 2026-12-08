@@ -125,8 +125,8 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] V6-C3 Manager: review, report section.
 - [x] V6-A0 Manager: market benchmark designed, terms checked, user OK (D68).
 - [x] V6-A1 User: free Odds API key stored as repo secret `ODDS_API_KEY`.
-- [ ] V6-A2 Engineer A: `src/market_fetch.py` and the reachability test run; `live/market.csv` (derived only); hourly close workflow.
-- [ ] V6-A3 Engineer B: `src/market_grade.py` (model vs market, CLV, paper trading by the D68 rules).
-- [ ] V6-A4 Intern: guardrails (no model code reads market files; no raw odds committed; odds failure never blocks predictions).
+- [x] V6-A2 Engineer A: `src/market_fetch.py` and the reachability test run; `live/market.csv` (derived only); hourly close workflow.
+- [x] V6-A3 Engineer B: `src/market_grade.py` (model vs market, CLV, paper trading by the D68 rules).
+- [x] V6-A4 Intern: guardrails (no model code reads market files; no raw odds committed; odds failure never blocks predictions).
 - [ ] V6-A5 Manager: review, go-live of market recording.
 - [ ] V6-B Manager: design the shadow models and get the user's OK.

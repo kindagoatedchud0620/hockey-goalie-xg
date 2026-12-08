@@ -131,3 +131,12 @@ def test_model_code_reads_no_market_file():
     for f in ("src/live_predict.py", "src/live_update.py", "src/v5_fixes.py", "src/v5_walkforward.py", "src/game_xg_logit.py"):
         txt = Path(f).read_text().lower()
         assert "market" not in txt and "odds" not in txt, f
+
+
+def test_grader_reads_a_file_in_the_writer_layout(tmp_path):
+    # D71: the real market.csv is written by market_fetch; its column order must load here.
+    import market_fetch as mf
+    pd.DataFrame(columns=mf.MARKET_COLS).to_csv(tmp_path / "market.csv", index=False)
+    pd.DataFrame(columns=["game_id", "game_date", "start_utc", "home_id", "away_id", "p_home", "made_at_utc", "model_version"]).to_csv(tmp_path / "predictions.csv", index=False)
+    pd.DataFrame(columns=["game_id", "game_date", "season", "home_id", "away_id", "home_win", "end_type"]).to_csv(tmp_path / "results.csv", index=False)
+    mg.load(tmp_path)
