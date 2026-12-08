@@ -17,7 +17,8 @@
   1. Perfect model: mean slope over 500 sims within 0.05 of 1. Actual: **0.9953**. PASS.
   2. Zero-edge model (noise sized to zero expected edge): D51.1 pass rate in 1% to 5% over 1,000 sims. Actual: **0.024**, theory about 2.5%. PASS.
   3. Same seed gives identical numbers (slope, D51.1, D51.2 arrays). PASS.
-- Result: 3 passed in about 2.3 s (under the 30 s limit). Command: `.venv/bin/python -m pytest tests/test_sim_study.py -v`.
+- Added test 4 (user chose the simulated perfect model): honest model slope at the full real game count (n=2,624), 1,000 sims, median within 0.02 of 1. Actual: median **1.0028**, mean 1.0039. PASS.
+- Result: 4 passed in about 2.7 s (under the 30 s limit). Command: `.venv/bin/python -m pytest tests/test_sim_study.py -v`.
 - Fake pool is mean 0.5648 and logit spread 0.37 (same shape as B's real spread). Test 2 uses noise sigma 0.37 from `zero_edge_sigma` on that pool.
 
 ## DOING

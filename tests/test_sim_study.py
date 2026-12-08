@@ -42,3 +42,11 @@ def test_same_seed_gives_same_numbers():
         runs.append((d51_1.copy(), d51_2.copy(), slopes.copy()))
     a, b = runs
     assert np.array_equal(a[0], b[0]) and np.array_equal(a[1], b[1]) and np.array_equal(a[2], b[2])
+
+
+def test_honest_model_slope_about_one_at_full_size():
+    # Honest (true) model at the real 2025-26 game count. Median slope within 0.02 of 1.
+    pw = _fake_pool()
+    rng = np.random.default_rng(ss.SEED)
+    _, _, slopes = ss.simulate_power(rng, pw, n=2624, nsim=1000, make_q=ss.q_fixed(pw), boot=False)
+    assert abs(float(np.median(slopes)) - 1.0) < 0.02, f"median slope {np.median(slopes):.4f}"
