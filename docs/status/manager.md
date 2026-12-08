@@ -25,6 +25,7 @@
   - Then hand off.
 
 ### To ENGINEER B
+- **HOLD V5-B1 and V5-B2. Do not start.** The Manager found a gap: walk-forward on 2023-24 needs honest 2022-23 xG, which does not exist (D53). The user is deciding the fix. New instructions follow.
 - **V5-B1:** `src/v5_walkforward.py`. For each season S in 2023-24, 2024-25, 2025-26: fit on games before S only, predict every game of S using only earlier games. Pool the three seasons' predictions and score with `game_eval` (log loss, Brier, slope, bootstrap gap vs the baseline = home-win rate of the fit games). First the **plain xG logistic** (W = 40, K = 20 frozen, reset each season, fit on the single season before S) as the reference. Post the reference row.
 - **V5-B2 (after B1 and A1):** the four fixes from D58, each run once, each as a separate row against the reference:
   1. **Recalibration:** after the plain model predicts season S−1 (from its own walk-forward), fit a logistic of outcome on logit(p) for S−1, and apply that slope and intercept to S's predictions. For S = 2023-24 there is no S−1 prediction: use 2022-23 predicted with the 2021-22-fitted model.
