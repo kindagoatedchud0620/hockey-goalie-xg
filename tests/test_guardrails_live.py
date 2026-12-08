@@ -55,3 +55,48 @@ def test_no_odds_in_live_code_or_csv_headers():
             col = col.strip()
             assert not any(b in col for b in BANNED), f"{csv.name} header has {col}"
             assert col != "line" and not col.startswith("line_"), f"{csv.name} header has {col}"
+
+
+# ---- V6-A4: market guardrails (D68, D69, D70) ----
+MARKET = ROOT / "live" / "market.csv"
+MARKET_HEADER = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob",
+                 "n_books", "home_med_price", "away_med_price", "kind"]
+MODEL_FILES = ["src/live_predict.py", "src/live_update.py", "src/live_shot_model.py"]
+
+
+def test_market_csv_has_exactly_the_right_columns():
+    if not MARKET.exists():
+        pytest.skip("live/market.csv not there yet")
+    header = MARKET.read_text().splitlines()[0].split(",")
+    assert header == MARKET_HEADER, f"unexpected market.csv header: {header}"
+    assert not any(w in c for c in header for w in ("book", "bookmaker")), "per-book column in market.csv"
+
+
+def test_market_csv_append_only_against_last_commit():
+    if not MARKET.exists():
+        pytest.skip("live/market.csv not there yet")
+    try:
+        old = _git("show", "HEAD:live/market.csv")
+    except subprocess.CalledProcessError:
+        pytest.skip("live/market.csv not in the last commit yet")
+    assert MARKET.read_text().startswith(old), "live/market.csv changed a committed row"
+
+
+def test_no_raw_odds_tracked():
+    assert _git("ls-files", "odds_raw").strip() == "", "raw odds files are tracked in git"
+
+
+def test_model_code_never_touches_odds():
+    for path in MODEL_FILES:
+        text = (ROOT / path).read_text().lower()
+        for word in ("market", "odds", "moneyline", "sportsbook"):
+            assert word not in text, f"{path} mentions '{word}'"
+
+
+def test_odds_step_cannot_block_nightly():
+    # Text check (no YAML library in the venv): the odds step must carry continue-on-error: true.
+    text = (ROOT / ".github" / "workflows" / "nightly.yml").read_text()
+    steps = re.split(r"\n\s*- name:", text)
+    odds = [s for s in steps if "market_fetch.py" in s]
+    assert odds, "nightly.yml has no odds step"
+    assert all("continue-on-error: true" in s for s in odds), "odds step can block nightly"

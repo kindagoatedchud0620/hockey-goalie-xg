@@ -21,8 +21,18 @@
 - Result: 4 passed in about 2.7 s (under the 30 s limit). Command: `.venv/bin/python -m pytest tests/test_sim_study.py -v`.
 - Fake pool is mean 0.5648 and logit spread 0.37 (same shape as B's real spread). Test 2 uses noise sigma 0.37 from `zero_edge_sigma` on that pool.
 
+## DONE (V6-A4): market guardrails (in tests/test_guardrails_live.py)
+- A's part 2 is committed (not pushed), so these checks were written after A's part.
+- Added 5 tests:
+  1. `live/market.csv` header is exactly the 9 columns (game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob, n_books, home_med_price, away_med_price, kind). No per-book columns. SKIPS until the file exists.
+  2. `live/market.csv` is append-only vs the last commit (prefix check). SKIPS until the file is committed.
+  3. `git ls-files odds_raw` is empty. PASS.
+  4. `src/live_predict.py`, `src/live_update.py`, `src/live_shot_model.py` never contain "market", "odds", "moneyline" or "sportsbook". PASS (no mentions today).
+  5. The odds step in `nightly.yml` has `continue-on-error: true` (text check; no YAML library in the venv). PASS. Item 5 is from the Manager's V6-A4 list.
+- Result: 7 passed, 2 skipped (`.venv/bin/python -m pytest tests/test_guardrails_live.py -v`). Skips are tests 1 and 2.
+
 ## DOING
-- Nothing. V6-C2 done. Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
+- Nothing. V6-A4 done. Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
 ## BLOCKED
 - V5-I1 (not pushed): waiting for Manager review and the B3 fix (see earlier entry).
