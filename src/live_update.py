@@ -6,6 +6,11 @@ downloads them, scores their shots with the frozen live shot model, and APPENDS 
   live/goalie_games.csv  game_id, game_date, season, team_id, goalie_id, shots_against, goals_against, xg_against   (W2-A4, D84)
       one row per goalie per team-game: team_id is the DEFENDING team; a goalie who faced no shot has no row. For the goalie and
       Leafs pages only. Goalie id is never a model feature: no model or prediction code may read this file (guardrail).
+  live/game_goals.csv  game_id, period, seconds_elapsed, team_id, home_score, away_score, empty_net, strength   (W3-A3)
+      one row per goal in regulation or overtime, empty-net goals included, shootout goals not; seconds_elapsed is game seconds;
+      team_id scored; the scores are AFTER the goal; empty_net=1 if the net the goal went into had no goalie; strength is
+      scorer skaters v defender skaters (6 skaters = the scorer's own goalie was pulled). A game with no goal has no rows: it is
+      "done" for this file once it has rows OR game_shots.csv shows 0 goals for it (a 0-0 game that went to a shootout).
 Also rewrites live/schedule.csv (games not yet started, today and the next 2 days) for the predictor.
 Safe to rerun: a game already in a file is skipped, and written rows are never changed.
 BACKFILL (W2-A1): every run looks at the WHOLE current season's schedule, so any final game that is missing from results,
@@ -40,6 +45,7 @@ LIVE = ROOT / "live"
 RESULT_COLS = ["game_id", "game_date", "season", "home_id", "away_id", "home_win", "end_type"]
 SHOT_COLS = ["game_id", "game_date", "season", "team_id", "shots", "goals"]
 GOALIE_COLS = ["game_id", "game_date", "season", "team_id", "goalie_id", "shots_against", "goals_against", "xg_against"]
+GOAL_COLS = ["game_id", "period", "seconds_elapsed", "team_id", "home_score", "away_score", "empty_net", "strength"]
 SCHEDULE_COLS = ["game_id", "game_date", "start_utc", "home_id", "away_id"]
 SCHEDULE_URL = "https://api-web.nhle.com/v1/schedule/{day}"
 AHEAD_DAYS = 2
@@ -109,13 +115,15 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     xg = read_csv(live_dir / "game_xg.csv", XG_COLS)
     sc = read_csv(live_dir / "game_shots.csv", SHOT_COLS)
     gl = read_csv(live_dir / "goalie_games.csv", GOALIE_COLS)
+    gg = read_csv(live_dir / "game_goals.csv", GOAL_COLS)
+    no_goals = set(sc.groupby("game_id")["goals"].sum().loc[lambda x: x == 0].index)  # nothing to write for these, so never retry them
     start = date.fromisoformat(fetch(today.isoformat())["regularSeasonStartDate"])  # the whole season, every run: that is the backfill
     listed = schedule_window(start, today + timedelta(days=AHEAD_DAYS), fetch) if start <= today else []
     listed = [g for g in listed if g["type"] == 2 and g["game_date"] <= (today + timedelta(days=AHEAD_DAYS)).isoformat()]
 
     todo = sorted(g["game_id"] for g in listed if g["state"] == "OFF" and g["game_date"] <= today.isoformat()
-                  and not {g["game_id"]} <= set(results["game_id"]) & set(xg["game_id"]) & set(sc["game_id"]) & set(gl["game_id"]))
-    games, shots, failed = [], [], 0
+                  and not {g["game_id"]} <= set(results["game_id"]) & set(xg["game_id"]) & set(sc["game_id"]) & set(gl["game_id"]) & (set(gg["game_id"]) | no_goals))
+    games, shots, goals, failed = [], [], [], 0
     for gid in todo:
         try:
             raw = fetch_game(gid)
@@ -129,6 +137,7 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
             continue
         games.append(build_games.parse_game(raw))  # stops on anything that is not a final regular-season game
         shots += parse_shots.parse_game(raw)
+        goals += parse_shots.parse_goals(raw)
     new_games = pd.DataFrame(games, columns=RESULT_COLS) if games else pd.DataFrame(columns=RESULT_COLS)
     new_shots = pd.DataFrame(shots)
     if len(new_shots):
@@ -142,6 +151,8 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     if no_goalie:
         print(f"  WARNING: {no_goalie} shots had no goalie in the feed and are left out of goalie_games.csv")
 
+    new_gg = pd.DataFrame(goals, columns=GOAL_COLS)
+    n_gg = new_gg[~new_gg["game_id"].isin(set(gg["game_id"]))]
     n_xg = new_xg[~new_xg["game_id"].isin(set(xg["game_id"]))]
     n_sc = new_sc[~new_sc["game_id"].isin(set(sc["game_id"]))]
     n_gl = new_gl[~new_gl["game_id"].isin(set(gl["game_id"]))]
@@ -149,6 +160,7 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     append_rows(live_dir / "game_xg.csv", n_xg, XG_COLS)  # results last: a crash between the files is repaired by the next run
     append_rows(live_dir / "game_shots.csv", n_sc, SHOT_COLS)
     append_rows(live_dir / "goalie_games.csv", n_gl, GOALIE_COLS)
+    append_rows(live_dir / "game_goals.csv", n_gg, GOAL_COLS)
     append_rows(live_dir / "results.csv", n_res, RESULT_COLS)
 
     ahead = pd.DataFrame([g for g in listed if g["state"] in NOT_STARTED])
@@ -156,7 +168,7 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     tmp = live_dir / "schedule.csv.tmp"
     ahead.to_csv(tmp, index=False, lineterminator="\n")
     os.replace(tmp, live_dir / "schedule.csv")
-    return {"games_added": len(n_res), "xg_rows_added": len(n_xg), "shot_rows_added": len(n_sc), "goalie_rows_added": len(n_gl), "upcoming": len(ahead), "download_failed": failed}
+    return {"games_added": len(n_res), "xg_rows_added": len(n_xg), "shot_rows_added": len(n_sc), "goalie_rows_added": len(n_gl), "goal_rows_added": len(n_gg), "upcoming": len(ahead), "download_failed": failed}
 
 
 def seed_results(live_dir: Path = LIVE) -> None:
@@ -179,7 +191,7 @@ def main() -> None:
     if a.seed:
         return seed_results()
     out = run(a.today)
-    print(f"{a.today}: added {out['games_added']} games, {out['xg_rows_added']} xG rows, {out['shot_rows_added']} shot-count rows, {out['goalie_rows_added']} goalie rows; "
+    print(f"{a.today}: added {out['games_added']} games, {out['xg_rows_added']} xG rows, {out['shot_rows_added']} shot-count rows, {out['goalie_rows_added']} goalie rows, {out['goal_rows_added']} goal rows; "
           f"{out['upcoming']} games on the schedule ahead" + (f"; {out['download_failed']} DOWNLOADS FAILED (will retry)" if out["download_failed"] else ""))
 
 

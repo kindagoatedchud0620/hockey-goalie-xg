@@ -51,6 +51,27 @@ def shot_geometry(x: float, y: float, target_sign: int):
     return distance, angle
 
 
+def parse_goals(game: dict) -> list[dict]:
+    """One row per goal in regulation or overtime (shootout goals are not goals), empty-net goals included (parse_game drops them).
+    seconds_elapsed is game seconds (see elapsed_seconds); team_id is the scoring team; home_score and away_score are AFTER the
+    goal; empty_net is 1 if the net the goal went into had no goalie; strength is scorer skaters v defender skaters at the goal,
+    so a scorer with 6 skaters had its own goalie pulled. Needs no coordinates or goalie, so it never filters a goal out."""
+    home_id = game["homeTeam"]["id"]
+    rows = []
+    for play in game["plays"]:
+        if play["typeDescKey"] != "goal" or play.get("periodDescriptor", {}).get("periodType") == "SO":
+            continue
+        d = play["details"]
+        away_g, away_sk, home_sk, home_g = skaters_from_situation(play["situationCode"])
+        home_scored = d["eventOwnerTeamId"] == home_id
+        scorer, defender = (home_sk, away_sk) if home_scored else (away_sk, home_sk)
+        period = play["periodDescriptor"]["number"]
+        rows.append({"game_id": str(game["id"]), "period": period, "seconds_elapsed": elapsed_seconds(period, play["timeInPeriod"]),
+                     "team_id": d["eventOwnerTeamId"], "home_score": d["homeScore"], "away_score": d["awayScore"],
+                     "empty_net": int((away_g if home_scored else home_g) == 0), "strength": f"{scorer}v{defender}"})
+    return rows
+
+
 def parse_game(game: dict, removed: Counter | None = None, keep_xy: bool = False) -> list[dict]:
     """keep_xy adds _x, _y (raw rink spot) and _target (+1/-1 net attacked). Off by default,
     so shots.parquet and data contract 1 never change. Used by export_sim_shots.py."""

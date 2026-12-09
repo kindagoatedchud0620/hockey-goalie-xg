@@ -39,6 +39,8 @@ LEGACY_COLS = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "
                "home_med_price", "away_med_price", "kind"]  # the layout before W1-A2
 NEW_COLS = ["med_margin", "home_best_price", "away_best_price"]
 MARKET_COLS = LEGACY_COLS[:-1] + NEW_COLS + ["kind"]
+TOTALS_FILE = "market_totals.csv"  # W3-A2 (D90): morning call only; derived numbers only, no book names, no raw odds
+TOTALS_COLS = ["game_id", "snapshot_utc", "start_utc", "line", "over_nv_prob", "n_books", "over_med_price", "under_med_price"]
 QUOTA_FLOOR = 60
 QUOTA_FILE = "odds_quota.txt"
 MAX_START_GAP_HOURS = 12  # an event matches a scheduled game only if the start times are this close
@@ -84,6 +86,65 @@ def parse_utc(s: str) -> datetime:
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
 
 
+def scheduled_games(ev: dict, schedule: pd.DataFrame) -> pd.DataFrame:
+    """The scheduled games with this event's home and away team and a start time within MAX_START_GAP_HOURS (0, 1 or more rows)."""
+    h, a = TEAM_IDS.get(norm(ev["home_team"])), TEAM_IDS.get(norm(ev["away_team"]))
+    sch = schedule[(schedule["home_id"] == h) & (schedule["away_id"] == a)] if h and a else schedule.iloc[0:0]
+    return sch[[abs((parse_utc(s) - parse_utc(ev["commence_time"])).total_seconds()) <= MAX_START_GAP_HOURS * 3600 for s in sch["start_utc"]]]
+
+
+def totals_summary(event: dict) -> dict | None:
+    """The totals market over the books: the line most books share (a tie goes to the lower line), then over the books at that
+    line with both prices (decimal, above 1): median no-vig over probability, books counted, median over and under price.
+    A book that lists several lines for the market is counted at the line where its two prices are closest. None if no book qualifies."""
+    by_line = {}
+    for b in event.get("bookmakers", []):
+        for m in b.get("markets", []):
+            if m.get("key") != "totals":
+                continue
+            pair = {}
+            for o in m.get("outcomes", []):
+                if o.get("name") in ("Over", "Under") and o.get("point") is not None and o.get("price", 0) > 1:
+                    pair.setdefault(o["point"], {})[o["name"]] = o["price"]
+            full = [(abs(v["Over"] - v["Under"]), pt, v["Over"], v["Under"]) for pt, v in pair.items() if len(v) == 2]
+            if full:
+                _, pt, over, under = min(full)
+                by_line.setdefault(pt, []).append((over, under))
+    if not by_line:
+        return None
+    line = min(by_line, key=lambda pt: (-len(by_line[pt]), pt))
+    books = by_line[line]
+    return {"line": float(line), "p": statistics.median((1 / o) / (1 / o + 1 / u) for o, u in books), "n": len(books),
+            "omed": statistics.median(o for o, _ in books), "umed": statistics.median(u for _, u in books)}
+
+
+def totals_rows(events: list[dict], schedule: pd.DataFrame, now: datetime) -> pd.DataFrame:
+    """One row per not-yet-started event that matches exactly one scheduled game and has a usable totals market."""
+    snap = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = []
+    for ev in events:
+        if parse_utc(ev["commence_time"]) <= now:
+            continue
+        sch, t = scheduled_games(ev, schedule), totals_summary(ev)
+        if len(sch) == 1 and t:
+            rows.append({"game_id": str(sch.iloc[0]["game_id"]), "snapshot_utc": snap, "start_utc": sch.iloc[0]["start_utc"], "line": t["line"],
+                         "over_nv_prob": round(t["p"], 5), "n_books": t["n"], "over_med_price": round(t["omed"], 4), "under_med_price": round(t["umed"], 4)})
+    return pd.DataFrame(rows, columns=TOTALS_COLS)
+
+
+def append_totals(path: Path, new: pd.DataFrame) -> int:
+    """Append only; a (game_id, snapshot_utc) pair already in the file is skipped; the header is checked first."""
+    if new.empty:
+        return 0
+    if path.exists():
+        old = pd.read_csv(path, dtype={"game_id": str})
+        assert list(old.columns) == TOTALS_COLS, "market_totals.csv: unexpected columns"
+        have = set(zip(old["game_id"], old["snapshot_utc"]))
+        new = new[[(g, s) not in have for g, s in zip(new["game_id"], new["snapshot_utc"])]]
+    new.to_csv(path, mode="a", header=not path.exists(), index=False, lineterminator="\n")
+    return len(new)
+
+
 def match_events(events: list[dict], schedule: pd.DataFrame, now: datetime) -> tuple[list[dict], list[str]]:
     """Pair each not-yet-started event with a scheduled game (same home and away team, start times close).
     Returns (matched rows without kind, unmatched descriptions). Nothing is guessed."""
@@ -93,8 +154,7 @@ def match_events(events: list[dict], schedule: pd.DataFrame, now: datetime) -> t
         if parse_utc(ev["commence_time"]) <= now:
             continue  # started: in-play prices are not a pre-game price
         h, a = TEAM_IDS.get(norm(ev["home_team"])), TEAM_IDS.get(norm(ev["away_team"]))
-        sch = schedule[(schedule["home_id"] == h) & (schedule["away_id"] == a)] if h and a else schedule.iloc[0:0]
-        sch = sch[[abs((parse_utc(s) - parse_utc(ev["commence_time"])).total_seconds()) <= MAX_START_GAP_HOURS * 3600 for s in sch["start_utc"]]]
+        sch = scheduled_games(ev, schedule)
         nv = no_vig_home(ev)
         if len(sch) != 1 or nv is None:
             unmatched.append(label + (" (unknown team name)" if not (h and a) else " (no schedule match)" if len(sch) != 1 else " (no usable prices)"))
@@ -172,10 +232,10 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc).replace(microsecond=0)
 
 
-def fetch(key: str):
+def fetch(key: str, markets: str = "h2h"):
     """One call. Returns (events, response headers). Errors carry the class or status only: the URL holds the key."""
     try:
-        r = requests.get(URL, params={"apiKey": key, "regions": "us", "markets": "h2h", "oddsFormat": "decimal"}, timeout=(5, 30))
+        r = requests.get(URL, params={"apiKey": key, "regions": "us", "markets": markets, "oddsFormat": "decimal"}, timeout=(5, 30))
     except requests.RequestException as err:
         raise RuntimeError(f"odds call failed: {type(err).__name__}") from None
     if r.status_code != 200:
@@ -199,8 +259,10 @@ def main() -> int:
     if low:
         print(f"Credit floor: {low} (under {QUOTA_FLOOR}). No call made; this snapshot is a gap.")
         return 0
+    # W3-A2: totals ride on the MORNING call only (+1 credit), and not when the credit floor is hit; the hourly calls stay moneyline only
+    with_totals = a.kind == "morning" and not quota_low_this_month(a.live_dir, now)
     try:
-        events, headers = fetch(key)
+        events, headers = fetch(key, "h2h,totals" if with_totals else "h2h")
     except RuntimeError as err:
         print(err)
         return 1
@@ -217,6 +279,12 @@ def main() -> int:
     print(f"{len(events)} events from the API, {len(matched)} matched to our games, {n} rows appended ({a.kind})")
     for u in unmatched:
         print("  UNMATCHED:", u)
+    if with_totals:
+        try:  # never lets the totals file stop the run: the moneyline rows are already written
+            t = append_totals(a.live_dir / TOTALS_FILE, totals_rows(events, schedule, now))
+            print(f"{t} totals rows appended ({TOTALS_FILE})")
+        except Exception as err:  # noqa: BLE001
+            print(f"WARNING: totals not recorded: {type(err).__name__}")
     return 0
 
 

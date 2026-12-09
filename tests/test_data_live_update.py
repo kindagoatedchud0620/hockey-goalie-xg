@@ -17,6 +17,17 @@ TODAY = date(2026, 12, 8)
 P = 0.1  # the stand-in model gives every shot 10%
 
 
+def empty_net_goal(team, t):
+    """The away team scores into the home team's empty net late in the third: no goalie in the feed, so the shot table drops it."""
+    return {"typeDescKey": "goal", "periodDescriptor": {"number": 3, "periodType": "REG"}, "timeInPeriod": t, "situationCode": "1560",
+            "homeTeamDefendingSide": "right", "details": {"eventOwnerTeamId": team, "homeScore": 1, "awayScore": 2}}
+
+
+def shootout_goal(team):
+    return {"typeDescKey": "goal", "periodDescriptor": {"number": 5, "periodType": "SO"}, "timeInPeriod": "00:00", "situationCode": "1010",
+            "homeTeamDefendingSide": "right", "details": {"xCoord": 80, "yCoord": 0, "eventOwnerTeamId": team, "goalieInNetId": 7, "homeScore": 3, "awayScore": 2}}
+
+
 def pbp(game):
     """Fake play-by-play of a listed game: home 3, away 2 in OT; the away team takes 2 shots, the home team 1."""
     h, a = game["homeTeam"]["id"], game["awayTeam"]["id"]
@@ -26,7 +37,7 @@ def pbp(game):
                                         "eventOwnerTeamId": team, "goalieInNetId": 100 + (h if team == a else a)}}
     return {"id": game["id"], "season": 20262027, "gameType": 2, "gameState": "OFF", "gameDate": "2026-12-07",
             "gameOutcome": {"lastPeriodType": "OT"}, "homeTeam": {"id": h, "score": 3}, "awayTeam": {"id": a, "score": 2},
-            "plays": [shot(a, "01:00"), shot(a, "05:00"), shot(h, "09:00")]}
+            "plays": [shot(a, "01:00"), shot(a, "05:00"), shot(h, "09:00"), empty_net_goal(a, "19:30"), shootout_goal(h)]}
 
 
 def setup(tmp_path, schedule=SCHEDULE, missing=()):
@@ -39,7 +50,7 @@ def setup(tmp_path, schedule=SCHEDULE, missing=()):
 
 def test_first_run_adds_finished_games_xg_and_the_upcoming_schedule(tmp_path):
     out = setup(tmp_path)()
-    assert out == {"games_added": 2, "xg_rows_added": 4, "shot_rows_added": 4, "goalie_rows_added": 4, "upcoming": 2, "download_failed": 0}
+    assert out == {"games_added": 2, "xg_rows_added": 4, "shot_rows_added": 4, "goalie_rows_added": 4, "goal_rows_added": 2, "upcoming": 2, "download_failed": 0}
     res = pd.read_csv(tmp_path / "results.csv", dtype={"game_id": str})
     assert res.game_id.tolist() == ["2026020482", "2026020483"] and res.home_win.all() and (res.end_type == "OT").all()
     xg = pd.read_csv(tmp_path / "game_xg.csv", dtype={"game_id": str})
@@ -52,6 +63,10 @@ def test_first_run_adds_finished_games_xg_and_the_upcoming_schedule(tmp_path):
     assert (h.goalie_id, h.shots_against, h.goals_against) == (102, 2, 0) and abs(h.xg_against - 2 * P) < 1e-9
     assert gl.shots_against.sum() == sh.shots.sum() and len(gl) == 4  # every shot has a goalie row
     assert (home.shots, home.goals) == (1, 0) and sh[(sh.game_id == "2026020482") & (sh.team_id == 21)].iloc[0].shots == 2
+    gg = pd.read_csv(tmp_path / "game_goals.csv", dtype={"game_id": str})
+    assert len(gg) == 2 and set(gg.game_id) == {"2026020482", "2026020483"}  # one empty-net goal per game; the shootout goal is not a goal
+    r = gg.iloc[0]
+    assert (r.period, r.seconds_elapsed, r.empty_net, r.strength, r.home_score, r.away_score) == (3, 3570, 1, "5v6", 1, 2)
     sched = pd.read_csv(tmp_path / "schedule.csv")
     assert len(sched) == 2 and set(sched.columns) == {"game_id", "game_date", "start_utc", "home_id", "away_id"}
     assert (sched.game_date == "2026-12-08").all()  # only games not yet started, none already final
@@ -60,8 +75,8 @@ def test_first_run_adds_finished_games_xg_and_the_upcoming_schedule(tmp_path):
 def test_rerun_changes_nothing(tmp_path):
     go = setup(tmp_path)
     go()
-    before = {f: (tmp_path / f).read_bytes() for f in ("results.csv", "game_xg.csv", "game_shots.csv", "goalie_games.csv", "schedule.csv")}
-    assert go() == {"games_added": 0, "xg_rows_added": 0, "shot_rows_added": 0, "goalie_rows_added": 0, "upcoming": 2, "download_failed": 0}
+    before = {f: (tmp_path / f).read_bytes() for f in ("results.csv", "game_xg.csv", "game_shots.csv", "goalie_games.csv", "game_goals.csv", "schedule.csv")}
+    assert go() == {"games_added": 0, "xg_rows_added": 0, "shot_rows_added": 0, "goalie_rows_added": 0, "goal_rows_added": 0, "upcoming": 2, "download_failed": 0}
     assert before == {f: (tmp_path / f).read_bytes() for f in before}
 
 
@@ -152,3 +167,49 @@ def test_a_game_missing_only_from_the_goalie_file_is_filled(tmp_path):
     (tmp_path / "goalie_games.csv").unlink()
     out = go()
     assert out["games_added"] == 0 and out["xg_rows_added"] == 0 and out["shot_rows_added"] == 0 and out["goalie_rows_added"] == 4
+
+
+def test_a_game_missing_only_from_the_goal_file_is_filled(tmp_path):
+    games = {g["id"]: g for w in SCHEDULE["gameWeek"] for g in w["games"]}
+
+    def fetch_game(gid):  # a real goal too (with a goalie and a spot), so the shot file shows goals for the game
+        g = pbp(games[int(gid)])
+        goal = dict(g["plays"][2], typeDescKey="goal", details=dict(g["plays"][2]["details"], homeScore=1, awayScore=0))
+        g["plays"].append(goal)
+        return g
+    go = lambda: run(TODAY, fetch=lambda day: SCHEDULE, fetch_game=fetch_game, predict=lambda df: pd.Series(P, index=df.index).to_numpy(), live_dir=tmp_path, pause=0)
+    assert go()["goal_rows_added"] == 4  # per game: the empty-net goal and the real one
+    (tmp_path / "game_goals.csv").unlink()
+    out = go()
+    assert out["games_added"] == 0 and out["shot_rows_added"] == 0 and out["goal_rows_added"] == 4
+
+
+def test_a_game_with_no_goals_is_not_downloaded_again_every_night(tmp_path):
+    games = {g["id"]: g for w in SCHEDULE["gameWeek"] for g in w["games"]}
+    seen = []
+
+    def fetch_game(gid):
+        seen.append(gid)
+        g = pbp(games[int(gid)])
+        g["plays"] = [p for p in g["plays"] if p["typeDescKey"] != "goal"]  # a 0-0 game decided in a shootout, shootout goal aside
+        return g
+    go = lambda: run(TODAY, fetch=lambda day: SCHEDULE, fetch_game=fetch_game, predict=lambda df: pd.Series(P, index=df.index).to_numpy(), live_dir=tmp_path, pause=0)
+    go()
+    assert not (tmp_path / "game_goals.csv").exists() or len(pd.read_csv(tmp_path / "game_goals.csv")) == 0
+    n = len(seen)
+    pd.read_csv(tmp_path / "game_shots.csv")  # shots exist but 0 goals were scored, so the game is done
+    go()
+    assert len(seen) == n
+
+
+def test_parse_goals_scores_strength_empty_net_and_skips_the_shootout():
+    import parse_shots
+    plays = [{"typeDescKey": "goal", "periodDescriptor": {"number": 1, "periodType": "REG"}, "timeInPeriod": "03:12", "situationCode": "1451",
+              "details": {"eventOwnerTeamId": 20, "homeScore": 1, "awayScore": 0}},  # home power play goal: 5 v 4
+             {"typeDescKey": "goal", "periodDescriptor": {"number": 4, "periodType": "OT"}, "timeInPeriod": "01:30", "situationCode": "1331",
+              "details": {"eventOwnerTeamId": 22, "homeScore": 1, "awayScore": 1}},  # away goal in 3v3 overtime
+             {"typeDescKey": "goal", "periodDescriptor": {"number": 5, "periodType": "SO"}, "timeInPeriod": "00:00", "situationCode": "1010",
+              "details": {"eventOwnerTeamId": 20, "homeScore": 2, "awayScore": 1}},
+             {"typeDescKey": "shot-on-goal", "periodDescriptor": {"number": 1, "periodType": "REG"}, "timeInPeriod": "04:00", "situationCode": "1551", "details": {}}]
+    rows = parse_shots.parse_goals({"id": 2026020001, "homeTeam": {"id": 20}, "awayTeam": {"id": 22}, "plays": plays})
+    assert [(r["period"], r["seconds_elapsed"], r["team_id"], r["empty_net"], r["strength"]) for r in rows] == [(1, 192, 20, 0, "5v4"), (4, 3690, 22, 0, "3v3")]

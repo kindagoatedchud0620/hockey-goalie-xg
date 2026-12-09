@@ -100,7 +100,7 @@ def test_a_good_call_saves_raw_json_outside_live_prints_usage_and_appends_derive
     SCHEDULE.to_csv(live / "schedule.csv", index=False)
     monkeypatch.setenv("ODDS_API_KEY", "k")
     monkeypatch.setattr(mf, "utcnow", lambda: NOW)
-    monkeypatch.setattr(mf, "fetch", lambda key: (EVENTS, {"x-requests-used": "7", "x-requests-remaining": "493", "x-requests-last": "1"}))
+    monkeypatch.setattr(mf, "fetch", lambda key, markets="h2h": (EVENTS, {"x-requests-used": "7", "x-requests-remaining": "493", "x-requests-last": "1"}))
     monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", "morning", "--raw-dir", str(raw), "--live-dir", str(live)])
     assert mf.main() == 0
     out = capsys.readouterr().out
@@ -113,8 +113,8 @@ def run_main(monkeypatch, live, kind, now, remaining, calls):
     monkeypatch.setenv("ODDS_API_KEY", "k")
     monkeypatch.setattr(mf, "utcnow", lambda: now)
 
-    def fake(key):
-        calls.append(1)
+    def fake(key, markets="h2h"):
+        calls.append(markets)
         return EVENTS, {"x-requests-used": "1", "x-requests-remaining": remaining, "x-requests-last": "1"}
     monkeypatch.setattr(mf, "fetch", fake)
     monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", kind, "--live-dir", str(live)])
@@ -171,3 +171,81 @@ def test_an_old_9_column_file_is_upgraded_in_place_old_rows_keep_their_text_new_
     matched, _ = mf.match_events(EVENTS, SCHEDULE, NOW)
     mf.append_market(path, mf.snapshot_rows(matched, NOW, "pre"))  # and it still takes new rows
     assert len(pd.read_csv(path)) == 3
+
+
+# ---- W3-A2: morning totals ----
+def with_totals(ev, lines):
+    """lines: {book: (point, over price, under price)}; adds a totals market to a copy of the event."""
+    ev = {**ev, "bookmakers": [dict(b, markets=list(b["markets"])) for b in ev["bookmakers"]]}
+    for b in ev["bookmakers"]:
+        if b["key"] in lines:
+            pt, o, u = lines[b["key"]]
+            b["markets"].append({"key": "totals", "outcomes": [{"name": "Over", "price": o, "point": pt}, {"name": "Under", "price": u, "point": pt}]})
+    return ev
+
+
+TOT = with_totals(EVENTS[0], {"fanduel": (6.0, 1.91, 1.91), "draftkings": (6.0, 1.87, 1.95), "betmgm": (6.5, 2.20, 1.68)})
+
+
+def test_totals_take_the_line_most_books_share_and_only_books_at_that_line():
+    t = mf.totals_summary(TOT)
+    assert t["line"] == 6.0 and t["n"] == 2 and abs(t["omed"] - 1.89) < 1e-9 and abs(t["umed"] - 1.93) < 1e-9
+    assert abs(t["p"] - statistics_median([(1 / 1.91) / (1 / 1.91 + 1 / 1.91), (1 / 1.87) / (1 / 1.87 + 1 / 1.95)])) < 1e-12
+
+
+def statistics_median(xs):
+    import statistics
+    return statistics.median(xs)
+
+
+def test_a_tie_between_lines_goes_to_the_lower_line_and_junk_prices_are_ignored():
+    ev = with_totals(EVENTS[0], {"fanduel": (6.0, 1.9, 1.9), "draftkings": (6.5, 2.1, 1.75), "betmgm": (6.5, 0.5, 1.75)})  # 0.5 is junk
+    t = mf.totals_summary(ev)
+    assert t["line"] == 6.0 and t["n"] == 1
+    assert mf.totals_summary(EVENTS[0]) is None  # a moneyline-only event has no totals
+
+
+def test_totals_rows_have_derived_numbers_only_and_match_the_schedule_like_the_moneyline():
+    rows = mf.totals_rows([TOT, EVENTS[1], EVENTS[3]], SCHEDULE, NOW)  # EVENTS[1]: no totals; EVENTS[3]: already started
+    assert list(rows.columns) == mf.TOTALS_COLS and len(rows) == 1
+    r = rows.iloc[0]
+    assert r.game_id == "2026020486" and r.line == 6.0 and r.n_books == 2 and r.snapshot_utc == "2026-12-08T20:00:00Z"
+    text = rows.to_csv()
+    assert "fanduel" not in text.lower() and "draftkings" not in text.lower()
+
+
+def test_morning_asks_for_totals_pre_does_not_and_the_file_is_append_only(monkeypatch, tmp_path, capsys):
+    SCHEDULE.to_csv(tmp_path / "schedule.csv", index=False)
+    asked = []
+    monkeypatch.setenv("ODDS_API_KEY", "k")
+    monkeypatch.setattr(mf, "utcnow", lambda: NOW)
+
+    def fake(key, markets="h2h"):
+        asked.append(markets)
+        return [TOT], {"x-requests-used": "9", "x-requests-remaining": "480", "x-requests-last": "2"}
+    monkeypatch.setattr(mf, "fetch", fake)
+
+    def go(kind):
+        monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", kind, "--live-dir", str(tmp_path)])
+        return mf.main()
+    assert go("morning") == 0 and go("pre") == 0 and asked == ["h2h,totals", "h2h"]
+    first = (tmp_path / "market_totals.csv").read_bytes()
+    assert len(pd.read_csv(tmp_path / "market_totals.csv")) == 1  # the pre call wrote none
+    assert "cost of this call 2" in capsys.readouterr().out
+    assert go("morning") == 0 and (tmp_path / "market_totals.csv").read_bytes() == first  # same snapshot time: not duplicated
+
+
+def test_a_low_credit_month_drops_totals_from_the_morning_call(monkeypatch, tmp_path):
+    SCHEDULE.to_csv(tmp_path / "schedule.csv", index=False)
+    (tmp_path / "odds_quota.txt").write_text("remaining=40\nmonth=2026-12\n")
+    calls = []
+    assert run_main(monkeypatch, tmp_path, "morning", NOW, "39", calls) == 0
+    assert calls == ["h2h"] and not (tmp_path / "market_totals.csv").exists()
+
+
+def test_a_broken_totals_step_never_stops_the_moneyline_run(monkeypatch, tmp_path, capsys):
+    SCHEDULE.to_csv(tmp_path / "schedule.csv", index=False)
+    monkeypatch.setattr(mf, "append_totals", lambda *a: 1 / 0)
+    assert run_main(monkeypatch, tmp_path, "morning", NOW, "400", []) == 0
+    assert "WARNING: totals not recorded: ZeroDivisionError" in capsys.readouterr().out
+    assert (tmp_path / "market.csv").exists()
