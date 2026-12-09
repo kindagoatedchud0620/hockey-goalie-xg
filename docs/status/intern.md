@@ -164,6 +164,24 @@
 - **Full suite:** 444 pass, 10 skip. Committed locally, not pushed.
 - **Flag for the Manager:** the real `live/engine_predictions.csv` is written by the first nightly after the push. Until then the comparison shows its "not written yet" note.
 
+## DONE (W4-I1): case study, site page, number audit (D97). Committed locally, not pushed
+- **`docs/case_study.md`** (one page, about 530 words): problem, approach, what makes it honest, results so far, limits, skills. Every paragraph with a number has a source marker (`<!-- src: ... -->`).
+- **Site page** `site/case_study.html` from that file (`src/case_page.py`, built by `dashboard.build`). Uses `markdown-it-py` (commonmark plus tables), pinned in `requirements.txt` with its dependency `mdurl`. Nav link added to every page.
+- **`tests/test_number_audit.py`** (5 pass): every number in a marked block must appear in the cited file (or as the season text 2025-26); a block with numbers and no marker fails; a marker to a missing file fails; the audit catches a planted made-up number and passes a sourced one. Exceptions are explicit and have reasons.
+- **Post 1 markers:** 22 `<!-- src: -->` comments added to `posts/01-leafs-goaltending.md`. Checked that the wording is identical once the markers are removed. Sources: `reports/report.md`, `reports/team_split_leafs.csv`, `docs/DECISIONS.md`.
+- **Post 1 exceptions (3), each reasoned in the test:** the title's 389,000 (rounds 389,191); 39 (rounds the 2025 volume, 38.8, from the team-split CSV); 99% ("more than 99%", the report shows 99.8% and 99.5%).
+- **Caught by the check:** the audit first found "30 shots / 30 rebounds" in Post 1 as numbers with no source. The planted illustration matches the report's "-30" bound by coincidence, so the audit passes it. It is an illustration, not a finding. I removed the unused exception and noted the limit in the test docstring: presence is checked, meaning is not. **Flag for the Manager.**
+- **Scope decision:** the audit reads the case study plus every write-up that is tracked in git. Untracked drafts are checked once they are committed.
+
+**RED SUITE, NOT MINE:** B committed `posts/02-honest-xg.md`, `posts/03-preregistration.md`, `posts/04-eight-features-zero-winners.md` and `paper/paper.md` in `ca2ece9` with no source markers. The audit correctly fails on 89 unmarked number blocks (paper 43, posts 2 to 4 at 17, 17 and 11). I did not edit B's files. Needs B to add markers (same rule as Post 1), or the Manager to decide.
+- Full suite on the working tree: 463 pass, 10 skip, 1 fail (that audit test). Everything else passes, including the case-study page tests.
+
+**Flags:**
+1. The red suite above (B's files).
+2. "Markers say where a number is; they do not say the number means the same thing there. Read the sources too."
+3. `markdown-it-py` and `mdurl` are new pinned dependencies (the nightly `pip install -r requirements.txt` will fetch them).
+4. The user does every upload; the byline stays `{{AUTHOR}}`. Nothing published.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 

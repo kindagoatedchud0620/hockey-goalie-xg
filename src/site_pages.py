@@ -71,7 +71,7 @@ def shell(title: str, body: str, depth: int, css: str, footer: str) -> str:
     return (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>{html.escape(title)} (PROGRESS ONLY)</title><style>{css}</style></head><body>"
             f"<p class='small'><a href='{up}index.html'>Home</a> | <a href='{up}leafs.html'>Leafs</a> | "
-            f"<a href='{up}research.html'>Research</a> | <a href='{up}feed.xml'>Feed</a> | <a href='{up}api/predictions.json'>API</a></p>"
+            f"<a href='{up}research.html'>Research</a> | <a href='{up}case_study.html'>Case study</a> | <a href='{up}feed.xml'>Feed</a> | <a href='{up}api/predictions.json'>API</a></p>"
             f"<h1>{html.escape(title)}</h1><p class='banner'><b>{PROGRESS}</b></p>{body}"
             f"<script src='{up}plotly.min.js'></script>{footer}</body></html>")
 
