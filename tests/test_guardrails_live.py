@@ -51,11 +51,24 @@ def test_no_odds_in_live_code_or_csv_headers():
             assert not re.search(r"""^["'](line|line_\w*)["']$""", q), f"{src.name} has a line column: {q}"
             assert not re.search(r"https?://\S*(odds|moneyline|sportsbook)", low), f"{src.name} has a banned URL"
     for csv in sorted((ROOT / "live").glob("*.csv")):
+        if csv.name == "market_totals.csv":  # a market file whose total-goals "line" is allowed; exact header checked below (D93)
+            continue
         header = csv.read_text().splitlines()[0].lower().split(",")
         for col in header:
             col = col.strip()
             assert not any(b in col for b in BANNED), f"{csv.name} header has {col}"
             assert col != "line" and not col.startswith("line_"), f"{csv.name} header has {col}"
+
+
+TOTALS = ROOT / "live" / "market_totals.csv"
+TOTALS_HEADER = ["game_id", "snapshot_utc", "start_utc", "line", "over_nv_prob", "n_books", "over_med_price", "under_med_price"]
+
+
+def test_market_totals_header_is_exact():
+    # D90 columns, derived only: an exact header means no book name or per-book column can slip in (D69, D93).
+    if not TOTALS.exists():
+        pytest.skip("live/market_totals.csv not there yet")
+    assert TOTALS.read_text().splitlines()[0].split(",") == TOTALS_HEADER
 
 
 # ---- V6-A4: market guardrails (D68, D69, D70) ----

@@ -558,3 +558,7 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 
 **D92 — 2026-12-09 — NHL API content signal: keep current use, no shift data (user chose A).**
 - Checked by the Manager: both `api-web.nhle.com` and `api.nhle.com` robots.txt carry `Content-Signal: search=yes,ai-train=no,use=reference` for all user agents, no `Disallow` for the API paths. The project keeps its current use (play-by-play, schedule, standings for statistical models, non-commercial), and the ambiguity is written into the report's limits (section 7). **Not widened:** no bulk shift-chart download; 35 player value is parked with 86 and 9. W3-B5 is cancelled.
+
+**D93 — 2026-12-09 — Manager tiny fix: a guardrail would have blocked tomorrow's predictions (D72 again).**
+- `test_no_odds_in_live_code_or_csv_headers` fails any `live/*.csv` with a column named `line`. A's new `live/market_totals.csv` (D90) has exactly that column. The first morning run after the push would have written the file, failed the blocking guardrail step and lost that day's predictions. Proved on the real test file: old guardrail 1 failed; fixed guardrail 23 pass.
+- Fix: that check skips `market_totals.csv` only; a new exact-header guardrail for it (D90 columns) is added. A's real-data run did not catch it because no key exists locally, so the totals file was never written. Lesson for the team: when a step cannot run locally, write a sample of its output and run the guardrails on that.
