@@ -55,3 +55,23 @@ def test_log_loss_and_brier_known_values():
 
 def test_baseline_rate_is_mean():
     assert g.baseline_rate([1, 0, 1, 1]) == 0.75
+
+
+def test_brier_decomposition_hand_worked():
+    # 8 games. Four forecast 0.8: three home wins and a loss (rate 0.75). Four forecast 0.2: one home win and three losses (rate 0.25).
+    # Base rate 0.5, so uncertainty = 0.25. Reliability = 0.5*(0.8-0.75)^2 + 0.5*(0.2-0.25)^2 = 0.0025.
+    # Resolution = 0.5*(0.75-0.5)^2 + 0.5*(0.25-0.5)^2 = 0.0625. Brier = 0.0025 - 0.0625 + 0.25 = 0.19 (checked by hand game by game: 1.52 / 8).
+    y = [1, 1, 1, 0, 0, 0, 0, 1]
+    p = [0.8] * 4 + [0.2] * 4
+    d = g.brier_decomposition(y, p)
+    assert abs(d["reliability"] - 0.0025) < 1e-12
+    assert abs(d["resolution"] - 0.0625) < 1e-12
+    assert abs(d["uncertainty"] - 0.25) < 1e-12
+    assert abs(d["brier"] - 0.19) < 1e-12
+    assert abs(d["binning_error"]) < 1e-12  # forecasts inside a bin are equal, so the identity is exact
+
+
+def test_brier_decomposition_shows_binning_error_when_forecasts_differ_inside_a_bin():
+    d = g.brier_decomposition([1, 0, 1, 0], [0.51, 0.59, 0.52, 0.58])
+    assert d["binning_error"] != 0.0
+    assert abs(d["brier"] - g.brier([1, 0, 1, 0], [0.51, 0.59, 0.52, 0.58])) < 1e-12

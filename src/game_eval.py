@@ -63,3 +63,26 @@ def bootstrap_gap(y, p_model, p_base, n=2000, seed=42):
     means = per_game[idx].mean(axis=1)
     lo, hi = np.percentile(means, [2.5, 97.5])
     return float(per_game.mean()), float(lo), float(hi)
+
+
+def brier_decomposition(y, p, bins=10):
+    """Murphy decomposition of the Brier score (D79 J): brier = reliability - resolution + uncertainty (+ binning error).
+    Fixed equal-width bins on [0, 1] (10 by default, set before any result is seen). Reliability = how far the forecasts in a bin are
+    from the bin's observed rate (calibration; lower is better). Resolution = how far the bins' rates are from the overall rate
+    (the forecasts tell games apart; higher is better). Uncertainty = o(1-o), the Brier score of always forecasting the base rate.
+    Forecasts are first replaced by the bin's mean forecast, so the identity is exact only when forecasts inside a bin are equal;
+    `binning_error` = brier - (reliability - resolution + uncertainty) is returned so it is never hidden."""
+    y, p = _as_arrays(y, p)
+    k = np.minimum((p * bins).astype(int), bins - 1)
+    o_bar = y.mean()
+    rel = res = 0.0
+    for b in range(bins):
+        m = k == b
+        if m.any():
+            w = m.mean()
+            rel += w * (p[m].mean() - y[m].mean()) ** 2
+            res += w * (y[m].mean() - o_bar) ** 2
+    unc = o_bar * (1 - o_bar)
+    br = brier(y, p)
+    return {"brier": br, "reliability": float(rel), "resolution": float(res), "uncertainty": float(unc),
+            "binning_error": float(br - (rel - res + unc))}
