@@ -6,3 +6,5 @@ __pycache__/
 .DS_Store
 odds_raw/
 site/
+build/
+*.egg-info/

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hockey-goalie-xg"
+version = "0.1.0"
+description = "NHL shot xG, goalie evaluator and honest game-model grading tools"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "scipy", "scikit-learn", "requests", "pyarrow", "lightgbm"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+packages = ["hockey_xg"]
+# The grading tools import each other by flat name, so their whole import chain ships too.
+# shortcut: flat top-level modules, not one namespace; move them under hockey_xg/ if names ever clash.
+py-modules = ["game_eval", "market_grade", "market_fetch", "risk_lab", "sim_study", "run_games",
+              "runs_log", "v5_fixes", "v5_walkforward", "game_xg_logit", "build_games"]
