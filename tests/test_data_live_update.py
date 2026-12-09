@@ -9,6 +9,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
+import nhl_api  # noqa: E402
 from live_update import run  # noqa: E402
 
 SCHEDULE = json.loads((Path(__file__).parent / "fixtures" / "schedule_2026-12-07.json").read_text())
@@ -38,12 +39,15 @@ def setup(tmp_path, schedule=SCHEDULE, missing=()):
 
 def test_first_run_adds_finished_games_xg_and_the_upcoming_schedule(tmp_path):
     out = setup(tmp_path)()
-    assert out == {"games_added": 2, "xg_rows_added": 4, "upcoming": 2}
+    assert out == {"games_added": 2, "xg_rows_added": 4, "shot_rows_added": 4, "upcoming": 2, "download_failed": 0}
     res = pd.read_csv(tmp_path / "results.csv", dtype={"game_id": str})
     assert res.game_id.tolist() == ["2026020482", "2026020483"] and res.home_win.all() and (res.end_type == "OT").all()
     xg = pd.read_csv(tmp_path / "game_xg.csv", dtype={"game_id": str})
     home = xg[(xg.game_id == "2026020482") & xg.is_home].iloc[0]  # away took 2 shots, home took 1
     assert abs(home.xg_for - P) < 1e-9 and abs(home.xg_against - 2 * P) < 1e-9
+    sh = pd.read_csv(tmp_path / "game_shots.csv", dtype={"game_id": str})
+    home = sh[(sh.game_id == "2026020482") & (sh.team_id == 2)].iloc[0]  # home team 2 took 1 shot, the away team (21) took 2
+    assert (home.shots, home.goals) == (1, 0) and sh[(sh.game_id == "2026020482") & (sh.team_id == 21)].iloc[0].shots == 2
     sched = pd.read_csv(tmp_path / "schedule.csv")
     assert len(sched) == 2 and set(sched.columns) == {"game_id", "game_date", "start_utc", "home_id", "away_id"}
     assert (sched.game_date == "2026-12-08").all()  # only games not yet started, none already final
@@ -52,8 +56,8 @@ def test_first_run_adds_finished_games_xg_and_the_upcoming_schedule(tmp_path):
 def test_rerun_changes_nothing(tmp_path):
     go = setup(tmp_path)
     go()
-    before = {f: (tmp_path / f).read_bytes() for f in ("results.csv", "game_xg.csv", "schedule.csv")}
-    assert go() == {"games_added": 0, "xg_rows_added": 0, "upcoming": 2}
+    before = {f: (tmp_path / f).read_bytes() for f in ("results.csv", "game_xg.csv", "game_shots.csv", "schedule.csv")}
+    assert go() == {"games_added": 0, "xg_rows_added": 0, "shot_rows_added": 0, "upcoming": 2, "download_failed": 0}
     assert before == {f: (tmp_path / f).read_bytes() for f in before}
 
 
@@ -71,3 +75,44 @@ def test_playoff_games_and_games_without_play_by_play_are_skipped(tmp_path):
     sched["gameWeek"][0]["games"][0]["gameType"] = 3
     out = setup(tmp_path, sched, missing={2026020483})()
     assert out["games_added"] == 0 and not (tmp_path / "results.csv").exists()
+
+
+def season_with(dates_by_id, today_state="OFF"):
+    """A saved-style schedule: one week listing per game date, so the whole season can be served by one fake."""
+    weeks = {}
+    for gid, day in dates_by_id.items():
+        weeks.setdefault(day, []).append({"id": gid, "season": 20262027, "gameType": 2, "gameState": today_state, "startTimeUTC": day + "T23:00:00Z",
+                                          "homeTeam": {"id": 2, "abbrev": "NYI"}, "awayTeam": {"id": 21, "abbrev": "COL"}})
+    return {"regularSeasonStartDate": "2026-09-29", "regularSeasonEndDate": "2027-04-10",
+            "gameWeek": [{"date": d, "games": g} for d, g in sorted(weeks.items())]}
+
+
+def test_a_game_whose_download_failed_is_filled_by_a_later_run_even_after_newer_games_were_recorded(tmp_path):
+    sched = season_with({2026020010: "2026-10-05", 2026020200: "2026-12-10"})  # one early game, one much later
+    games = {g["id"]: g for w in sched["gameWeek"] for g in w["games"]}
+    down = {2026020010}
+
+    def fetch_game(gid):
+        if int(gid) in down:
+            raise nhl_api.NhlApiError("gave up after 5 tries")
+        return pbp(games[int(gid)])
+    go = lambda day: run(day, fetch=lambda d: sched, fetch_game=fetch_game, predict=lambda df: pd.Series(P, index=df.index).to_numpy(),
+                         live_dir=tmp_path, pause=0)
+    first = go(date(2026, 12, 11))
+    assert first["games_added"] == 1 and first["download_failed"] == 1  # the late game was recorded, the early one was not
+    old = (tmp_path / "results.csv").read_bytes()
+    down.clear()  # the server is back
+    second = go(date(2026, 12, 12))
+    assert second["games_added"] == 1 and second["xg_rows_added"] == 2 and second["shot_rows_added"] == 2 and second["download_failed"] == 0
+    assert (tmp_path / "results.csv").read_bytes().startswith(old)  # nothing written before was touched; the early game is appended
+    assert pd.read_csv(tmp_path / "results.csv", dtype={"game_id": str}).game_id.tolist() == ["2026020200", "2026020010"]
+    assert go(date(2026, 12, 13))["games_added"] == 0
+
+
+def test_a_game_missing_only_from_the_shot_file_is_filled_without_duplicating_the_others(tmp_path):
+    go = setup(tmp_path)
+    go()
+    (tmp_path / "game_shots.csv").unlink()  # as if this file did not exist when the other two were written
+    out = go()
+    assert out["games_added"] == 0 and out["xg_rows_added"] == 0 and out["shot_rows_added"] == 4
+    assert len(pd.read_csv(tmp_path / "results.csv")) == 2

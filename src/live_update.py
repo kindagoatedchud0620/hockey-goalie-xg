@@ -2,8 +2,13 @@
 downloads them, scores their shots with the frozen live shot model, and APPENDS to:
   live/results.csv   game_id, game_date, season, home_id, away_id, home_win, end_type
   live/game_xg.csv   game_id, game_date, season, team_id, opp_id, is_home, xg_for, xg_against
+  live/game_shots.csv  game_id, game_date, season, team_id, shots, goals   (shots on goal BY the team, and goals; W2-A3 drift inputs)
 Also rewrites live/schedule.csv (games not yet started, today and the next 2 days) for the predictor.
 Safe to rerun: a game already in a file is skipped, and written rows are never changed.
+BACKFILL (W2-A1): every run looks at the WHOLE current season's schedule, so any final game that is missing from results,
+game_xg or game_shots (a night the job was down, or a game whose play-by-play was late or failed) is filled by the next run.
+Rows are appended, so a backfilled game sits below newer ones in the file; nothing already written is touched. Predictions are
+never backfilled (live_predict.py). A game whose download fails after the retries is skipped with a warning and tried again.
 Uses the same parsers as the main pipeline (parse_shots.parse_game, build_games.parse_game). Writes nothing to data/.
 
 Usage: python src/live_update.py [--today YYYY-MM-DD]      (default: today in New York)
@@ -18,29 +23,39 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_games  # noqa: E402
 import download_games  # noqa: E402
 import live_shot_model  # noqa: E402
+import nhl_api  # noqa: E402
 import parse_shots  # noqa: E402
 from build_game_xg import COLS as XG_COLS, team_rows  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = ROOT / "live"
 RESULT_COLS = ["game_id", "game_date", "season", "home_id", "away_id", "home_win", "end_type"]
+SHOT_COLS = ["game_id", "game_date", "season", "team_id", "shots", "goals"]
 SCHEDULE_COLS = ["game_id", "game_date", "start_utc", "home_id", "away_id"]
 SCHEDULE_URL = "https://api-web.nhle.com/v1/schedule/{day}"
-LOOKBACK_DAYS = 3  # re-check this far back, in case a late game turned final after the last run
 AHEAD_DAYS = 2
 NOT_STARTED = {"FUT", "PRE"}
 
 
 def get_schedule(day: str) -> dict:
-    r = requests.get(SCHEDULE_URL.format(day=day), headers=download_games.HEADERS, timeout=download_games.TIMEOUT)
-    r.raise_for_status()
-    return r.json()
+    return nhl_api.get_json(SCHEDULE_URL.format(day=day))
+
+
+def shot_count_rows(games: pd.DataFrame, shots: pd.DataFrame) -> pd.DataFrame:
+    """One row per team per game: shots on goal by the team and the goals among them. 0 when a team had none."""
+    made = shots.groupby(["game_id", "shooting_team_id"]).agg(shots=("is_goal", "size"), goals=("is_goal", "sum")) if len(shots) else None
+    rows = []
+    for team in ("home_id", "away_id"):
+        r = games[["game_id", "game_date", "season"]].assign(team_id=games[team])
+        for c in ("shots", "goals"):
+            r[c] = [int(made[c].get((g, t), 0)) if made is not None else 0 for g, t in zip(r["game_id"], r["team_id"])]
+        rows.append(r)
+    return pd.concat(rows, ignore_index=True).sort_values(["game_date", "game_id", "team_id"])[SHOT_COLS]
 
 
 def read_csv(path: Path, cols: list[str]) -> pd.DataFrame:
@@ -76,18 +91,21 @@ def schedule_window(first_day: date, last_day: date, fetch=get_schedule) -> list
 def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, predict=None, live_dir: Path = LIVE, pause: float = 0.05) -> dict:
     results = read_csv(live_dir / "results.csv", RESULT_COLS)
     xg = read_csv(live_dir / "game_xg.csv", XG_COLS)
-    season_start = date.fromisoformat(fetch(today.isoformat())["regularSeasonStartDate"])
-    start = season_start
-    if len(results):
-        start = max(season_start, date.fromisoformat(results["game_date"].max()) - timedelta(days=LOOKBACK_DAYS))
+    sc = read_csv(live_dir / "game_shots.csv", SHOT_COLS)
+    start = date.fromisoformat(fetch(today.isoformat())["regularSeasonStartDate"])  # the whole season, every run: that is the backfill
     listed = schedule_window(start, today + timedelta(days=AHEAD_DAYS), fetch) if start <= today else []
     listed = [g for g in listed if g["type"] == 2 and g["game_date"] <= (today + timedelta(days=AHEAD_DAYS)).isoformat()]
 
     todo = sorted(g["game_id"] for g in listed if g["state"] == "OFF" and g["game_date"] <= today.isoformat()
-                  and (g["game_id"] not in set(results["game_id"]) or g["game_id"] not in set(xg["game_id"])))
-    games, shots = [], []
+                  and not {g["game_id"]} <= set(results["game_id"]) & set(xg["game_id"]) & set(sc["game_id"]))
+    games, shots, failed = [], [], 0
     for gid in todo:
-        raw = fetch_game(gid)
+        try:
+            raw = fetch_game(gid)
+        except nhl_api.NhlApiError as err:  # one game that will not download must not stop the others; the next run retries it
+            print(f"  {gid}: WARNING download failed, will retry next run: {err}")
+            failed += 1
+            continue
         time.sleep(pause)
         if raw is None:  # listed but no play-by-play yet: try again tomorrow
             print(f"  {gid}: no play-by-play yet, skipped")
@@ -102,10 +120,13 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
         new_shots = pd.DataFrame(columns=["game_id", "defending_team_id", "p_boost_cal"])
     new_xg = team_rows(new_games, new_shots) if len(new_games) else pd.DataFrame(columns=XG_COLS)
     new_xg = new_xg.round({"xg_for": 5, "xg_against": 5})
+    new_sc = shot_count_rows(new_games, new_shots) if len(new_games) else pd.DataFrame(columns=SHOT_COLS)
 
     n_xg = new_xg[~new_xg["game_id"].isin(set(xg["game_id"]))]
+    n_sc = new_sc[~new_sc["game_id"].isin(set(sc["game_id"]))]
     n_res = new_games[~new_games["game_id"].isin(set(results["game_id"]))]
-    append_rows(live_dir / "game_xg.csv", n_xg, XG_COLS)  # xG first: a crash between the two files is repaired by the next run
+    append_rows(live_dir / "game_xg.csv", n_xg, XG_COLS)  # results last: a crash between the files is repaired by the next run
+    append_rows(live_dir / "game_shots.csv", n_sc, SHOT_COLS)
     append_rows(live_dir / "results.csv", n_res, RESULT_COLS)
 
     ahead = pd.DataFrame([g for g in listed if g["state"] in NOT_STARTED])
@@ -113,7 +134,7 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     tmp = live_dir / "schedule.csv.tmp"
     ahead.to_csv(tmp, index=False, lineterminator="\n")
     os.replace(tmp, live_dir / "schedule.csv")
-    return {"games_added": len(n_res), "xg_rows_added": len(n_xg), "upcoming": len(ahead)}
+    return {"games_added": len(n_res), "xg_rows_added": len(n_xg), "shot_rows_added": len(n_sc), "upcoming": len(ahead), "download_failed": failed}
 
 
 def seed_results(live_dir: Path = LIVE) -> None:
@@ -136,7 +157,8 @@ def main() -> None:
     if a.seed:
         return seed_results()
     out = run(a.today)
-    print(f"{a.today}: added {out['games_added']} games, {out['xg_rows_added']} xG rows; {out['upcoming']} games on the schedule ahead")
+    print(f"{a.today}: added {out['games_added']} games, {out['xg_rows_added']} xG rows, {out['shot_rows_added']} shot-count rows; "
+          f"{out['upcoming']} games on the schedule ahead" + (f"; {out['download_failed']} DOWNLOADS FAILED (will retry)" if out["download_failed"] else ""))
 
 
 if __name__ == "__main__":

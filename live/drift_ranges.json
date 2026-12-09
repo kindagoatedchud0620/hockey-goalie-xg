@@ -1,0 +1,34 @@
+{
+ "shots_per_team_game": {
+  "p01": 25.011363636363637,
+  "p99": 34.19318181818182,
+  "median": 29.91287878787879,
+  "min": 21.0,
+  "max": 35.5,
+  "days": 626,
+  "source": "shots table, seasons 2021-2025"
+ },
+ "goal_rate": {
+  "p01": 0.0667061878952123,
+  "p99": 0.13157051282051282,
+  "median": 0.09825318258098419,
+  "min": 0.05454545454545454,
+  "max": 0.15562913907284767,
+  "days": 626,
+  "source": "shots table, seasons 2021-2025"
+ },
+ "rating_spread": {
+  "p01": 0.12628644481881532,
+  "p99": 0.3611368653607375,
+  "median": 0.2644929319658363,
+  "min": 0.11407295375296238,
+  "max": 0.3755823971356663,
+  "days": 336,
+  "source": "live/game_xg.csv, seasons 2023-2025 (honest xG only)"
+ },
+ "definitions": {
+  "min_games": 5,
+  "warm_up_days": 20,
+  "percentiles": "1st to 99th, over game days"
+ }
+}

@@ -11,16 +11,15 @@ import os
 import time
 from pathlib import Path
 
-import requests
+import nhl_api
 
 SEASON_STARTS = [2021, 2022, 2023, 2024, 2025]  # 2021-22 ... 2025-26
 MAX_GAME_NUMBER = 1400  # 32 teams x 82 games / 2 = 1312; extra room, 404s skipped
 URL = "https://api-web.nhle.com/v1/gamecenter/{game_id}/play-by-play"
 RAW_DIR = Path(__file__).resolve().parent.parent / "data" / "raw"
-HEADERS = {"User-Agent": "hockey-goalie-xg/0.1 (student project)"}
+HEADERS = nhl_api.HEADERS  # kept for older callers
 PAUSE_SECONDS = 0.05
-RETRIES = 3
-TIMEOUT = (5, 20)  # (connect, read) seconds; one tuple, so a slow server cannot stall us
+TIMEOUT = nhl_api.TIMEOUT
 MISSING_LOG = RAW_DIR.parent / "missing_games.txt"
 
 
@@ -32,19 +31,8 @@ def game_ids():
 
 
 def fetch_json(game_id: str):
-    """Return parsed JSON, None for a missing game (404), or raise after retries."""
-    last_error = None
-    for attempt in range(RETRIES):
-        try:
-            resp = requests.get(URL.format(game_id=game_id), headers=HEADERS, timeout=TIMEOUT)
-            if resp.status_code == 404:
-                return None
-            resp.raise_for_status()
-            return resp.json()
-        except (requests.RequestException, ValueError) as err:
-            last_error = err
-            time.sleep(2 ** attempt)
-    raise RuntimeError(f"Giving up on game {game_id}: {last_error}")
+    """Return parsed JSON, None for a missing game (404), or raise nhl_api.NhlApiError after the retries."""
+    return nhl_api.get_json(URL.format(game_id=game_id), allow_404=True)
 
 
 def main() -> None:

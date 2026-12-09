@@ -34,10 +34,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import download_games  # noqa: E402
+import nhl_api  # noqa: E402
 from market_fetch import TEAM_IDS, norm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -54,9 +53,7 @@ PICK1_ODDS_OFFICIAL = [25.5, 13.5, 11.5, 9.5, 8.5, 7.5, 6.5, 6.0, 5.0, 3.5, 3.0,
 
 
 def _get(url: str) -> dict:
-    r = requests.get(url, headers=download_games.HEADERS, timeout=download_games.TIMEOUT)
-    r.raise_for_status()
-    return r.json()
+    return nhl_api.get_json(url)
 
 
 def load_standings(fetch=lambda: _get(STANDINGS_URL), teams: int = 32) -> pd.DataFrame:
