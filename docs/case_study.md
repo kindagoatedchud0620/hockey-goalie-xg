@@ -28,10 +28,12 @@
 <!-- src: reports/feature_test.md -->
 - The game-win model failed its own pass line (section 12), so it is research only.
 <!-- src: reports/report.md -->
+- Live: model vs the betting market, fake money only, graded after 2027-28.
+<!-- src: docs/DECISIONS.md -->
 
 **Limits.** Public play-by-play has no tracking data: no screens, no passes before the shot, no goalie position. One season is about 2,400 shots, so luck alone can move a team by about 27 goals. "No evidence of bad" is not "proof of average."
 <!-- src: reports/report.md -->
 
 **Skills shown.** A reproducible data pipeline from a public API, with retries and a whole-season backfill. Calibration testing and time-based validation. Pre-registered rules, frozen models and a ledger of every try. Packaging, a number audit, and honest write-ups that name their limits.
 
-Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg). Full report: [reports/report.md](https://github.com/kindagoatedchud0620/hockey-goalie-xg/blob/main/reports/report.md).
+Code: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg). Full report: [reports/report.md](https://github.com/kindagoatedchud0620/hockey-goalie-xg/blob/main/reports/report.md).
