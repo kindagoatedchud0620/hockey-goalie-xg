@@ -1,4 +1,5 @@
 """V5 guardrails for the live pipeline (D58, D62). Append-only, made before start, no data tracked, no odds."""
+import csv
 import re
 import subprocess
 from pathlib import Path
@@ -59,8 +60,9 @@ def test_no_odds_in_live_code_or_csv_headers():
 
 # ---- V6-A4: market guardrails (D68, D69, D70) ----
 MARKET = ROOT / "live" / "market.csv"
-MARKET_HEADER = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob",
-                 "n_books", "home_med_price", "away_med_price", "kind"]
+MARKET_HEADER = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob", "n_books",
+                 "home_med_price", "away_med_price", "med_margin", "home_best_price", "away_best_price", "kind"]
+LEGACY_HEADER = MARKET_HEADER[:6] + MARKET_HEADER[6:8] + ["kind"]
 MODEL_FILES = ["src/live_predict.py", "src/live_update.py", "src/live_shot_model.py"]
 
 
@@ -68,7 +70,9 @@ def test_market_csv_has_exactly_the_right_columns():
     if not MARKET.exists():
         pytest.skip("live/market.csv not there yet")
     header = MARKET.read_text().splitlines()[0].split(",")
-    assert header == MARKET_HEADER, f"unexpected market.csv header: {header}"  # exact header: no per-book column can slip in
+    # Exact header, so no per-book column can slip in. The previous 9-column layout is also allowed until the first run after
+    # W1-A2 upgrades the file in place (market_fetch.migrate_market); drop LEGACY_HEADER once live/market.csv has the new one.
+    assert header in (MARKET_HEADER, LEGACY_HEADER), f"unexpected market.csv header: {header}"
 
 
 def test_market_csv_append_only_against_last_commit():
@@ -78,7 +82,16 @@ def test_market_csv_append_only_against_last_commit():
         old = _git("show", "HEAD:live/market.csv")
     except subprocess.CalledProcessError:
         pytest.skip("live/market.csv not in the last commit yet")
-    assert MARKET.read_text().startswith(old), "live/market.csv changed a committed row"
+    new = MARKET.read_text()
+    if new.startswith(old):
+        return
+    # W1-A2 layout upgrade: new columns may appear. Every committed row must keep its values in the columns it had.
+    old_rows, new_rows = list(csv.reader(old.splitlines())), list(csv.reader(new.splitlines()))
+    cols = {c: i for i, c in enumerate(new_rows[0])}
+    assert all(c in cols for c in old_rows[0]), "live/market.csv lost a column"
+    assert len(new_rows) >= len(old_rows), "live/market.csv lost rows"
+    for o, n in zip(old_rows[1:], new_rows[1:]):
+        assert all(n[cols[c]] == v for c, v in zip(old_rows[0], o)), "live/market.csv changed a committed row"
 
 
 def test_no_raw_odds_tracked():

@@ -38,8 +38,12 @@ SCHEDULE = pd.DataFrame({"game_id": ["2026020486", "2026020487"], "game_date": "
 
 
 def test_no_vig_home_probability_is_the_median_over_books_that_have_both_prices():
-    p, n, hmed, amed = mf.no_vig_home(EVENTS[0])
-    assert hmed == 1.80 and amed == 2.10  # median of (1.80, 1.83, 1.77) and (2.10, 2.05, 2.15)
+    nv = mf.no_vig_home(EVENTS[0])
+    p, n = nv["p"], nv["n"]
+    assert nv["hmed"] == 1.80 and nv["amed"] == 2.10  # median of (1.80, 1.83, 1.77) and (2.10, 2.05, 2.15)
+    assert nv["hbest"] == 1.83 and nv["abest"] == 2.15  # the highest price on each side
+    margins = sorted(1 / h + 1 / a - 1 for h, a in ((1.80, 2.10), (1.83, 2.05), (1.77, 2.15)))
+    assert abs(nv["margin"] - margins[1]) < 1e-12 and 0.03 < nv["margin"] < 0.05  # median overround, about 3.2%
     each = [(1 / h) / (1 / h + 1 / a) for h, a in ((1.80, 2.10), (1.83, 2.05), (1.77, 2.15))]
     assert n == 3 and abs(p - sorted(each)[1]) < 1e-12 and abs(each[0] - 0.53846) < 1e-4  # the one-sided book is ignored
     assert mf.no_vig_home(event("A", "B", "x", [])) is None
@@ -72,7 +76,7 @@ def test_a_failed_call_never_prints_the_key(monkeypatch, tmp_path, capsys):
         raise requests.ConnectionError("HTTPSConnectionPool: https://api.the-odds-api.com/v4/x?apiKey=SECRETKEY123 reset")
     monkeypatch.setattr(mf.requests, "get", boom)
     monkeypatch.setenv("ODDS_API_KEY", "SECRETKEY123")
-    monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", "pre", "--raw-dir", str(tmp_path)])
+    monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", "pre", "--raw-dir", str(tmp_path), "--live-dir", str(tmp_path)])
     assert mf.main() == 1
     out = capsys.readouterr()
     assert "SECRETKEY123" not in out.out + out.err and "ConnectionError" in out.out
@@ -80,7 +84,7 @@ def test_a_failed_call_never_prints_the_key(monkeypatch, tmp_path, capsys):
 
 def test_no_key_exits_with_code_2(monkeypatch, tmp_path):
     monkeypatch.delenv("ODDS_API_KEY", raising=False)
-    monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", "pre", "--raw-dir", str(tmp_path)])
+    monkeypatch.setattr(sys, "argv", ["market_fetch", "--kind", "pre", "--raw-dir", str(tmp_path), "--live-dir", str(tmp_path)])
     assert mf.main() == 2
 
 
@@ -143,3 +147,27 @@ def test_no_raw_file_is_written_unless_asked(monkeypatch, tmp_path):
     SCHEDULE.to_csv(tmp_path / "schedule.csv", index=False)
     run_main(monkeypatch, tmp_path, "morning", NOW, "400", [])
     assert sorted(p.name for p in tmp_path.iterdir()) == ["market.csv", "schedule.csv"]
+
+
+def test_best_prices_and_margin_reach_the_csv_and_no_book_is_named(tmp_path):
+    matched, _ = mf.match_events(EVENTS, SCHEDULE, NOW)
+    rows = mf.snapshot_rows(matched, NOW, "morning")
+    assert list(rows.columns) == mf.MARKET_COLS
+    r = rows.iloc[0]
+    assert r.home_best_price == 1.83 and r.away_best_price == 2.15 and abs(r.med_margin - 0.03175) < 1e-5
+    mf.append_market(tmp_path / "market.csv", rows)
+    assert not any(w in (tmp_path / "market.csv").read_text().lower() for w in ("fanduel", "draftkings", "betmgm"))
+
+
+def test_an_old_9_column_file_is_upgraded_in_place_old_rows_keep_their_text_new_columns_blank(tmp_path):
+    path = tmp_path / "market.csv"
+    old = ("game_id,snapshot_utc,start_utc,minutes_before_start,home_nv_prob,n_books,home_med_price,away_med_price,kind\n"
+           "2026020490,2026-12-08T18:13:30Z,2026-12-09T00:00:00Z,346.5,0.75712,9,1.28,3.95,pre\n")
+    path.write_text(old)
+    assert mf.migrate_market(path) is True and mf.migrate_market(path) is False  # second time: nothing to do
+    lines = path.read_text().splitlines()
+    assert lines[0].split(",") == mf.MARKET_COLS
+    assert lines[1] == "2026020490,2026-12-08T18:13:30Z,2026-12-09T00:00:00Z,346.5,0.75712,9,1.28,3.95,,,,pre"
+    matched, _ = mf.match_events(EVENTS, SCHEDULE, NOW)
+    mf.append_market(path, mf.snapshot_rows(matched, NOW, "pre"))  # and it still takes new rows
+    assert len(pd.read_csv(path)) == 3

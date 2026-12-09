@@ -3,7 +3,7 @@
   python src/market_grade.py
 
 PROGRESS ONLY until the end of 2027-28. The market is a benchmark, never model input: the model code reads no market file.
-Inputs: live/predictions.csv, live/market.csv (A's 9 columns), live/results.csv. Nothing is written.
+Inputs: live/predictions.csv, live/market.csv (A's columns, MARKET_COLS), live/results.csv. Nothing is written.
 
 Rules (D68, D70). Games: have a prediction, a result, a morning snapshot and a close.
   Morning snapshot = the game's LAST row with kind 'morning' before puck drop (start_utc). Close = its LAST row of any kind
@@ -27,7 +27,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game_eval as ev
-from market_fetch import MARKET_COLS  # one source of truth for the file layout (D71)
+from market_fetch import MARKET_COLS, NEW_COLS  # one source of truth for the file layout (D71)
 
 LIVE = Path(__file__).resolve().parent.parent / "live"
 MIN_EV = 0.03
@@ -43,6 +43,9 @@ def load(live=LIVE):
     pred = pd.read_csv(live / "predictions.csv", dtype={"game_id": str})
     res = pd.read_csv(live / "results.csv", dtype={"game_id": str})[["game_id", "home_win"]]
     mkt = pd.read_csv(live / "market.csv", dtype={"game_id": str})
+    if set(mkt.columns) | set(NEW_COLS) == set(MARKET_COLS):  # file not yet upgraded to the W1 layout: blanks
+        for c in NEW_COLS:
+            mkt[c] = float("nan")
     assert set(mkt.columns) == set(MARKET_COLS), f"market.csv columns are {list(mkt.columns)}"
     assert pred["game_id"].is_unique, "predictions.csv has a game twice"
     return pred, mkt, res

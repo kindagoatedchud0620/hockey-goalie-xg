@@ -1,8 +1,12 @@
 """V6-A2 market recording (D68). One call to The Odds API (NHL, regions us, market h2h, decimal odds); matches each
 upcoming event to our game_id; appends DERIVED rows to live/market.csv:
-  game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob, n_books, home_med_price, away_med_price, kind
+  game_id, snapshot_utc, start_utc, minutes_before_start, home_nv_prob, n_books, home_med_price, away_med_price,
+  med_margin, home_best_price, away_best_price, kind
 home_nv_prob = median over bookmakers of the no-vig home probability (1/home) / (1/home + 1/away).
 home_med_price, away_med_price = median decimal price per side over the same books (D70, derived numbers).
+med_margin = median bookmaker overround (1/home + 1/away - 1); home_best_price, away_best_price = the highest price on
+each side over the same books (W1, D79; the book that offered it is not recorded).
+A file in the earlier 9-column layout is upgraded in place on the next run (the 3 new columns blank for old rows).
 No per-book prices and no bookmaker names go in the public file. Raw responses are kept NOWHERE (D69): --raw-dir is an
 optional local debugging switch and the workflows never use it. The market is a benchmark only: no model code may read
 live/market.csv (D68).
@@ -31,8 +35,10 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = ROOT / "live"
 URL = "https://api.the-odds-api.com/v4/sports/icehockey_nhl/odds"
-MARKET_COLS = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob", "n_books",
-               "home_med_price", "away_med_price", "kind"]
+LEGACY_COLS = ["game_id", "snapshot_utc", "start_utc", "minutes_before_start", "home_nv_prob", "n_books",
+               "home_med_price", "away_med_price", "kind"]  # the layout before W1-A2
+NEW_COLS = ["med_margin", "home_best_price", "away_best_price"]
+MARKET_COLS = LEGACY_COLS[:-1] + NEW_COLS + ["kind"]
 QUOTA_FLOOR = 60
 QUOTA_FILE = "odds_quota.txt"
 MAX_START_GAP_HOURS = 12  # an event matches a scheduled game only if the start times are this close
@@ -53,9 +59,9 @@ def norm(name: str) -> str:
     return " ".join(s.split())
 
 
-def no_vig_home(event: dict) -> tuple[float, int, float, float] | None:
-    """(median home no-vig probability, books counted, median home price, median away price) over the books that had
-    both prices. None if no book did."""
+def no_vig_home(event: dict) -> dict | None:
+    """Over the books that have both prices (decimal, above 1): median home no-vig probability, books counted, median and best
+    price per side, median overround. None if no book qualifies."""
     probs, hp, ap = [], [], []
     for b in event.get("bookmakers", []):
         for m in b.get("markets", []):
@@ -67,7 +73,11 @@ def no_vig_home(event: dict) -> tuple[float, int, float, float] | None:
                 probs.append((1 / h) / (1 / h + 1 / a))
                 hp.append(h)
                 ap.append(a)
-    return (statistics.median(probs), len(probs), statistics.median(hp), statistics.median(ap)) if probs else None
+    if not probs:
+        return None
+    margin = statistics.median(1 / h + 1 / a - 1 for h, a in zip(hp, ap))
+    return {"p": statistics.median(probs), "n": len(probs), "hmed": statistics.median(hp), "amed": statistics.median(ap),
+            "margin": margin, "hbest": max(hp), "abest": max(ap)}
 
 
 def parse_utc(s: str) -> datetime:
@@ -90,8 +100,9 @@ def match_events(events: list[dict], schedule: pd.DataFrame, now: datetime) -> t
             unmatched.append(label + (" (unknown team name)" if not (h and a) else " (no schedule match)" if len(sch) != 1 else " (no usable prices)"))
             continue
         start = sch.iloc[0]["start_utc"]
-        matched.append({"game_id": str(sch.iloc[0]["game_id"]), "start_utc": start, "home_nv_prob": round(nv[0], 5), "n_books": nv[1],
-                        "home_med_price": round(nv[2], 4), "away_med_price": round(nv[3], 4)})
+        matched.append({"game_id": str(sch.iloc[0]["game_id"]), "start_utc": start, "home_nv_prob": round(nv["p"], 5), "n_books": nv["n"],
+                        "home_med_price": round(nv["hmed"], 4), "away_med_price": round(nv["amed"], 4), "med_margin": round(nv["margin"], 5),
+                        "home_best_price": round(nv["hbest"], 4), "away_best_price": round(nv["abest"], 4)})
     return matched, unmatched
 
 
@@ -100,12 +111,30 @@ def snapshot_rows(matched: list[dict], now: datetime, kind: str) -> pd.DataFrame
     rows = [{"game_id": m["game_id"], "snapshot_utc": snap, "start_utc": m["start_utc"],
              "minutes_before_start": round((parse_utc(m["start_utc"]) - now).total_seconds() / 60, 1),
              "home_nv_prob": m["home_nv_prob"], "n_books": m["n_books"],
-             "home_med_price": m["home_med_price"], "away_med_price": m["away_med_price"], "kind": kind} for m in matched]
+             "home_med_price": m["home_med_price"], "away_med_price": m["away_med_price"], "med_margin": m["med_margin"],
+             "home_best_price": m["home_best_price"], "away_best_price": m["away_best_price"], "kind": kind} for m in matched]
     return pd.DataFrame(rows, columns=MARKET_COLS)
+
+
+def migrate_market(path: Path) -> bool:
+    """Upgrade a file in the 9-column layout to MARKET_COLS: old rows keep their text, the new columns are blank.
+    Written to a temp file and swapped in, so a crash never leaves half a file. Returns True if it changed anything."""
+    if not path.exists():
+        return False
+    old = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if list(old.columns) != LEGACY_COLS:
+        return False
+    for c in NEW_COLS:
+        old[c] = ""
+    tmp = path.with_suffix(".csv.tmp")
+    old[MARKET_COLS].to_csv(tmp, index=False, lineterminator="\n")
+    os.replace(tmp, path)
+    return True
 
 
 def append_market(path: Path, new: pd.DataFrame) -> int:
     """Append only; a (game_id, snapshot_utc) pair already in the file is skipped; the header is checked first."""
+    migrate_market(path)
     if new.empty:
         return 0
     if path.exists():
@@ -164,6 +193,7 @@ def main() -> int:
     if not key:
         print("ODDS_API_KEY is not set")
         return 2
+    migrate_market(a.live_dir / "market.csv")  # first, before any key check or call: later steps expect the new layout
     now = utcnow()
     low = quota_low_this_month(a.live_dir, now) if a.kind == "pre" else None
     if low:
