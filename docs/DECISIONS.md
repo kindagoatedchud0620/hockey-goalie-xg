@@ -490,4 +490,4 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Overtime share 0.2224 (2021-22 to 2025-26), stored in `live/season_constants.json` (small; allowed under D58's live/ rule).
 - Risk lab accepted with B's assumptions on record: simulated market edge 0.012 and overround 4.5% until 300 real rows exist; bet rate unrealistically high (about 55% of games) because model and market are independent in the simulation. Information only, never a plan. Worth knowing: under these assumptions the D68 paper rule (capped quarter Kelly) ruins 21% of seasons at edge 0.01, flat 1% only 4%. D68 is not changed.
 - TRIES ledger: 428 trials (grid cells counted). The Intern's open checks (LightGBM grid only in B's status; grid winners not in D entries) are noted; no change to results.
-- 84 (public-model benchmark): no free source with clear terms. MoneyPuck is possible only with their approval by email; that is the user's choice. Parked until the user decides.
+- 84 (public-model benchmark): no free source with clear terms (MoneyPuck needs approval by email). **User chose to park it.** The market and the elo shadow remain the benchmarks.

@@ -141,13 +141,13 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] D-M1 Manager: review, push with the user's OK, check the live page.
 
 ## WAVE 1 (D78, D79)
-- [ ] W1-A1 Engineer A: standings + remaining schedule loader; NHL draft-lottery rules checked against the official NHL source (cite it); overtime share 2021-22 to 2025-26.
-- [ ] W1-A2 Engineer A: `market.csv` gets `med_margin`, `home_best_price`, `away_best_price` (derived only); update `MARKET_COLS`, the guardrail header, the grader's column check.
-- [ ] W1-A3 Engineer A: look for a free public NHL game-forecast source with terms that allow benchmark use (84). Report; do not scrape anything yet.
+- [x] W1-A1 Engineer A: standings + remaining schedule loader; NHL draft-lottery rules checked against the official NHL source (cite it); overtime share 2021-22 to 2025-26.
+- [x] W1-A2 Engineer A: `market.csv` gets `med_margin`, `home_best_price`, `away_best_price` (derived only); update `MARKET_COLS`, the guardrail header, the grader's column check.
+- [x] W1-A3 Engineer A: look for a free public NHL game-forecast source with terms that allow benchmark use (84). Report; do not scrape anything yet.
 - [ ] W1-B1 Engineer B: `src/season_sim.py` (100,000 seasons, seed 42) and `live/season_sim.csv`.
 - [ ] W1-B2 Engineer B: `src/market_study.py`: line movement, steam flags, market-implied ratings, best-price paper line, the three bias tests exactly as D79 (graded only when called with `--final`).
-- [ ] W1-B3 Engineer B: `src/risk_lab.py`: Kelly fractions, 10,000 paths, risk of ruin, sizing grid, day-level Kelly, Sharpe range, deflated Sharpe; Brier decomposition added to `game_eval`.
-- [ ] W1-I1 Intern: `docs/TRIES.md` (every model and test from the docs and reports, fails included, with the D number).
+- [x] W1-B3 Engineer B: `src/risk_lab.py`: Kelly fractions, 10,000 paths, risk of ruin, sizing grid, day-level Kelly, Sharpe range, deflated Sharpe; Brier decomposition added to `game_eval`.
+- [x] W1-I1 Intern: `docs/TRIES.md` (every model and test from the docs and reports, fails included, with the D number).
 - [ ] W1-I2 Intern: nightly steps (season sim, OpenTimestamps stamp), both continue-on-error; tests and guardrails for the new files.
 - [ ] W1-I3 Intern: dashboard sections: season odds, market study, risk lab, Rules page, "beat Elo" bar.
 - [ ] W1-M1 Manager: review each, push with the user's OK.
