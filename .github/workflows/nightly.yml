@@ -49,6 +49,15 @@ jobs:
           mkdir -p live/stamps
           mv "$tmp/predictions.csv.ots" "live/stamps/$d.ots"
 
+      - name: Upgrade pending OpenTimestamp proofs (cannot block predictions)
+        continue-on-error: true
+        run: |
+          # ots upgrade exits 1 while a proof is still pending (normal for several hours), so that is logged, not failed.
+          for f in live/stamps/*.ots; do
+            [ -e "$f" ] || continue
+            ots upgrade "$f" || echo "$f: still pending, or calendars unreachable; will retry tomorrow"
+          done
+
       - name: Record the morning market price (odds can never block predictions)
         continue-on-error: true
         env:

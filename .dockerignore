@@ -1,0 +1,6 @@
+.venv
+data
+site
+odds_raw
+__pycache__
+.pytest_cache

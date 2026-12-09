@@ -80,6 +80,16 @@
 - Guardrails added to `tests/test_guardrails_live.py` (6 tests): season file append-only vs last commit; one row per team per day, playoff 16, Presidents 1, division 4, first pick 1; no prediction-file write in `season_sim.py`; every stamp named by day with the OTS header; step order and `continue-on-error`. Negative checks in the scratch copy: an edited committed season row, and a corrupt stamp, each fail the right test.
 - **Known limits (for Manager):** stamps stay "pending" until someone runs `ots upgrade` (no upgrade step yet); the calendars' network is needed, so a calendar outage leaves that day with no stamp (gap, not a block). Not run on GitHub's servers (only locally), so the first real nightly run is the check.
 
+## DONE (W2-I1): phone and dark CSS, Atom feed, JSON API, nightly ots upgrade, Dockerfile, tests workflow
+- CSS (in `src/dashboard.py`): phone rules (under 600 px, tables scroll sideways) and dark mode (follows the device setting). Charts keep a white background in dark mode so they stay readable.
+- `src/site_api.py`: `site/feed.xml` (Atom, one entry per game day, newest first, each with that day's home-win picks) and `site/api/{predictions,shadows,season_odds,market}.json`. The market file is reduced to game_id, snapshot_utc, kind, home_nv_prob. Every file is written, empty if no data. `dashboard.build` calls it.
+- `tests/test_site_api.py` (6 tests): no price-like field in any output on real files; a market file WITH price and margin columns still publishes only the no-vig probability; API count = prediction rows; feed is valid Atom with one entry per day; empty folder gives valid empty outputs; the upgrade step cannot block.
+- Nightly: `ots upgrade` for each `live/stamps/*.ots`, after the stamp step, `continue-on-error`. Real check: `ots upgrade` exits 1 while a proof is still pending (it did, on a scratch proof, file unchanged). So the step logs "still pending" and exits 0 instead of showing red every night.
+- `tests.yml`: pytest on pushes that change `src/`, `tests/` or `requirements.txt` (bot commits touch only `live/`, so they never match). Full suite: 308 pass in the repo; 299 pass, 12 skip in a no-data copy that keeps `.git`.
+- `Dockerfile` (`python:3.14.10-slim`, pip install, runs pytest) and `.dockerignore`. **Docker is not installed here, so I did NOT build the image.** The first build is the check.
+- **Commit note:** `src/dashboard.py` has an uncommitted edit by Engineer B (moved `slope_range` into `live_grade`). I did not commit it. I staged HEAD plus my hunks only. B's edit stays in the working tree.
+- W2-I2 waits for W2-B1 (not in B's status yet; `src/why_pick.py` exists but is not posted).
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 

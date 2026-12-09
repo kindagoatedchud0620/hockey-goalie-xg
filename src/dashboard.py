@@ -28,6 +28,7 @@ import live_grade as lg
 import market_grade as mg
 import market_study as ms
 import shadow_grade as sg
+import site_api as sa
 from market_fetch import TEAM_IDS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -472,7 +473,11 @@ CSS = ("body{font-family:system-ui,sans-serif;max-width:900px;margin:2em auto;pa
        "table{border-collapse:collapse;margin:1em 0;font-size:.9em}td,th{border:1px solid #ccc;padding:.3em .6em;text-align:left}"
        "img{max-width:100%;height:auto}.banner{background:#fff4d6;border:1px solid #e0b84c;padding:.7em 1em}"
        ".note{background:#eef2f6;border:1px dashed #889;padding:.8em 1em;margin:1em 0}.small{font-size:.85em;color:#555}"
-       ".err{background:#fde8e8;border:1px solid #c0392b;padding:.7em 1em}")
+       ".err{background:#fde8e8;border:1px solid #c0392b;padding:.7em 1em}"
+       "@media (max-width:600px){body{margin:1em auto;font-size:16px}h1{font-size:1.4em}table{display:block;overflow-x:auto;white-space:nowrap}}"
+       "@media (prefers-color-scheme:dark){body{background:#15181c;color:#e6e6e6}a{color:#8ab8f0}table,td,th{border-color:#3a414b}"
+       ".banner{background:#3b3320;border-color:#8a6d1f}.note{background:#1d232b;border-color:#4d5866}.small{color:#aab}"
+       ".err{background:#3d1f1f;border-color:#c0392b}img{background:#fff;border-radius:4px}}")
 
 
 # ---------- build ----------
@@ -512,6 +517,7 @@ def build(live: Path = LIVE, out: Path = ROOT / "site") -> Path:
             f"<title>Hockey game model: live test (PROGRESS ONLY)</title><style>{CSS}</style></head><body>{body}"
             f"<p class='small'>Page built {built}.</p>{FOOTER}</body></html>")
     (out / "index.html").write_text(page)
+    sa.write_all(live, out)          # feed.xml and api/*.json (W2-I1); raises if broken, so the nightly step shows red
     return out / "index.html"
 
 

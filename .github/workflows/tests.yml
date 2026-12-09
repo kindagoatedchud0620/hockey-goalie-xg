@@ -1,0 +1,29 @@
+# W2-I1 (D82 92): the test suite on pushes that change code. Bot commits touch only live/, so they do not match these paths.
+name: tests
+
+on:
+  push:
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14.10"
+
+      - name: Install pinned requirements
+        run: pip install -r requirements.txt
+
+      - name: Run the tests
+        run: python -m pytest -q
