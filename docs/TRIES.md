@@ -48,6 +48,9 @@ As of 2026-12-08 (after D79). Built by hand from `docs/DECISIONS.md`, the status
 | 38 | Props: skater shots on goal (W3-B3) | beat the position constant (gap +0.033 to +0.056); over-predicts P(1+) 0.775 vs 0.730 (no ice time). Calibration only. | D90, D91 |
 | 39 | Props: anytime goal scorer (W3-B3) | gap +0.0145 (range 0.0138 to 0.0153), mean 0.1428 vs 0.1424, slope 1.12. Calibration only. | D90, D91 |
 | 40 | Props: goalie saves (W3-B3) | beats the constant at 24+ saves (gap +0.021 to +0.034, slopes 0.87 to 0.90); not at 20 and 22; variance 2x Poisson. Calibration only. | D90, D91 |
+| 41 | In-game win curve: Poisson-by-minute vs observed table (W3-B4) | fit 2021-22 to 2024-25, scored on 2025-26 at 78,720 minute marks: Poisson log loss 0.51745 (slope 0.972) vs table 0.51824 (0.992) vs constant 0.6922. Poisson used by the rule fixed in advance. Display only. | D90 |
+| 42 | Goalie-pull optimizer, version 1 (one normal rate) (W3-B4) | FAILED its reality check: trailing by 1 at 10 minutes left, real tie-or-win 31.8% vs model 24.9% (no pull) and 20.7% (pull at the real median). Best pull: down 1 never, down 2 at 110 s, down 3 at 330 s. Information only. | D90 |
+| 43 | Goalie-pull optimizer, version 2 (state-dependent normal rates, built after version 1 failed) (W3-B4) | still short of reality: 31.8% real vs 27.6% (no pull) and 22.2% (pull at median); down 2 8.4% vs 6.9%. Best pull: down 1 never, down 2 never, down 3 at 280 s (gain 0.002 points). Information only; not advice. | D90 |
 
 ## B. Grid cells (each cell is a trial)
 
@@ -86,7 +89,7 @@ These fix bugs or correct rules. They are not counted as tries.
 
 ## E. Totals
 
-- Counted tries (section A): **40 rows** (rows 26 to 40 added by W3-B2 and W3-B3, 2026-12-09).
-- Trials with grids expanded: 40 rows, plus Elo grid 384 (1 row = 384 trials, so +383), xG grid 16 (+15), LightGBM grid 6 (+5). Total **443 trials**.
+- Counted tries (section A): **43 rows** (rows 26 to 43 added by W3-B2, W3-B3 and W3-B4, 2026-12-09).
+- Trials with grids expanded: 43 rows, plus Elo grid 384 (1 row = 384 trials, so +383), xG grid 16 (+15), LightGBM grid 6 (+5). Total **446 trials**.
 - Failed, not adopted, or superseded, in A: rows 3, 4 (final test FAIL), 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 19, 26 to 33 (no feature kept). These count in the total.
-- Information only, in A: rows 10, 11, 20, 21, 22, 23, 24, 25, 34 to 40 (plus the kept row 9 and kept fix 18).
+- Information only, in A: rows 10, 11, 20, 21, 22, 23, 24, 25, 34 to 43 (plus the kept row 9 and kept fix 18).
