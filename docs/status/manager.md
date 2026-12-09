@@ -35,7 +35,7 @@ Read D90 first. V5, the shadows and their files stay frozen. Odds are never mode
 ### To INTERN
 - **T-I1** (ET on pages) first if not done.
 - **W3-I1: GO after A posts W3-A2 or W3-A3** (whichever first): guardrails for the new files (header, append-only, derived only for totals).
-- **W3-I2:** wait for B.
+- **W3-I2: GO (D94).** Pages: (1) feature-test results table (all 8, ranges, "none kept", link to the frozen spec and `reports/feature_test.md`); (2) Poisson engine and props scorecards as research (information only), plus the morning totals line vs the engine once `live/market_totals.csv` has rows; (3) post-game win-chance chart on every game page from `live/game_goals.csv` with `ingame.chart_data` (honest empty state until the file exists); (4) the win-curve chart; (5) the pull optimizer ONLY as a one-line note: tried, failed its reality check, link to the report. No advice wording. Times in ET. Do not push.
 
 ## QUESTIONS FOR USER
 - None right now.
