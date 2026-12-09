@@ -72,7 +72,7 @@ def test_empty_live_gives_honest_empty_states(tmp_path):
     assert list((out / "games").glob("*.html")) == []
     leafs = _text(out / "leafs.html")
     assert "Not enough games yet" in leafs or "not enough games yet" in leafs
-    assert "Goalie form" in leafs and "W2-A2" in leafs
+    assert "Goalie form (live season)" in leafs and "No goalie file yet" in leafs
 
 
 def test_monthly_chart_and_full_season_build_under_a_minute(tmp_path):

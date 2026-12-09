@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live_grade as lg  # noqa: E402
 import market_study as ms  # noqa: E402
 import shadow_grade as sg  # noqa: E402
+import goalie_live as gl  # noqa: E402
 import why_pick as wp  # noqa: E402
 from market_fetch import TEAM_IDS  # noqa: E402
 
@@ -245,9 +246,36 @@ def leafs_block(live: Path) -> str:
             tax = f"Leafs tax: not enough games yet ({b['n']} Toronto games with a closing no-vig probability; the test needs {ms.MIN_GAMES})."
     except Exception as e:
         tax = f"Leafs tax: not available ({type(e).__name__})."
-    return (f"<h2>Leafs tax</h2><p>{html.escape(tax)}</p>"
-            "<h2>Goalie form</h2><p>Not on this page yet. The live data does not keep which goalie was in net (W2-A2). "
-            "Adding it is a Manager decision.</p>")
+    return f"<h2>Leafs tax</h2><p>{html.escape(tax)}</p>" + goalie_block(live)
+
+
+def goalie_block(live: Path) -> str:
+    """Toronto goalies this season: goals saved above expected, shrunk as in the goalie evaluator (W2-I4, D84). Information only."""
+    h = "<h2>Goalie form (live season)</h2>"
+    rows = gl.load(live)
+    if rows is None:
+        return h + "<p>No goalie file yet. The nightly run writes live/goalie_games.csv; until then no goalie is shown.</p>"
+    t = gl.goalie_table(rows)
+    if t.empty:
+        return h + "<p>No Toronto goalie has faced a shot in the live file yet.</p>"
+    t = t.assign(name=t["goalie_id"].map(gl.goalie_name))
+    trs = []
+    for r in t.itertuples():
+        rank = "ranked" if r.ranked else f"not ranked yet (under {gl.MIN_SHOTS} shots)"
+        trs.append(f"<tr><td>{html.escape(r.name)}</td><td>{int(r.shots_against)}</td>"
+                   f"<td>{r.gsax_shrunk:+.1f}</td><td>{r.interval_low:+.1f} to {r.interval_high:+.1f}</td>"
+                   f"<td>{r.above_avg:+.1f}</td><td>{rank}</td></tr>")
+    table = ("<table><tr><th>Goalie</th><th>Shots</th><th>Goals saved above expected (shrunk)</th><th>95% range</th>"
+             "<th>Above the average goalie</th><th>Rank</th></tr>" + "".join(trs) + "</table>")
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=t["above_avg"], y=t["name"], mode="markers", marker=dict(size=10, color=BLUE),
+                             error_x=dict(type="data", symmetric=False, array=t["interval_high"] - t["gsax_shrunk"],
+                                          arrayminus=t["gsax_shrunk"] - t["interval_low"])))
+    fig.add_vline(x=0, line=dict(color=GREY, width=1))
+    fig.update_layout(height=120 + 60 * len(t), margin=dict(l=10, r=10, t=10, b=40), xaxis_title="goals above the average goalie on the same workload",
+                      showlegend=False)
+    return (h + "<p>Goals saved above expected in the live season. Shrunk toward the league's average goalie, as in the goalie table, "
+            "so early-season numbers stay near average. Information only.</p>" + table + plot_div(fig))
 
 
 def write_all(live=LIVE, out=ROOT / "site", css="", footer="") -> dict:

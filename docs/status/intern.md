@@ -106,6 +106,15 @@
 - W2-I4 (goalie file guardrail, Leafs goalie form) waits for A's W2-A4; not started.
 - Note: the empty-shot-file state is the real state today, so the panel shows "No data yet" on the live site until the nightly writes `game_shots.csv`.
 
+## DONE (W2-I4): goalie guardrail and Leafs goalie form
+- **Guardrail:** A's four `goalie_games` guardrails in `tests/test_guardrails_live.py` already cover the exact header, append-only against the last commit, sane numbers, and "no model or prediction code mentions goalie_games". I left them as they are and added a read-only check to `tests/test_goalie_live.py`: no line that names the goalie file may also hold a write call (in `goalie_live.py` and `site_pages.py`).
+- **`src/goalie_live.py`:** Toronto goalies in the latest live season. Goals saved above expected = xG against minus goals against. Shrinkage is `goalie_eval.shrink` (the goalie evaluator's own), fitted over every goalie in the season, so the "average" is the same yardstick. Shortcut: per-shot variance approximated from each goalie's average xG (the live file keeps no per-shot probabilities). Goalies under 500 shots are shown but not ranked (D26). Names: NHL player landing endpoint (`firstName.default`, `lastName.default`, checked on a real roster response), 2 tries only, falls back to the id.
+- **Leafs page:** "Goalie form (live season)": table (shots, shrunk value, 95% range, above the average goalie, ranked or not) and a Plotly dot-and-range chart. Honest states: no file, or no Toronto rows.
+- **Tests (`tests/test_goalie_live.py`, 9):** raw value by hand; shrunk value equals the evaluator's `shrink` on the same numbers; range contains the value; under-500 not ranked; empty states; name fallback when the API fails; name from the landing page; Leafs block shows goalies and the chart; read-only guard; real folder shows the empty state. Updated one W2-I2 assertion to the new empty-state text.
+- **Full suite:** 346 pass, 7 skip. Committed locally, not pushed.
+- **Not verified:** the real goalie file does not exist yet, so the live table has not been run on real numbers. The first nightly after the push writes it. The page's numbers are checked only against made-up rows.
+- **Flag for Manager:** the name lookup adds up to two NHL calls per Toronto goalie on each nightly page build. If the API is down, the page falls back to ids and the build still finishes.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
