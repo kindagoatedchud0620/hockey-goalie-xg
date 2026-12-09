@@ -163,3 +163,6 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] W2-A4 Engineer A: `live/goalie_games.csv` (D84).
 - [x] W2-I4 Intern: guardrail for the goalie file; goalie form on the Leafs page.
 - [x] W2-M1 Manager: review each, push with the user's OK.
+
+## SMALL
+- [ ] T-I1 Intern: show all page and feed times in ET (D89).

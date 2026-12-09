@@ -532,3 +532,6 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 
 **D88 — 2026-12-09 — Nightly moved from 13:00 to 10:00 UTC (user chose A).**
 - Reason: D87 (GitHub started the 13:00 schedule about 2 hours late). 10:00 UTC is 05:00 in New York: the same calendar day there, so "today's games" (D62) is unchanged; every game from the night before is final; about 7 hours of buffer before the earliest weekend puck drop. The morning odds snapshot moves with it and is still "the price when the model predicts" (D68). Rows already written keep their times; nothing in the frozen model changes.
+
+**D89 — 2026-12-09 — Eastern time for people, UTC for files (user's request).**
+- Everything a person reads (chat, the dashboard, team, game and Leafs pages, the feed) shows times in Eastern (America/New_York, daylight saving handled by the time-zone library), labelled "ET". Stored files, cron lines and the JSON API stay UTC (append-only files cannot be rewritten; GitHub schedules are UTC; the API keeps one unambiguous time).

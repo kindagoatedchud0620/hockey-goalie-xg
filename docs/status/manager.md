@@ -29,6 +29,7 @@ Read D82 first. Nothing changes the V5 model, the shadows or their files. Odds a
 ### To INTERN
 - **W2-I3: GO.** Wire the index page's drift panel to `drift_flags.drift_flags(live)` (status, per-metric range, days outside, watch). Keep the honest "no data yet" state until `live/game_shots.csv` exists. One test on B's made-up shot data showing a watch. Do not push.
 - **W2-I4: GO after A posts W2-A4.** Guardrail: append-only goalie file, and no model or prediction code reads it. Leafs page: each Toronto goalie's live goals saved above expected (goals expected minus goals allowed, with its shrunk value as in `goalie_eval`). Honest empty state.
+- **T-I1: GO (D89).** On every page and in the feed, show times in Eastern: one helper (`zoneinfo` America/New_York) used at display time, e.g. "Dec 9, 7:00 pm ET". Do not change any stored file or the JSON API (they stay UTC). Test: a winter and a summer time both convert correctly (UTC−5 and UTC−4). Do not push.
 
 ## QUESTIONS FOR USER
 - None right now.
