@@ -98,6 +98,10 @@ def main() -> None:
     pb = np.full(len(s), base_23)
     print(f"  2024-25 with the other baseline (2023-24 games only, rate {base_23:.4f}): baseline log loss {game_eval.log_loss(s['home_win'], pb):.5f}, "
           f"gap {game_eval.bootstrap_gap(s['home_win'].to_numpy(), s['p_home'].to_numpy(), pb)[0]:+.5f}")
+    from runs_log import log_run
+    s = g[g["season"] == PREDICT_SEASONS[-1]]
+    log_run("game_elo.py", {k: float(best[k]) for k in GRID}, {"season": int(PREDICT_SEASONS[-1]), "log_loss": game_eval.log_loss(s["home_win"], s["p_home"]),
+                                                          "slope": game_eval.calibration_slope(s["home_win"], s["p_home"])})
 
 
 if __name__ == "__main__":

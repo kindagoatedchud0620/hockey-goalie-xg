@@ -150,6 +150,9 @@ def main():
         print(f"  {f}: per season " + ", ".join(f"{s} slope {ev.calibration_slope(d['y'], d['p']):.3f}" for s, d in
               wf.walk_forward(ctx, make_predict((f,))).groupby("season")))
     t.to_csv(Path(__file__).resolve().parent.parent / "data" / "processed" / "v5_fixes_table.csv", index=False)
+    from runs_log import log_run
+    log_run("v5_fixes.py", {"fixes_tried": list(FIXES), "final": list(final), "W": wf.W, "K": wf.K},
+            {k: fin[k] for k in ("log_loss", "slope", "gap", "gap_low", "gap_high")})
 
 
 if __name__ == "__main__":

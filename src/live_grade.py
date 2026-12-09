@@ -52,6 +52,43 @@ def gaps(live=LIVE) -> dict:
     return {"first_prediction_date": first, "finished_without_prediction": len(missed), "due_today_not_predicted": len(due)}
 
 
+def slope_range(y, p, n=500, seed=42):
+    """95% bootstrap range of the calibration slope (games resampled with their outcomes). (nan, nan) if it cannot be fitted."""
+    y, p = np.asarray(y), np.asarray(p)
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n):
+        i = rng.integers(0, len(y), len(y))
+        try:
+            out.append(ev.calibration_slope(y[i], p[i]))
+        except np.linalg.LinAlgError:
+            pass
+    return tuple(np.percentile(out, [2.5, 97.5])) if out else (np.nan, np.nan)
+
+
+def monthly_calibration(g: pd.DataFrame, n=2000) -> pd.DataFrame:
+    """One row per calendar month of game_date: games, calibration slope and its 95% range, log loss against the baseline.
+    Months with fewer than MIN_GAMES games get no slope (`enough` False). Information only: nothing here retrains or changes the model.
+    `outside_band` = the slope is outside 0.8 to 1.2; `range_outside_band` = even the whole 95% range is (a much stronger statement)."""
+    rows = []
+    for month, d in g.groupby(g["game_date"].str[:7]):
+        y, p, b = d["y"].to_numpy(), d["p_home"].to_numpy(), d["base"].to_numpy()
+        r = {"month": month, "games": len(d), "enough": len(d) >= MIN_GAMES, "slope": np.nan, "slope_low": np.nan, "slope_high": np.nan,
+             "log_loss": ev.log_loss(y, p), "baseline_log_loss": ev.log_loss(y, b), "outside_band": False, "range_outside_band": False}
+        if r["enough"]:
+            try:
+                r["slope"] = ev.calibration_slope(y, p)
+                r["slope_low"], r["slope_high"] = slope_range(y, p, n=n)
+            except np.linalg.LinAlgError:
+                r["enough"] = False
+            else:
+                r["outside_band"] = bool(not 0.8 <= r["slope"] <= 1.2)
+                r["range_outside_band"] = bool(r["slope_high"] < 0.8 or r["slope_low"] > 1.2)
+        rows.append(r)
+    return pd.DataFrame(rows, columns=["month", "games", "enough", "slope", "slope_low", "slope_high", "log_loss", "baseline_log_loss",
+                                       "outside_band", "range_outside_band"])
+
+
 def main(live=LIVE):
     g = graded(live)
     print("PROGRESS ONLY. The real grade is at the end of 2027-28 (D58).")

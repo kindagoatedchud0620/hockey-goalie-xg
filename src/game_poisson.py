@@ -148,6 +148,8 @@ def main(max_weeks=None):
         preds.to_parquet(OUT, index=False)
         log.to_csv(FITS_OUT, index=False)
         print(f"Wrote {OUT} ({len(preds)} games) and {FITS_OUT}")
+        from runs_log import log_run
+        log_run("game_poisson.py", {"train_start_season": TRAIN_START_SEASON, "predict_season": PREDICT_SEASON}, {"weekly_fits": len(log), "weekly_fits_passing": len(log) - len(fails)})
     return preds, log
 
 

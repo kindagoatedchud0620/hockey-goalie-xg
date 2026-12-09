@@ -85,3 +85,5 @@ if __name__ == "__main__":
     assert 2025 not in set(out.season)
     out.to_parquet("data/processed/predictions.parquet", index=False)
     print("\nwrote predictions.parquet", out.shape)
+    from runs_log import log_run
+    log_run("train_models.py", {"train": "2021-2022", "calibration": "2023", "validation": "2024"}, {k: metrics(y, v) for k, v in pv.items()})

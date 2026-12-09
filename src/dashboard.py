@@ -90,18 +90,6 @@ def wilson(k, n, z=1.96):
     return c - h, c + h
 
 
-def slope_range(y, p, n=500, seed=42):
-    rng = np.random.default_rng(seed)
-    out = []
-    for _ in range(n):
-        i = rng.integers(0, len(y), len(y))
-        try:
-            out.append(ev.calibration_slope(y[i], p[i]))
-        except np.linalg.LinAlgError:
-            pass
-    return tuple(np.percentile(out, [2.5, 97.5])) if out else (np.nan, np.nan)
-
-
 def save(fig, out: Path, name: str):
     fig.tight_layout()
     fig.savefig(out / name, dpi=110)
@@ -203,7 +191,7 @@ def section_calibration(data, out):
     obs = [y[i].mean() for i in bins]
     ci = [wilson(y[i].sum(), len(i)) for i in bins]
     slope = ev.calibration_slope(y, p)
-    lo, hi = slope_range(y, p)
+    lo, hi = lg.slope_range(y, p)
     fig, ax = plt.subplots(figsize=(5.8, 5.4))
     ax.plot([0, 1], [0, 1], color=GREY, lw=1, label="perfect")
     ax.errorbar(px, obs, yerr=[np.array(obs) - np.array([c[0] for c in ci]), np.array([c[1] for c in ci]) - np.array(obs)],

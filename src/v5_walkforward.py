@@ -111,6 +111,9 @@ def main():
     p = t.iloc[0]
     print(f"REFERENCE ROW (pooled {int(p['games'])} games): log loss {p['log_loss']:.5f} (baseline {p['baseline_log_loss']:.5f}), "
           f"Brier {p['brier']:.5f}, slope {p['slope']:.3f}, gap {p['gap']:+.5f} (95% range {p['gap_low']:+.5f} to {p['gap_high']:+.5f})")
+    from runs_log import log_run
+    log_run("v5_walkforward.py", {"W": W, "K": K, "seasons": list(WALK_SEASONS)},
+            {k: p[k] for k in ("games", "log_loss", "baseline_log_loss", "brier", "slope", "gap", "gap_low", "gap_high")})
     return ctx, ref, t
 
 

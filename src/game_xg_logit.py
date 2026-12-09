@@ -136,6 +136,10 @@ def main():
     print(f"  gap (baseline minus model log loss): {gap:+.5f}, 95% range {lo:+.5f} to {hi:+.5f}")
     print(f"  predicted home-win chance: mean {p.mean():.3f}, min {p.min():.3f}, max {p.max():.3f}; actual rate {y.mean():.3f}")
     print(f"Wrote {OUT}")
+    from runs_log import log_run
+    log_run("game_xg_logit.py", {"W": W, "K": K, "fit_season": FIT_SEASON, "valid_season": VALID_SEASON},
+            {"log_loss": ev.log_loss(y, p), "baseline_log_loss": ev.log_loss(y, pb), "brier": ev.brier(y, p), "slope": ev.calibration_slope(y, p),
+             "gap": gap, "gap_low": lo, "gap_high": hi})
 
 
 if __name__ == "__main__":
