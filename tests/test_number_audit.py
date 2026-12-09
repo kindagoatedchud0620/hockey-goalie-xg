@@ -26,6 +26,7 @@ EXCEPTIONS = {
     ("posts/01-leafs-goaltending.md", 389000.0): "title rounds 389,191 shots (reports/report.md section 2)",
     ("posts/01-leafs-goaltending.md", 39.0): "rounds the 2025 shot-volume piece, 38.8 goals, in reports/team_split_leafs.csv",
     ("posts/01-leafs-goaltending.md", 99.0): "a bound: 'more than 99%'; the report shows 99.8% and 99.5% (report section 9)",
+    ("talk/talk.md", 99.0): "a bound: 'more than 99%'; the report shows 99.8% and 99.5% (report section 9)",
 }
 
 

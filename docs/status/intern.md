@@ -182,6 +182,15 @@
 3. `markdown-it-py` and `mdurl` are new pinned dependencies (the nightly `pip install -r requirements.txt` will fetch them).
 4. The user does every upload; the byline stays `{{AUTHOR}}`. Nothing published.
 
+## DONE (W4-I2): talk slides and PDF (D97). Committed locally, not pushed
+- **`talk/talk.md`:** 15 slides, Marp Markdown (front matter `marp: true`, page numbers). Story: the question, the data (389,191 shots, 6,560 games), what the model sees, how a goalie is scored, the pass line and the one failed slice, goalies, the Leafs verdict, why (shot volume), 2025-26 shots, the attempts to break it, limits, what did not work, live progress only, and links. Every slide's numbers have a source marker, held in a comment on each numeric bullet (the slide-level marker also stays).
+- **`talk/talk.pdf`:** built with `npx --yes @marp-team/marp-cli@4.5.1 --pdf talk/talk.md -o talk/talk.pdf` (Marp CLI 4.5.1, the free open-source tool) using the Google Chrome already installed here. The build line is also in a comment at the top of `talk.md`.
+- **Checks:** PDF has 15 pages (PyMuPDF, run with the system Python); no source comment or `src:` text appears on any page; key figures present in the PDF text; slides 1 and 12 rendered and looked at. Audit: `talk/talk.md` passes (its "more than 99%" bound is an exception with the same reason as Post 1).
+- **Tests (`tests/test_talk.py`, 4 pass, 1 skip):** 13 to 17 slides and Marp front matter; every slide has a title; the build command is in the talk; PDF is a PDF. The page-count and no-comment check skips in the venv because PyMuPDF is not installed there (it runs where PyMuPDF is).
+- **Audit scope:** `talk/*.md` is now tracked, so the number audit covers it from this commit on.
+- **Full suite:** 470 pass, 11 skip (the earlier red suite from B's posts is green after B's W4-B1 markers, commit 7bc30de).
+- **Not done / flags:** the title slide's author is the `{{AUTHOR}}` placeholder (the user fills it in). Layout checked on two slides only, not in a browser. Marp's PDF is built on this Mac with Chrome; another machine needs Chrome too. Nothing published: the user uploads.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
