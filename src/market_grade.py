@@ -43,7 +43,7 @@ def load(live=LIVE):
     pred = pd.read_csv(live / "predictions.csv", dtype={"game_id": str})
     res = pd.read_csv(live / "results.csv", dtype={"game_id": str})[["game_id", "home_win"]]
     mkt = pd.read_csv(live / "market.csv", dtype={"game_id": str})
-    if set(mkt.columns) | set(NEW_COLS) == set(MARKET_COLS):  # file not yet upgraded to the W1 layout: blanks
+    if set(mkt.columns) == set(MARKET_COLS) - set(NEW_COLS):  # file not yet upgraded to the W1 layout: blanks (a file that has the columns keeps them)
         for c in NEW_COLS:
             mkt[c] = float("nan")
     assert set(mkt.columns) == set(MARKET_COLS), f"market.csv columns are {list(mkt.columns)}"
@@ -51,16 +51,22 @@ def load(live=LIVE):
     return pred, mkt, res
 
 
-def snapshots(pred: pd.DataFrame, mkt: pd.DataFrame) -> pd.DataFrame:
-    """One row per predicted game with its morning snapshot and close. Rows at or after puck drop are dropped first."""
+def before_puck_drop(mkt: pd.DataFrame) -> pd.DataFrame:
+    """Market rows strictly before puck drop, sorted by game and time, with parsed `snap` and `start` times. The one place that rule lives."""
     m = mkt.copy()
     m["snap"] = pd.to_datetime(m["snapshot_utc"], utc=True)
     m["start"] = pd.to_datetime(m["start_utc"], utc=True)
-    m = m[m["snap"] < m["start"]].sort_values(["game_id", "snap"])
+    return m[m["snap"] < m["start"]].sort_values(["game_id", "snap"])
+
+
+def snapshots(pred: pd.DataFrame, mkt: pd.DataFrame) -> pd.DataFrame:
+    """One row per predicted game with its morning snapshot and close. Rows at or after puck drop are dropped first."""
+    m = before_puck_drop(mkt)
     close = m.groupby("game_id").tail(1).set_index("game_id")
     morning = m[m["kind"] == "morning"].groupby("game_id").tail(1).set_index("game_id")
+    extra = ["home_best_price", "away_best_price", "med_margin"]  # W1 columns: blank (NaN) for rows from before they existed
     out = pred.set_index("game_id")[["game_date", "start_utc", "p_home"]].join(
-        morning[["home_nv_prob", "home_med_price", "away_med_price", "snap"]].rename(
+        morning.reindex(columns=["home_nv_prob", "home_med_price", "away_med_price", *extra, "snap"]).rename(
             columns={"home_nv_prob": "p_morning", "snap": "morning_at"}), how="inner").join(
         close[["home_nv_prob", "snap"]].rename(columns={"home_nv_prob": "p_close", "snap": "close_at"}), how="inner")
     return out.reset_index()
