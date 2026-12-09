@@ -58,8 +58,16 @@
 - Result: `tests/test_guardrails_live.py` + `tests/test_dashboard.py`: all pass (run them together). Builds take under 1 second each.
 - Not pushed. Waiting for Manager review.
 
+## DONE (W1-I1): docs/TRIES.md
+- Built from DECISIONS.md, the status files and reports/. Commit 42f004d.
+- Counted: **25 tries** with a result (fails included), with D numbers. Grids expanded to trials: Elo 384 cells, xG logistic 16, LightGBM 6. **Total trials: 428.** The deflated Sharpe (W1-B3) reads this number.
+- Pending (listed, not counted): V5 live test, market paper trading, the three shadows, season sim, market bias tests, risk lab, Brier decomposition, OpenTimestamps stamp.
+- Fixes and bugs after results are in a separate list, not counted as tries.
+- Open checks for Manager: the LightGBM 6-cell grid comes from engineer-b status only (no D entry); the Elo and xG grid winners are in status/code, not separately in D. Row 2 (plain LightGBM) has no slice check recorded on the final test.
+- I2 and I3 wait for Engineer B (per Manager).
+
 ## DOING
-- Nothing. D-I1 done (local, not pushed). Waiting for Manager review. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
+- Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
 ## BLOCKED
 - V5-I1 (not pushed): waiting for Manager review and the B3 fix (see earlier entry).
