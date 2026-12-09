@@ -114,6 +114,12 @@ def price(home_exp, away_exp, p, lines=LINES) -> pd.DataFrame:
     """One row per game: every market from one joint table. Inputs are the V5 ratings only."""
     home_exp, away_exp = fill_unrated(home_exp, p["fallback_home"])[0], fill_unrated(away_exp, p["fallback_away"])[0]
     lam_h, lam_a = rates(home_exp, away_exp, p)
+    return price_rates(lam_h, lam_a, p, lines)
+
+
+def price_rates(lam_h, lam_a, p, lines=LINES) -> pd.DataFrame:
+    """Every market from the two goal rates (and the fitted tie scale / OT parameters). Used by the live recorder: the rates fix P(over) for any line."""
+    lam_h, lam_a = np.asarray(lam_h, float), np.asarray(lam_a, float)
     t = score_table(lam_h, lam_a)
     tie = raw_tie(t)
     target = np.minimum(p["tie_scale"] * tie, MAX_TIE)
