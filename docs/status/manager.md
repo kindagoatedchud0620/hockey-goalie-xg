@@ -29,8 +29,7 @@ Read D82 first. Nothing changes the V5 model, the shadows or their files. Odds a
 - **W2-B1: GO.** (1) `why_pick(game)`: the V5 logit split into intercept, home-rating term and away-rating term; the parts must add to the logit of the stored `p_home` (test to 1e-9 on the real predictions). (2) Monthly calibration table (games, slope, its 95% range) from `live_grade`. (3) Drift flags from A's W2-A3 (after A posts). (4) `reports/runs.csv` writer (script, settings, score, git commit, date), append-only; wire it into the training scripts without changing any result.
 
 ### To INTERN
-- **W2-I1: GO.** CSS for phone and dark mode (follows the device setting); `site/feed.xml` (Atom, one entry per day of picks); `site/api/*.json` (predictions, shadows, season odds, no-vig market probability; NO prices; a test fails if any price column appears); nightly `ots upgrade live/stamps/*.ots` (continue-on-error; the stamp guardrail must still pass); `Dockerfile` (runs the tests); `.github/workflows/tests.yml` running pytest on pushes that change `src/`, `tests/` or `requirements.txt`. Check current versions in docs first (Context7).
-- **W2-I2: GO after B posts W2-B1.** Plotly charts (pin `plotly`; copy `plotly.min.js` into `site/`; no CDN); team pages (32), game pages, Leafs page (goalie form only if A says the data has it); "why this pick" on game pages; monthly calibration chart and banner; drift panel. Honest empty states. Build stays under 60 seconds on a fake full season (1,344 games).
+- **W2-I3: GO.** Wire the index page's drift panel to `drift_flags.drift_flags(live)` (status, per-metric range, days outside, watch). Keep the honest "no data yet" state until `live/game_shots.csv` exists. One test on B's made-up shot data showing a watch. Do not push.
 
 ## QUESTIONS FOR USER
 - None right now.
