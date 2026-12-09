@@ -71,7 +71,7 @@ def shell(title: str, body: str, depth: int, css: str, footer: str) -> str:
     return (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>{html.escape(title)} (PROGRESS ONLY)</title><style>{css}</style></head><body>"
             f"<p class='small'><a href='{up}index.html'>Home</a> | <a href='{up}leafs.html'>Leafs</a> | "
-            f"<a href='{up}feed.xml'>Feed</a> | <a href='{up}api/predictions.json'>API</a></p>"
+            f"<a href='{up}research.html'>Research</a> | <a href='{up}feed.xml'>Feed</a> | <a href='{up}api/predictions.json'>API</a></p>"
             f"<h1>{html.escape(title)}</h1><p class='banner'><b>{PROGRESS}</b></p>{body}"
             f"<script src='{up}plotly.min.js'></script>{footer}</body></html>")
 
@@ -134,7 +134,7 @@ def drift_block(live=LIVE) -> str:
 
 def nav_block() -> str:
     links = " | ".join(f"<a href='teams/{SLUG[t]}.html'>{html.escape(n)}</a>" for t, n, _ in teams())
-    return f"<h2>Teams</h2><p class='small'>{links}</p><p><a href='leafs.html'>Leafs page</a></p>"
+    return f"<h2>Teams</h2><p class='small'>{links}</p><p><a href='leafs.html'>Leafs page</a> · <a href='research.html'>Research (Wave 3)</a></p>"
 
 
 # ---------- per-game and per-team data ----------
@@ -159,7 +159,7 @@ def _result(res, gid):
     return "home won" if bool(r.iloc[0]["home_win"]) else "away won"
 
 
-def game_page(row, res, mkt, sh, hist, pred, css, footer, out: Path):
+def game_page(row, res, mkt, sh, hist, pred, css, footer, out: Path, extra_html: str = ""):
     gid = row["game_id"]
     rows_html = []
     try:
@@ -188,7 +188,7 @@ def game_page(row, res, mkt, sh, hist, pred, css, footer, out: Path):
             f"Start {html.escape(et.to_et(row['start_utc']))}. Date {html.escape(str(row['game_date']))}.</p>"
             f"<p>Model home-win chance <b>{float(row['p_home']):.1%}</b>, made {html.escape(et.to_et(row['made_at_utc']))}, "
             f"model {html.escape(str(row['model_version']))}. Result: {_result(res, gid)}.</p>"
-            f"{why}{shadows}<h2>Market</h2>{market}")
+            f"{why}{shadows}<h2>Market</h2>{market}{extra_html}")
     title = f"{team_name(away)} at {team_name(home)} ({row['game_date']})"
     (out / "games" / f"{gid}.html").write_text(shell(title, body, 1, css, footer))
 
@@ -279,7 +279,7 @@ def goalie_block(live: Path) -> str:
             "so early-season numbers stay near average. Information only.</p>" + table + plot_div(fig))
 
 
-def write_all(live=LIVE, out=ROOT / "site", css="", footer="") -> dict:
+def write_all(live=LIVE, out=ROOT / "site", css="", footer="", game_extra=None) -> dict:
     """Writes every team page, every game page, the Leafs page and plotly.min.js. Returns counts."""
     live, out = Path(live), Path(out)
     (out / "teams").mkdir(parents=True, exist_ok=True)
@@ -293,7 +293,8 @@ def write_all(live=LIVE, out=ROOT / "site", css="", footer="") -> dict:
         (out / "teams" / f"{slug}.html").write_text(shell(title, body, 1, css, footer))
     games = 0
     for row in pred.itertuples(index=False):
-        game_page(row._asdict(), res, mkt, sh, hist, pred, css, footer, out)
+        extra = game_extra(row._asdict()) if game_extra else ""   # W3-I2: post-game chart (research_pages)
+        game_page(row._asdict(), res, mkt, sh, hist, pred, css, footer, out, extra)
         games += 1
     title, body = team_page(LEAFS, pred, res, sea, title="Toronto Maple Leafs")
     (out / "leafs.html").write_text(shell(title, body + f"<h2>Leafs</h2>{leafs_block(live)}", 0, css, footer))

@@ -29,6 +29,7 @@ import market_study as ms
 import shadow_grade as sg
 import eastern as et
 import site_api as sa
+import research_pages as rp
 import site_pages as sp
 from market_fetch import TEAM_IDS
 
@@ -512,7 +513,8 @@ def build(live: Path = LIVE, out: Path = ROOT / "site") -> Path:
             f"<p class='small'>Page built {built}.</p><script src='plotly.min.js'></script>{FOOTER}</body></html>")
     (out / "index.html").write_text(page)
     sa.write_all(live, out)          # feed.xml and api/*.json (W2-I1); raises if broken, so the nightly step shows red
-    sp.write_all(live, out, css=CSS, footer=FOOTER)   # team, game and Leafs pages with Plotly (W2-I2)
+    sp.write_all(live, out, css=CSS, footer=FOOTER, game_extra=rp.game_extra_fn(live))   # team, game and Leafs pages with Plotly (W2-I2)
+    rp.write_research(live, out, css=CSS, footer=FOOTER)   # Wave 3 research page (W3-I2, D94)
     return out / "index.html"
 
 

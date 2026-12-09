@@ -134,6 +134,25 @@
 - Not done: `market_totals.csv` guardrails (A's W3-A2 handoff item 3) are not in this task; the Manager's GO was for the goal file only.
 - Full suite: 393 pass, 6 skip. Committed locally, not pushed.
 
+## DONE (W3-I2): Wave 3 pages (D94). Information only; no advice wording; times in ET; not pushed
+- **New `src/research_pages.py`** and `research.html` (linked from every page's nav and from the index's nav block):
+  1. **Feature test:** all 8 features from `reports/feature_test_table.csv`, gain with its 99.375% range, range above 0, slope, kept. Banner "None kept." Links to the frozen spec and `reports/feature_test.md`.
+  2. **Scorecards:** Poisson engine (moneyline, overtime, puck line, totals) and props tables, with the "research only, not a replacement for V5" banner. Calibration pictures copied into `research/` when the file exists; links to both reports.
+  3. **Morning totals line:** reads `live/market_totals.csv` through an allow-list of columns (game, line, no-vig over chance, times). Price columns are never read or shown (tested with a file that has prices). Empty state until the file has rows. The engine's own over chance for live games is NOT shown: nothing writes it yet (see flags).
+  4. **Win curve:** lead -2 to +2 by minute from `reports/ingame_win_curve_table.csv` (leads with 50 or more games only).
+  5. **Goalie pull:** one line only: "Tried. The pull optimizer failed its reality check, so no pull advice is shown." Links to `reports/ingame.md`. No chart.
+- **Game pages:** "Win chance through the game" from `live/game_goals.csv` through `ingame.chart_data` with the saved curve parameters. Empty states: no goal file, no goals for the game, no result yet, shootout (no chart). Shows the biggest swing. Wired through an optional `game_extra` hook in `site_pages.write_all` (no circular import).
+- **Wiring:** `site_pages.shell` nav and `nav_block` link to Research; `game_page` takes `extra_html`; `dashboard.build` passes `rp.game_extra_fn(live)` and calls `rp.write_research`.
+- **Tests (`tests/test_research_pages.py`, 10):** all 8 features and "None kept."; no-file and no-rows empty states; totals with the line and no-vig only (no price in the output); wrong columns show nothing from the file; post-game chart empty state; a made-up finished game shows the chart and its biggest swing; shootout and no-result cases; the page builds on the real reports with no odds or price words; only report pictures are copied; the module writes no CSV.
+- **End to end (scratch):** full dashboard build with a made-up goal file for one finished 2025-26 game: that game page shows the chart and "Biggest swing: away goal at minute 6, from 54% to 37%". Real `live/` (no goal file yet) shows the "No data yet" state.
+- **Full suite:** 433 pass, 6 skip. Committed locally, not pushed.
+
+**Flags for the Manager and B:**
+1. **Engine totals for live games:** the Manager asked for the morning totals line "vs the engine". B's `poisson_engine` has the pricing function but no live step that writes an engine over chance for each game. The page says so and shows no comparison. Needs B to add a live step, or the Manager to drop the comparison.
+2. **Player value (TASKS line 180):** the Manager's W3-I2 spec does not list it (it lists five items), so I did not build it. Said in the TASKS line as "player value"; please confirm it is out.
+3. **Browser check:** the Plotly charts were checked in markup and in the built HTML, not in a browser.
+4. **Totals comparison and the goal chart rely on committed reports and live files:** the research pictures and win-curve parameters come from tracked `reports/` files, which exist now; the goal chart waits for the nightly to write `live/game_goals.csv`.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
