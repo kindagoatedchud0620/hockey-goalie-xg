@@ -285,3 +285,81 @@ def test_goalie_games_numbers_are_sane_when_the_file_exists():
 def test_no_model_or_prediction_code_reads_the_goalie_file():
     for path in GOALIE_FILE_READERS_FORBIDDEN:
         assert "goalie_games" not in (ROOT / path).read_text(), f"{path} mentions goalie_games"
+
+
+# ---- W3-I1: guardrails for live/game_goals.csv (W3-A3, D91). Skip until the nightly writes the file. ----
+GOALS = ROOT / "live" / "game_goals.csv"
+GOAL_HEADER = ["game_id", "period", "seconds_elapsed", "team_id", "home_score", "away_score", "empty_net", "strength"]
+# Game seconds where each regulation/overtime period starts and ends (OT is 5 minutes, regular season).
+PERIOD_WINDOW = {1: (0, 1200), 2: (1200, 2400), 3: (2400, 3600), 4: (3600, 3900)}
+# Models and prediction code must never read the goal file. The writer (live_update) and the table builder (ingame_tables) may.
+GOAL_FILE_READERS_FORBIDDEN = ["src/live_predict.py", "src/live_shot_model.py", "src/game_xg_logit.py", "src/v5_fixes.py",
+                               "src/features.py", "src/train_models.py", "src/build_game_xg.py", "src/game_elo.py",
+                               "src/game_poisson.py", "src/poisson_engine.py", "src/season_sim.py", "src/why_pick.py"] + \
+                              [f"src/{p.name}" for p in sorted((ROOT / "src").glob("shadow_*.py"))]
+
+
+def _team_ids():
+    import sys
+    sys.path.insert(0, str(ROOT / "src"))
+    from market_fetch import TEAM_IDS
+    return set(TEAM_IDS.values())
+
+
+def test_game_goals_has_exactly_the_right_columns():
+    if not GOALS.exists():
+        pytest.skip("live/game_goals.csv not there yet")
+    assert GOALS.read_text().splitlines()[0].split(",") == GOAL_HEADER
+
+
+def test_game_goals_append_only_against_last_commit():
+    if not GOALS.exists():
+        pytest.skip("live/game_goals.csv not there yet")
+    try:
+        old = _git("show", "HEAD:live/game_goals.csv")
+    except subprocess.CalledProcessError:
+        pytest.skip("live/game_goals.csv not in the last commit yet")
+    assert GOALS.read_text().startswith(old), "live/game_goals.csv changed a committed row"
+
+
+def test_game_goals_numbers_are_sane_when_the_file_exists():
+    if not GOALS.exists():
+        pytest.skip("live/game_goals.csv not there yet")
+    df = pd.read_csv(GOALS, dtype={"game_id": str})
+    assert not df.duplicated().any(), "the same goal written twice"
+    assert df["game_id"].str.fullmatch(r"\d{10}").all(), "game_id is not a 10-digit NHL id"
+    assert df["period"].isin(PERIOD_WINDOW).all(), "period is not 1 to 4 (shootouts are not goals)"
+    lo = df["period"].map(lambda p: PERIOD_WINDOW[p][0])
+    hi = df["period"].map(lambda p: PERIOD_WINDOW[p][1])
+    assert df["seconds_elapsed"].between(0, 3900).all() and ((df["seconds_elapsed"] >= lo) & (df["seconds_elapsed"] <= hi)).all(), \
+        "seconds_elapsed is outside its period"
+    assert df["team_id"].isin(_team_ids()).all(), "team_id is not one of the 32 NHL teams"
+    assert (df["home_score"] >= 0).all() and (df["away_score"] >= 0).all()
+    assert df["empty_net"].isin([0, 1]).all()
+    assert df["strength"].str.fullmatch(r"\d+v\d+").all(), "strength is not like 5v5"
+    for gid, d in df.groupby("game_id"):   # each goal adds exactly one to the total, scores after the goal
+        assert sorted(d["home_score"] + d["away_score"]) == list(range(1, len(d) + 1)), f"score steps do not add up in {gid}"
+
+
+def test_goal_file_agrees_with_the_results_and_the_shot_file_when_both_exist():
+    # A dropped goal would pass the score-step check (it leaves a valid sequence), so check it against two other live files.
+    shots, res = ROOT / "live" / "game_shots.csv", ROOT / "live" / "results.csv"
+    if not (GOALS.exists() and shots.exists() and res.exists()):
+        pytest.skip("needs live/game_goals.csv, game_shots.csv and results.csv")
+    g = pd.read_csv(GOALS, dtype={"game_id": str})
+    s = pd.read_csv(shots, dtype={"game_id": str})
+    r = pd.read_csv(res, dtype={"game_id": str})
+    cur = r[(r["end_type"] != "SO") & r["game_id"].isin(set(s["game_id"]))]     # current-season regular-time games
+    assert cur["game_id"].isin(set(g["game_id"])).all(), "a regular-time game has no goal rows"
+    last = g.sort_values(["game_id", "period", "seconds_elapsed"], kind="stable").groupby("game_id").tail(1).set_index("game_id")
+    m = cur.set_index("game_id").join(last[["home_score", "away_score"]], how="inner")
+    assert ((m["home_score"] > m["away_score"]) == m["home_win"].astype(bool)).all(), "last goal's winner differs from home_win"
+    have = g.groupby(["game_id", "team_id"]).size()
+    need = s.groupby(["game_id", "team_id"])["goals"].sum()
+    j = pd.concat([have.rename("goal_rows"), need.rename("shot_goals")], axis=1).fillna(0)
+    assert (j["goal_rows"] >= j["shot_goals"]).all(), "a team has fewer goal rows than goals in the shot file"
+
+
+def test_no_model_or_prediction_code_reads_the_goal_file():
+    for path in GOAL_FILE_READERS_FORBIDDEN:
+        assert "game_goals" not in (ROOT / path).read_text(), f"{path} mentions game_goals"

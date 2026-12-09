@@ -125,6 +125,15 @@
 - Full suite: 365 pass, 1 skip. Committed locally, not pushed.
 - Not mine, left alone: uncommitted `src/market_fetch.py` and `tests/test_data_market_fetch.py` (another engineer's work), untracked `live/arenas.csv` (A's W3-A1).
 
+## DONE (W3-I1): guardrails for `live/game_goals.csv` (W3-A3)
+- Added to `tests/test_guardrails_live.py` (6 tests, all skip until the nightly writes the file): exact header; append-only against the last commit; sane numbers (no duplicate rows, 10-digit game ids, periods 1 to 4, seconds inside each period's window with OT ending at 3,900, team ids among the 32 NHL teams, empty_net 0 or 1, strength like 5v5, scores step up by exactly one per goal); a cross-check that every regular-time game in the shot file has goal rows, the last goal's winner matches `home_win`, and no team-game has fewer goal rows than shot-file goals; and no model or prediction file mentions `game_goals` (12 named files plus `shadow_*`).
+- **Why the cross-check:** the score-step rule alone missed a dropped goal (dropping a one-goal game's goal, or the last goal of a game, still leaves a valid-looking sequence). Found by a broken copy in a scratch run; fixed before the commit.
+- **Real data:** A's real-data goal file (3,118 rows, 493 games; scratch copy from W3-A3) passes all six. Cross-check on it: 456 regular-time games, all with goal rows, winner match 456 of 456, no team-game short of shot-file goals.
+- **Broken copies, each must fail:** one-goal game dropped (fails the cross-check), last goal of a multi-goal game dropped (fails), a committed row changed (fails append-only), `game_goals` mentioned in `src/why_pick.py` (fails the no-reader rule). All four failed as intended.
+- Not run: the real `live/game_goals.csv` is not in the repo yet; the first nightly writes it. The checks run then.
+- Not done: `market_totals.csv` guardrails (A's W3-A2 handoff item 3) are not in this task; the Manager's GO was for the goal file only.
+- Full suite: 393 pass, 6 skip. Committed locally, not pushed.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
