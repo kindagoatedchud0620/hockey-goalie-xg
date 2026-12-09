@@ -90,6 +90,15 @@
 - **Commit note:** `src/dashboard.py` has an uncommitted edit by Engineer B (moved `slope_range` into `live_grade`). I did not commit it. I staged HEAD plus my hunks only. B's edit stays in the working tree.
 - W2-I2 waits for W2-B1 (not in B's status yet; `src/why_pick.py` exists but is not posted).
 
+## DONE (W2-I2): Plotly charts, team pages (32), game pages, Leafs page, monthly calibration, drift panel
+- **Plotly 7.2.0** (latest on PyPI; pinned with narwhals 2.30.0 and packaging 26.4). Charts are rendered with `to_html(include_plotlyjs=False)`; one local `plotly.min.js` (from `plotly.offline.get_plotlyjs()`) is copied into `site/` on every build. No CDN; a test checks it.
+- **`src/site_pages.py`** writes `teams/<slug>.html` (32 teams: one per team id; Utah appears under two names in TEAM_IDS, first one used), `games/<game_id>.html` (one per predicted game: the why-this-pick split from `why_pick`, shadows, latest no-vig market probability), `leafs.html` (Toronto's games and season odds, Leafs-tax progress, goalie form status). `dashboard.build` calls it.
+- **Index** (`dashboard.py`): monthly calibration chart with its 95% range and the 0.8 to 1.2 band, plus a banner if any month's slope is outside the band (information only); a Drift watch panel; team links.
+- **Season odds on team pages** join `season_sim.csv` (abbreviations) to team ids through `ABBR`, a standard 32-team map. Checked against the simulator's own abbreviation set (test; skipped until the nightly writes `season_sim.csv`).
+- **Tests (`tests/test_site_pages.py`, 9):** 32 team pages and one game page per prediction on real data; local plotly only; no pass/fail word on any page; no price word on team, game or Leafs pages; honest empty state; a fake 1,344-game season builds in under 60 s (about 18 s for the whole test) and shows the monthly chart; the real why-pick split on 1,344 game pages (built in about 20 s, none missing); model code never mentions the site or plotly. `tests/test_dashboard_build.py`: its no-script rule now allows only the local Plotly script and Plotly's own inline chart code (D82 replaces D75's no-JavaScript rule); one count changed 6 to 7 for the monthly chart's honest note.
+- **Not done / waiting:** the **drift panel is a waiting message** (W2-B1 part 3 needs A's drift inputs, not posted). **Goalie form** on the Leafs page is a status note: the live data does not keep the goalie (A's W2-A2 go/no-go is with the Manager). The Plotly charts were not looked at in a browser; the tests check their markup only.
+- **Not done, flag:** `ABBR` is a standard NHL abbreviation map typed in by hand. It matches the simulator's 32 abbreviations as a set, but the id-to-abbreviation pairing is only verified when the real file exists.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 

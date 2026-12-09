@@ -44,8 +44,13 @@ def page(out):
 
 
 def no_outside_world(t):
-    assert "<script" not in t and "@import" not in t and "<link" not in t
-    for u in re.findall(r'(?:src|href)="(https?://[^"]+)"', t):
+    # W2-I2 (D82): Plotly is allowed, from the local copy only. Inline scripts must be Plotly's own chart code.
+    assert "@import" not in t and "<link" not in t
+    for src in re.findall(r"""<script[^>]*\bsrc=['"]([^'"]+)['"]""", t):
+        assert src.endswith("plotly.min.js"), f"outside script: {src}"
+    inline = re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", t, flags=re.S)
+    assert all("Plotly" in body for body in inline), "an inline script that is not Plotly's"
+    for u in re.findall(r"""(?:src|href)=['"](https?://[^'"]+)['"]""", t):
         assert u.startswith("https://github.com/"), u
 
 
@@ -73,7 +78,7 @@ def test_builds_on_a_one_day_live_folder(tmp_path):
     live = fake_live(tmp_path / "l", n_days=1, per_day=4) if (tmp_path / "l").mkdir() is None else None
     db.build(live, tmp_path / "site")
     t = page(tmp_path / "site")
-    assert t.count("Not enough games yet") == 6 and "could not be built" not in t  # 6 = + the beat-Elo bar note (W1-I3) and "4 graded games" in t.replace("<b>", "").replace("</b>", "")
+    assert t.count("Not enough games yet") == 7 and "could not be built" not in t  # 6 (W1-I3) + the monthly chart note (W2-I2) and "4 graded games" in t.replace("<b>", "").replace("</b>", "")
 
 
 def test_fake_200_game_folder_builds_every_chart_with_ranges_and_no_verdict(tmp_path):

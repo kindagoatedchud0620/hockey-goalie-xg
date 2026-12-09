@@ -29,6 +29,7 @@ import market_grade as mg
 import market_study as ms
 import shadow_grade as sg
 import site_api as sa
+import site_pages as sp
 from market_fetch import TEAM_IDS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -295,6 +296,10 @@ def section_shadows(data, out):
             + table + f'<img src="{img}" alt="Shadow model gaps with ranges">')
 
 
+def section_monthly(data):
+    return sp.monthly_block(data["g"], LIVE)
+
+
 def section_health(data, live):
     pred, res, mkt = data["pred"], data["res"], data["mkt"]
     rows = []
@@ -499,13 +504,15 @@ def build(live: Path = LIVE, out: Path = ROOT / "site") -> Path:
                         guarded(section_calibration, data, out), guarded(section_paper, data, out), guarded(section_clv, data, out),
                         guarded(section_shadows, data, out), guarded(section_beat_elo, data, out),
                         guarded(section_season, data, live, out), guarded(section_market, live, out),
-                        guarded(section_risk, out), guarded(section_rules), guarded(section_health, data, live)])
+                        guarded(section_risk, out), guarded(section_rules), guarded(section_monthly, data),
+                        guarded(sp.drift_block), guarded(sp.nav_block), guarded(section_health, data, live)])
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     page = (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>Hockey game model: live test (PROGRESS ONLY)</title><style>{CSS}</style></head><body>{body}"
-            f"<p class='small'>Page built {built}.</p>{FOOTER}</body></html>")
+            f"<p class='small'>Page built {built}.</p><script src='plotly.min.js'></script>{FOOTER}</body></html>")
     (out / "index.html").write_text(page)
     sa.write_all(live, out)          # feed.xml and api/*.json (W2-I1); raises if broken, so the nightly step shows red
+    sp.write_all(live, out, css=CSS, footer=FOOTER)   # team, game and Leafs pages with Plotly (W2-I2)
     return out / "index.html"
 
 
