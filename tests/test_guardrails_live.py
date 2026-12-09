@@ -172,3 +172,65 @@ def test_nightly_shadow_step_is_after_main_and_cannot_block():
         "shadow step must run after the main prediction and before the odds step"
     shadow = steps[idx["src/shadow_predict.py"]]
     assert "continue-on-error: true" in shadow, "shadow step can block the nightly job"
+
+
+# ---- W1-I2: season simulator and OpenTimestamps guardrails (D79 F, J) ----
+SEASON = ROOT / "live" / "season_sim.csv"
+SEASON_SRC = ROOT / "src" / "season_sim.py"
+STAMPS = ROOT / "live" / "stamps"
+OTS_HEADER = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94"
+SEASON_COLS = ["date", "team", "playoff", "presidents", "division", "lottery_win_pick1"]
+
+
+def test_season_sim_append_only_against_last_commit():
+    if not SEASON.exists():
+        pytest.skip("live/season_sim.csv not there yet")
+    try:
+        old = _git("show", "HEAD:live/season_sim.csv")
+    except subprocess.CalledProcessError:
+        pytest.skip("live/season_sim.csv not in the last commit yet")
+    assert SEASON.read_text().startswith(old), "live/season_sim.csv changed a committed row"
+
+
+def test_season_sim_one_day_written_once_and_totals_hold():
+    if not SEASON.exists():
+        pytest.skip("live/season_sim.csv not there yet")
+    df = pd.read_csv(SEASON, dtype={"date": str})
+    assert list(df.columns) == SEASON_COLS, f"unexpected season_sim.csv columns: {list(df.columns)}"
+    assert not df.duplicated(["date", "team"]).any(), "a team appears twice on one day"
+    for col in ("playoff", "presidents", "division", "lottery_win_pick1"):
+        assert df[col].between(0, 1).all(), f"{col} has a value outside 0 to 1"
+    for day, g in df.groupby("date"):
+        # Fixed counts in every simulated season, so the chances add up to these (D79 F).
+        assert abs(g["playoff"].sum() - 16) < 1e-6, f"{day}: playoff chances do not add to 16"
+        assert abs(g["presidents"].sum() - 1) < 1e-6, f"{day}: Presidents' chances do not add to 1"
+        assert abs(g["division"].sum() - 4) < 1e-6, f"{day}: division chances do not add to 4"
+        assert abs(g["lottery_win_pick1"].sum() - 1) < 1e-6, f"{day}: first-pick chances do not add to 1"
+
+
+def test_season_sim_code_never_writes_prediction_files():
+    for n, line in enumerate(SEASON_SRC.read_text().splitlines(), 1):
+        if V5_NAME.search(line):
+            bad = [w for w in WRITE_WORDS if w in line]
+            assert not bad, f"season_sim.py:{n} names a V5 file next to a write call: {bad}"
+
+
+def test_stamps_are_real_ots_proofs_named_by_day():
+    if not STAMPS.exists():
+        pytest.skip("live/stamps is not there yet")
+    files = sorted(STAMPS.iterdir())
+    assert files, "live/stamps exists but is empty"
+    for f in files:
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}\.ots", f.name), f"bad stamp name: {f.name}"
+        assert f.read_bytes().startswith(OTS_HEADER), f"{f.name} is not an OpenTimestamps proof"
+
+
+def test_nightly_season_and_stamp_steps_are_after_shadow_and_cannot_block():
+    text = (ROOT / ".github" / "workflows" / "nightly.yml").read_text()
+    steps = re.split(r"\n\s*- name:", text)
+    idx = {k: next(i for i, s in enumerate(steps) if k in s)
+           for k in ("src/shadow_predict.py", "src/season_sim.py", "ots stamp", "src/market_fetch.py", "tests/test_guardrails_live.py")}
+    order = [idx[k] for k in ("src/shadow_predict.py", "src/season_sim.py", "ots stamp", "src/market_fetch.py", "tests/test_guardrails_live.py")]
+    assert order == sorted(order), "season sim and stamp must run after shadows, before the odds step and the guardrails"
+    for k in ("src/season_sim.py", "ots stamp"):
+        assert "continue-on-error: true" in steps[idx[k]], f"{k} step can block the nightly job"

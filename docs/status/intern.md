@@ -73,6 +73,13 @@
 - Not done: Brier decomposition chart and the W1-B3 risk-lab numbers beyond the charts (not asked for in I3's list).
 - W1-I2 (nightly season sim and OTS stamp): B1 is posted, so it is unlocked. Not started in this entry.
 
+## DONE (W1-I2): nightly season sim and OpenTimestamps stamp
+- `nightly.yml`: two new steps after the shadow step, before the odds step, both `continue-on-error: true`: `python src/season_sim.py`, then the stamp (copy `live/predictions.csv` to a temp folder, `ots stamp` the copy, move the `.ots` to `live/stamps/<UTC date>.ots`). Stamping a copy keeps the same hash, because the client has no output-path option (checked in Context7 docs).
+- `requirements.txt`: `opentimestamps-client==0.8.0` plus its dependencies pinned at the installed versions (GitPython, gitdb, opentimestamps, python-bitcoinlib, pycryptodomex, platformdirs, PySocks, smmap). `pip check` clean.
+- Real check in a scratch copy: season sim wrote 30 rows (7 s); stamp produced a real OTS proof (header matches the library's HEADER_MAGIC; `ots verify` says pending, as expected).
+- Guardrails added to `tests/test_guardrails_live.py` (6 tests): season file append-only vs last commit; one row per team per day, playoff 16, Presidents 1, division 4, first pick 1; no prediction-file write in `season_sim.py`; every stamp named by day with the OTS header; step order and `continue-on-error`. Negative checks in the scratch copy: an edited committed season row, and a corrupt stamp, each fail the right test.
+- **Known limits (for Manager):** stamps stay "pending" until someone runs `ots upgrade` (no upgrade step yet); the calendars' network is needed, so a calendar outage leaves that day with no stamp (gap, not a block). Not run on GitHub's servers (only locally), so the first real nightly run is the check.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 

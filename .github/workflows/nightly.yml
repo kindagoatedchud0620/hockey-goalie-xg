@@ -35,6 +35,20 @@ jobs:
         continue-on-error: true
         run: python src/shadow_predict.py
 
+      - name: Season simulator (cannot block predictions)
+        continue-on-error: true
+        run: python src/season_sim.py
+
+      - name: Stamp predictions.csv with OpenTimestamps (free; only a file hash is sent; cannot block predictions)
+        continue-on-error: true
+        run: |
+          d=$(date -u +%F)
+          tmp=$(mktemp -d)
+          cp live/predictions.csv "$tmp/predictions.csv"
+          ots stamp "$tmp/predictions.csv"
+          mkdir -p live/stamps
+          mv "$tmp/predictions.csv.ots" "live/stamps/$d.ots"
+
       - name: Record the morning market price (odds can never block predictions)
         continue-on-error: true
         env:
