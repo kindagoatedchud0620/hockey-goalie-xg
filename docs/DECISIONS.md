@@ -513,3 +513,9 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 
 **D84 — 2026-12-09 — Live goalie file approved (user chose A).**
 - `live/goalie_games.csv`: game_id, game_date, season, team_id (defending team), goalie_id, shots_against, goals_against, xg_against; one row per goalie per team-game; append-only; same backfill as W2-A1. It feeds only the goalie and Leafs pages (live goals saved above expected, shrunk as in the goalie evaluator). **Goalie id is never a model feature**: a guardrail checks that no model or prediction code reads this file.
+
+**D85 — 2026-12-09 — W2-A4 (live goalie file) and W2-I3 (drift panel) accepted.**
+- Manager checks: full suite 337 pass, 7 skip. `live_update.py` diff read: the goalie rows come from the shots already parsed, append-only, part of the same backfill check. A's real-data run on a copy: 1,038 rows, 493 games, 81 goalies; shots, goals and xG tie out to the team files; a second run adds 0 rows. Guardrails include "no model or prediction code mentions goalie_games" (D84, goalie id never a feature).
+- Known edge: a game whose every shot lacks a goalie id would never enter the goalie file and would be re-downloaded each night (none seen in about 1,000 team-games; harmless, logged by a WARNING).
+- Goalie names are not in `live/`; the Leafs page needs a name source (NHL player endpoint, to be checked on a real response by the Intern in W2-I4).
+- Risk on record: `live_update.py` runs before the predictor, so a crash there would cost a day of predictions. Mitigated by the retries, the skip-and-retry of failed games, and A's full real-data backfill run on a copy.
