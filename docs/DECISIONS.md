@@ -519,3 +519,4 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Known edge: a game whose every shot lacks a goalie id would never enter the goalie file and would be re-downloaded each night (none seen in about 1,000 team-games; harmless, logged by a WARNING).
 - Goalie names are not in `live/`; the Leafs page needs a name source (NHL player endpoint, to be checked on a real response by the Intern in W2-I4).
 - Risk on record: `live_update.py` runs before the predictor, so a crash there would cost a day of predictions. Mitigated by the retries, the skip-and-retry of failed games, and A's full real-data backfill run on a copy.
+- Pushed 2b6eedf (user OK). First GitHub test check (run 48228217791): 328 pass, 16 skip (data-only tests skip on GitHub, as expected).
