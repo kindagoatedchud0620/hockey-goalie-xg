@@ -27,7 +27,7 @@ Read D97. Write for a smart reader who is not a quant: short sentences, every te
 - **W4-B1: GO.** `posts/02-honest-xg.md`, `posts/03-preregistration.md`, `posts/04-eight-features-zero-winners.md` (800 to 1,200 words each, one chart each from `reports/`), then `paper/paper.md` (abstract, data, shot model, goalie evaluator, game model and its fail, live-test design, feature test, limits) exported to PDF with a free tool.
 
 ### To INTERN
-- **W4-I1: GO.** `docs/case_study.md` (one page: problem, approach, what makes it honest, results so far, skills) and a site page from it; `tests/test_number_audit.py`.
+- **W4-I1: GO.** `docs/case_study.md` (one page: problem, approach, what makes it honest, results so far, skills) and a site page from it; `tests/test_number_audit.py`. Also add the source markers to the Manager's `posts/01-leafs-goaltending.md` (numbers come from `reports/report.md` and the goalie reports; do not change its wording; list any number you cannot source).
 - **W4-I2: GO after W4-I1.** `talk/talk.md` (about 15 slides, Marp-style Markdown) and its PDF (free tool; say which).
 
 ## QUESTIONS FOR USER
