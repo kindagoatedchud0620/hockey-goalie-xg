@@ -181,3 +181,11 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] W3-B6 Engineer B: freeze the Poisson engine (fit 2025-26) and `src/engine_predict.py` -> `live/engine_predictions.csv` (D95).
 - [x] W3-I3 Intern: nightly step before the odds step (continue-on-error), guardrails (append-only, made before start, never reads market files), page comparison at the morning line.
 - [x] W3-M1 Manager: freeze the feature spec; review each; push with the user's OK.
+
+## WAVE 4 (D97)
+- [ ] W4-M1 Manager: post 1 (Leafs) from `article.md`; editorial review of everything.
+- [ ] W4-I1 Intern: `docs/case_study.md` (one page) and a site page; number audit (`tests/test_number_audit.py`): every number in `docs/case_study.md`, `posts/*.md`, `talk/*.md`, `paper/*.md` has a source marker.
+- [ ] W4-B1 Engineer B: posts 2, 3, 4; paper (`paper/paper.md` -> PDF).
+- [ ] W4-A1 Engineer A: notebook (`notebooks/xg_walkthrough.ipynb`, downloads its own sample, runs top to bottom); package (`pyproject.toml`, `pip install .` works, tests).
+- [ ] W4-I2 Intern: talk slides (`talk/talk.md` -> PDF).
+- [ ] W4-U1 User: give the byline name; do every upload.
