@@ -392,9 +392,10 @@ def test_engine_predictions_made_before_each_puck_drop_and_one_row_per_game():
         pytest.skip("live/engine_predictions.csv not there yet")
     df = pd.read_csv(ENGINE_PRED, dtype={"game_id": str})
     assert not df["game_id"].duplicated().any(), "a game has two engine rows"
-    sched = pd.read_csv(ROOT / "live" / "schedule.csv", dtype={"game_id": str})
-    start = sched.drop_duplicates("game_id").set_index("game_id")["start_utc"]
-    assert df["game_id"].isin(start.index).all(), "an engine row has no scheduled game"
+    # schedule.csv only holds upcoming games, so past rows take their start from predictions.csv (D96).
+    frames = [pd.read_csv(ROOT / "live" / f, dtype={"game_id": str})[["game_id", "start_utc"]] for f in ("predictions.csv", "schedule.csv")]
+    start = pd.concat(frames).drop_duplicates("game_id").set_index("game_id")["start_utc"]
+    assert df["game_id"].isin(start.index).all(), "an engine row has no known start time"
     made = pd.to_datetime(df["made_at_utc"], utc=True)
     st = pd.to_datetime(df["game_id"].map(start), utc=True)
     assert (made < st).all(), "an engine prediction was made at or after puck drop"
