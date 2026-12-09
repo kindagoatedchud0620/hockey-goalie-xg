@@ -1,0 +1,58 @@
+{
+ "standings": [
+  {
+   "conferenceAbbrev": "E",
+   "divisionAbbrev": "M",
+   "gamesPlayed": 30,
+   "points": 49,
+   "wins": 23,
+   "regulationWins": 21,
+   "regulationPlusOtWins": 23,
+   "goalFor": 123,
+   "goalAgainst": 64,
+   "teamAbbrev": {
+    "default": "CAR"
+   },
+   "teamName": {
+    "default": "Carolina Hurricanes",
+    "fr": "Hurricanes de la Caroline"
+   }
+  },
+  {
+   "conferenceAbbrev": "W",
+   "divisionAbbrev": "C",
+   "gamesPlayed": 32,
+   "points": 48,
+   "wins": 21,
+   "regulationWins": 19,
+   "regulationPlusOtWins": 21,
+   "goalFor": 115,
+   "goalAgainst": 77,
+   "teamAbbrev": {
+    "default": "MIN"
+   },
+   "teamName": {
+    "default": "Minnesota Wild",
+    "fr": "Wild du Minnesota"
+   }
+  },
+  {
+   "conferenceAbbrev": "E",
+   "divisionAbbrev": "M",
+   "gamesPlayed": 31,
+   "points": 46,
+   "wins": 23,
+   "regulationWins": 17,
+   "regulationPlusOtWins": 21,
+   "goalFor": 127,
+   "goalAgainst": 90,
+   "teamAbbrev": {
+    "default": "NJD"
+   },
+   "teamName": {
+    "default": "New Jersey Devils",
+    "fr": "Devils du New Jersey"
+   }
+  }
+ ]
+}

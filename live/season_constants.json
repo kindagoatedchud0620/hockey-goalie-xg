@@ -1,0 +1,15 @@
+{
+ "overtime_share": 0.22240853658536586,
+ "games": 6560,
+ "ot": 984,
+ "so": 475,
+ "by_season": {
+  "2021": 0.21951219512195122,
+  "2022": 0.2301829268292683,
+  "2023": 0.2073170731707317,
+  "2024": 0.20655487804878048,
+  "2025": 0.24847560975609756
+ },
+ "seasons": "2021-2025 (starting years)",
+ "definition": "games ended in overtime or a shootout / all regular-season games"
+}
