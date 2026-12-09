@@ -21,15 +21,14 @@
 Read D82 first. Nothing changes the V5 model, the shadows or their files. Odds are never model input. No prices in any public JSON. Nobody pushes. Run every new guardrail against the real `live/` files before posting (D72).
 
 ### To ENGINEER A
-- **W2-A1: GO.** One shared helper for NHL API calls (retries with growing waits, a clear error at the end); use it in the live scripts and `season_data.py`. Results backfill: if a day's results or xG rows are missing, the next run fills them. Predictions are never backfilled. Tests with a fake failing server.
-- **W2-A2: GO.** (1) Does the live shot data (`live_update` / `game_xg`) keep which goalie was in net? Report only; if not, say how hard it would be to add. (2) `docs/data_manifest.txt`: SHA-256, size and file date for every file under `data/`, plus a script that checks it.
-- **W2-A3: GO.** Per game day from `live/`: shots on goal per game, goal rate per shot, and the spread of team ratings; plus the same numbers' 1st to 99th percentile range over 2021-22 to 2025-26. A function B can call.
+- **W2-A4: GO (D84).** `live/goalie_games.csv` from the shot rows `live_update` already parses: game_id, game_date, season, team_id (defending team), goalie_id, shots_against, goals_against, xg_against; one row per goalie per team-game; append-only; included in the backfill check. Run the guardrails against a real-data copy before posting. Do not push.
 
 ### To ENGINEER B
 - **W2-B1: GO.** (1) `why_pick(game)`: the V5 logit split into intercept, home-rating term and away-rating term; the parts must add to the logit of the stored `p_home` (test to 1e-9 on the real predictions). (2) Monthly calibration table (games, slope, its 95% range) from `live_grade`. (3) Drift flags from A's W2-A3 (after A posts). (4) `reports/runs.csv` writer (script, settings, score, git commit, date), append-only; wire it into the training scripts without changing any result.
 
 ### To INTERN
 - **W2-I3: GO.** Wire the index page's drift panel to `drift_flags.drift_flags(live)` (status, per-metric range, days outside, watch). Keep the honest "no data yet" state until `live/game_shots.csv` exists. One test on B's made-up shot data showing a watch. Do not push.
+- **W2-I4: GO after A posts W2-A4.** Guardrail: append-only goalie file, and no model or prediction code reads it. Leafs page: each Toronto goalie's live goals saved above expected (goals expected minus goals allowed, with its shrunk value as in `goalie_eval`). Honest empty state.
 
 ## QUESTIONS FOR USER
 - None right now.

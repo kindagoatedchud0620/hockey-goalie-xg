@@ -160,4 +160,6 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] W2-I1 Intern: CSS (phone, dark mode), Atom feed, JSON API (no prices), nightly `ots upgrade`, Dockerfile, test check on code pushes.
 - [x] W2-I2 Intern: Plotly charts; team, game and Leafs pages; calibration banner; drift panel; guardrails and tests.
 - [ ] W2-I3 Intern: wire the drift panel to `drift_flags.drift_flags()`.
+- [ ] W2-A4 Engineer A: `live/goalie_games.csv` (D84).
+- [ ] W2-I4 Intern: guardrail for the goalie file; goalie form on the Leafs page.
 - [ ] W2-M1 Manager: review each, push with the user's OK.

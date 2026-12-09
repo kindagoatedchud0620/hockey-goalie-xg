@@ -510,3 +510,6 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Accepted choices: B's `why_pick` check is against the unrounded probability (the file stores 6 decimals); monthly banner uses `range_outside_band` (the whole 95% range outside 0.8 to 1.2), not the point slope; drift "watch" = 3 of the last 7 judged days outside the range on the same side, rules fixed before any live data; rating-spread range covers 2023-24 to 2025-26 only (honest xG, D53). `docs/data_manifest.txt` (6,581 files) stays in docs/.
 - Not checked: the Docker image was never built (no Docker here); the Plotly charts were checked as markup, not by eye.
 - **Follow-up W2-I3 (Intern):** the drift panel still shows "not switched on yet"; wire it to `drift_flags.drift_flags()` (B's part 3 is done). Honest "no data yet" until `live/game_shots.csv` exists.
+
+**D84 — 2026-12-09 — Live goalie file approved (user chose A).**
+- `live/goalie_games.csv`: game_id, game_date, season, team_id (defending team), goalie_id, shots_against, goals_against, xg_against; one row per goalie per team-game; append-only; same backfill as W2-A1. It feeds only the goalie and Leafs pages (live goals saved above expected, shrunk as in the goalie evaluator). **Goalie id is never a model feature**: a guardrail checks that no model or prediction code reads this file.
