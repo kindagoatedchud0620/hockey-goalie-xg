@@ -3,6 +3,9 @@ downloads them, scores their shots with the frozen live shot model, and APPENDS 
   live/results.csv   game_id, game_date, season, home_id, away_id, home_win, end_type
   live/game_xg.csv   game_id, game_date, season, team_id, opp_id, is_home, xg_for, xg_against
   live/game_shots.csv  game_id, game_date, season, team_id, shots, goals   (shots on goal BY the team, and goals; W2-A3 drift inputs)
+  live/goalie_games.csv  game_id, game_date, season, team_id, goalie_id, shots_against, goals_against, xg_against   (W2-A4, D84)
+      one row per goalie per team-game: team_id is the DEFENDING team; a goalie who faced no shot has no row. For the goalie and
+      Leafs pages only. Goalie id is never a model feature: no model or prediction code may read this file (guardrail).
 Also rewrites live/schedule.csv (games not yet started, today and the next 2 days) for the predictor.
 Safe to rerun: a game already in a file is skipped, and written rows are never changed.
 BACKFILL (W2-A1): every run looks at the WHOLE current season's schedule, so any final game that is missing from results,
@@ -36,6 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIVE = ROOT / "live"
 RESULT_COLS = ["game_id", "game_date", "season", "home_id", "away_id", "home_win", "end_type"]
 SHOT_COLS = ["game_id", "game_date", "season", "team_id", "shots", "goals"]
+GOALIE_COLS = ["game_id", "game_date", "season", "team_id", "goalie_id", "shots_against", "goals_against", "xg_against"]
 SCHEDULE_COLS = ["game_id", "game_date", "start_utc", "home_id", "away_id"]
 SCHEDULE_URL = "https://api-web.nhle.com/v1/schedule/{day}"
 AHEAD_DAYS = 2
@@ -56,6 +60,18 @@ def shot_count_rows(games: pd.DataFrame, shots: pd.DataFrame) -> pd.DataFrame:
             r[c] = [int(made[c].get((g, t), 0)) if made is not None else 0 for g, t in zip(r["game_id"], r["team_id"])]
         rows.append(r)
     return pd.concat(rows, ignore_index=True).sort_values(["game_date", "game_id", "team_id"])[SHOT_COLS]
+
+
+def goalie_rows(games: pd.DataFrame, shots: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """One row per goalie per defending team per game: shots faced, goals allowed, xG faced. shots needs p_boost_cal.
+    Returns (rows, shots dropped because the feed named no goalie; 0 on every game seen so far)."""
+    known = shots[shots["goalie_id"].notna()]
+    g = known.groupby(["game_id", "defending_team_id", "goalie_id"]).agg(
+        shots_against=("is_goal", "size"), goals_against=("is_goal", "sum"), xg_against=("p_boost_cal", "sum")).reset_index()
+    g = g.rename(columns={"defending_team_id": "team_id"}).merge(games[["game_id", "game_date", "season"]], on="game_id")
+    g["goalie_id"], g["goals_against"] = g["goalie_id"].astype(int), g["goals_against"].astype(int)
+    g["xg_against"] = g["xg_against"].round(5)
+    return g.sort_values(["game_date", "game_id", "team_id", "goalie_id"])[GOALIE_COLS], len(shots) - len(known)
 
 
 def read_csv(path: Path, cols: list[str]) -> pd.DataFrame:
@@ -92,12 +108,13 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     results = read_csv(live_dir / "results.csv", RESULT_COLS)
     xg = read_csv(live_dir / "game_xg.csv", XG_COLS)
     sc = read_csv(live_dir / "game_shots.csv", SHOT_COLS)
+    gl = read_csv(live_dir / "goalie_games.csv", GOALIE_COLS)
     start = date.fromisoformat(fetch(today.isoformat())["regularSeasonStartDate"])  # the whole season, every run: that is the backfill
     listed = schedule_window(start, today + timedelta(days=AHEAD_DAYS), fetch) if start <= today else []
     listed = [g for g in listed if g["type"] == 2 and g["game_date"] <= (today + timedelta(days=AHEAD_DAYS)).isoformat()]
 
     todo = sorted(g["game_id"] for g in listed if g["state"] == "OFF" and g["game_date"] <= today.isoformat()
-                  and not {g["game_id"]} <= set(results["game_id"]) & set(xg["game_id"]) & set(sc["game_id"]))
+                  and not {g["game_id"]} <= set(results["game_id"]) & set(xg["game_id"]) & set(sc["game_id"]) & set(gl["game_id"]))
     games, shots, failed = [], [], 0
     for gid in todo:
         try:
@@ -121,12 +138,17 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     new_xg = team_rows(new_games, new_shots) if len(new_games) else pd.DataFrame(columns=XG_COLS)
     new_xg = new_xg.round({"xg_for": 5, "xg_against": 5})
     new_sc = shot_count_rows(new_games, new_shots) if len(new_games) else pd.DataFrame(columns=SHOT_COLS)
+    new_gl, no_goalie = goalie_rows(new_games, new_shots) if len(new_shots) else (pd.DataFrame(columns=GOALIE_COLS), 0)
+    if no_goalie:
+        print(f"  WARNING: {no_goalie} shots had no goalie in the feed and are left out of goalie_games.csv")
 
     n_xg = new_xg[~new_xg["game_id"].isin(set(xg["game_id"]))]
     n_sc = new_sc[~new_sc["game_id"].isin(set(sc["game_id"]))]
+    n_gl = new_gl[~new_gl["game_id"].isin(set(gl["game_id"]))]
     n_res = new_games[~new_games["game_id"].isin(set(results["game_id"]))]
     append_rows(live_dir / "game_xg.csv", n_xg, XG_COLS)  # results last: a crash between the files is repaired by the next run
     append_rows(live_dir / "game_shots.csv", n_sc, SHOT_COLS)
+    append_rows(live_dir / "goalie_games.csv", n_gl, GOALIE_COLS)
     append_rows(live_dir / "results.csv", n_res, RESULT_COLS)
 
     ahead = pd.DataFrame([g for g in listed if g["state"] in NOT_STARTED])
@@ -134,7 +156,7 @@ def run(today: date, fetch=get_schedule, fetch_game=download_games.fetch_json, p
     tmp = live_dir / "schedule.csv.tmp"
     ahead.to_csv(tmp, index=False, lineterminator="\n")
     os.replace(tmp, live_dir / "schedule.csv")
-    return {"games_added": len(n_res), "xg_rows_added": len(n_xg), "shot_rows_added": len(n_sc), "upcoming": len(ahead), "download_failed": failed}
+    return {"games_added": len(n_res), "xg_rows_added": len(n_xg), "shot_rows_added": len(n_sc), "goalie_rows_added": len(n_gl), "upcoming": len(ahead), "download_failed": failed}
 
 
 def seed_results(live_dir: Path = LIVE) -> None:
@@ -157,7 +179,7 @@ def main() -> None:
     if a.seed:
         return seed_results()
     out = run(a.today)
-    print(f"{a.today}: added {out['games_added']} games, {out['xg_rows_added']} xG rows, {out['shot_rows_added']} shot-count rows; "
+    print(f"{a.today}: added {out['games_added']} games, {out['xg_rows_added']} xG rows, {out['shot_rows_added']} shot-count rows, {out['goalie_rows_added']} goalie rows; "
           f"{out['upcoming']} games on the schedule ahead" + (f"; {out['download_failed']} DOWNLOADS FAILED (will retry)" if out["download_failed"] else ""))
 
 

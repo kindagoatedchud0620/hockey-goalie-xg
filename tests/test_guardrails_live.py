@@ -234,3 +234,41 @@ def test_nightly_season_and_stamp_steps_are_after_shadow_and_cannot_block():
     assert order == sorted(order), "season sim and stamp must run after shadows, before the odds step and the guardrails"
     for k in ("src/season_sim.py", "ots stamp"):
         assert "continue-on-error: true" in steps[idx[k]], f"{k} step can block the nightly job"
+
+
+# ---- W2-A4: live goalie file guardrails (D84). Goalie id is never a model feature. ----
+GOALIES = ROOT / "live" / "goalie_games.csv"
+GOALIE_HEADER = ["game_id", "game_date", "season", "team_id", "goalie_id", "shots_against", "goals_against", "xg_against"]
+GOALIE_FILE_READERS_FORBIDDEN = ["src/live_predict.py", "src/live_shot_model.py", "src/game_xg_logit.py", "src/v5_fixes.py",
+                                 "src/features.py", "src/train_models.py", "src/build_game_xg.py"] + \
+                                [f"src/{p.name}" for p in sorted((ROOT / "src").glob("shadow_*.py"))]
+
+
+def test_goalie_games_has_exactly_the_right_columns():
+    if not GOALIES.exists():
+        pytest.skip("live/goalie_games.csv not there yet")
+    assert GOALIES.read_text().splitlines()[0].split(",") == GOALIE_HEADER
+
+
+def test_goalie_games_append_only_against_last_commit():
+    if not GOALIES.exists():
+        pytest.skip("live/goalie_games.csv not there yet")
+    try:
+        old = _git("show", "HEAD:live/goalie_games.csv")
+    except subprocess.CalledProcessError:
+        pytest.skip("live/goalie_games.csv not in the last commit yet")
+    assert GOALIES.read_text().startswith(old), "live/goalie_games.csv changed a committed row"
+
+
+def test_goalie_games_numbers_are_sane_when_the_file_exists():
+    if not GOALIES.exists():
+        pytest.skip("live/goalie_games.csv not there yet")
+    df = pd.read_csv(GOALIES)
+    assert not df.duplicated(["game_id", "team_id", "goalie_id"]).any(), "a goalie twice in one team-game"
+    assert (df["shots_against"] > 0).all() and (df["goals_against"] <= df["shots_against"]).all() and (df["xg_against"] >= 0).all()
+    assert df["goalie_id"].between(8_000_000, 9_000_000).all(), "goalie_id does not look like an NHL player id"
+
+
+def test_no_model_or_prediction_code_reads_the_goalie_file():
+    for path in GOALIE_FILE_READERS_FORBIDDEN:
+        assert "goalie_games" not in (ROOT / path).read_text(), f"{path} mentions goalie_games"
