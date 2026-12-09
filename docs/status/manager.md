@@ -30,7 +30,7 @@ Read D90 first. V5, the shadows and their files stay frozen. Odds are never mode
 - (done) W3-B1: Post the exact spec of features 1 to 8 (and 9 if A says referees are known before puck drop): formula, windows, shrinkage, the "likely starter" rule, and proof each uses only earlier events. **Run nothing** until the Manager freezes it.
 - **W3-B3: GO.** Poisson engine (ML, puck line, totals) on the walk-forward seasons, OT/shootout model, props (calibration only). Information only; no promotion.
 - **W3-B4: GO after A posts W3-A3.** Win curves, post-game chart data, goalie-pull optimizer.
-- **W3-B2 / B5:** wait.
+- **W3-B5: CANCELLED (D92).** No shift data.
 
 ### To INTERN
 - **T-I1** (ET on pages) first if not done.

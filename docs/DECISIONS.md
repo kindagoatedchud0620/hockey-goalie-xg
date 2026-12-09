@@ -555,3 +555,6 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Intern T-I1: times for people in ET.
 - Full suite 392 pass, 1 skip.
 - **Open for the user:** A found `Content-Signal: search=yes, ai-train=no, use=reference` in the robots.txt of the NHL API hosts (applies to the play-by-play the project has used since the MVP, and to the shift data that player value would need).
+
+**D92 — 2026-12-09 — NHL API content signal: keep current use, no shift data (user chose A).**
+- Checked by the Manager: both `api-web.nhle.com` and `api.nhle.com` robots.txt carry `Content-Signal: search=yes,ai-train=no,use=reference` for all user agents, no `Disallow` for the API paths. The project keeps its current use (play-by-play, schedule, standings for statistical models, non-commercial), and the ambiguity is written into the report's limits (section 7). **Not widened:** no bulk shift-chart download; 35 player value is parked with 86 and 9. W3-B5 is cancelled.

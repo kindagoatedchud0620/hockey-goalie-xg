@@ -117,6 +117,7 @@ Not ranked (under 500 shots): Murray and Hildeby in 2024-25, Primeau and Akhtyam
 - **Rank fix after seeing results (D33):** ranks first sorted on goals vs the model, which pushed busy goalies down in seasons where the model ran low. They were changed to goals vs an average goalie, the same measure the verdicts and the chart use. It moved Leafs ranks both ways (Jones 18th to 36th, Hildeby 28th to 22nd). No verdict or GSAx value changed.
 - **Shrinkage treats each goalie-season on its own.** A goalie's other seasons are not pooled (a hierarchical model is on the Version 3 list).
 - **Data quirks handled:** the feed leaves shot type off some goals. Left as is, "missing" would have revealed the answer, so the model fills it with "wrist" (D14). Goals and penalty shots also needed special handling (D3, D5).
+- **Data-use signal (D92):** the NHL API hosts publish a Cloudflare `Content-Signal` of `search=yes, ai-train=no, use=reference` ("ai-train" = training or fine-tuning AI models), with no `Disallow` for the API paths. This project fits statistical models (logistic regression, gradient boosting) to public game events for a non-commercial study; we read that as outside the signal's aim, but it is ambiguous. We did not widen our use after finding it: the shift data needed for player value was not downloaded.
 - **Held-out season exposure, recorded:** before the final test, the 2025 goal rate appeared once in a status file and in the sanity-check output. No model setting was chosen with it (D7, D16).
 
 ## 8. Version 2 experiment: does shooter skill help?

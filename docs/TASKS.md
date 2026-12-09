@@ -175,7 +175,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [ ] W3-B2 Engineer B: run the feature test once; build v7cand if any feature is kept.
 - [x] W3-B3 Engineer B: Poisson engine (ML, puck line, totals), OT/shootout model, props models (calibration only).
 - [ ] W3-B4 Engineer B: in-game win curves, post-game chart data, goalie-pull optimizer.
-- [ ] W3-B5 Engineer B: player value (only if A's shift check is a yes).
+- [x] W3-B5 Engineer B: player value: CANCELLED (D92, no shift data).
 - [ ] W3-I1 Intern: guardrails for the new live files; v7cand shadow step (continue-on-error) once it exists.
 - [ ] W3-I2 Intern: pages: totals and Poisson engine, in-game charts on game pages, pull optimizer, player value, feature-test results.
 - [ ] W3-M1 Manager: freeze the feature spec; review each; push with the user's OK.
