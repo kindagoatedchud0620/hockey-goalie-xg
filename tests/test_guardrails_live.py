@@ -363,3 +363,68 @@ def test_goal_file_agrees_with_the_results_and_the_shot_file_when_both_exist():
 def test_no_model_or_prediction_code_reads_the_goal_file():
     for path in GOAL_FILE_READERS_FORBIDDEN:
         assert "game_goals" not in (ROOT / path).read_text(), f"{path} mentions game_goals"
+
+
+# ---- W3-I3: guardrails for live/engine_predictions.csv (W3-B6, D95). Skip until the nightly writes the file. ----
+ENGINE_PRED = ROOT / "live" / "engine_predictions.csv"
+ENGINE_HEADER = ["game_id", "made_at_utc", "lambda_home", "lambda_away", "p_home", "p_ot"]
+ENGINE_RECORDER = ROOT / "src" / "engine_predict.py"
+
+
+def test_engine_predictions_has_exactly_the_right_columns():
+    if not ENGINE_PRED.exists():
+        pytest.skip("live/engine_predictions.csv not there yet")
+    assert ENGINE_PRED.read_text().splitlines()[0].split(",") == ENGINE_HEADER
+
+
+def test_engine_predictions_append_only_against_last_commit():
+    if not ENGINE_PRED.exists():
+        pytest.skip("live/engine_predictions.csv not there yet")
+    try:
+        old = _git("show", "HEAD:live/engine_predictions.csv")
+    except subprocess.CalledProcessError:
+        pytest.skip("live/engine_predictions.csv not in the last commit yet")
+    assert ENGINE_PRED.read_text().startswith(old), "live/engine_predictions.csv changed a committed row"
+
+
+def test_engine_predictions_made_before_each_puck_drop_and_one_row_per_game():
+    if not ENGINE_PRED.exists():
+        pytest.skip("live/engine_predictions.csv not there yet")
+    df = pd.read_csv(ENGINE_PRED, dtype={"game_id": str})
+    assert not df["game_id"].duplicated().any(), "a game has two engine rows"
+    sched = pd.read_csv(ROOT / "live" / "schedule.csv", dtype={"game_id": str})
+    start = sched.drop_duplicates("game_id").set_index("game_id")["start_utc"]
+    assert df["game_id"].isin(start.index).all(), "an engine row has no scheduled game"
+    made = pd.to_datetime(df["made_at_utc"], utc=True)
+    st = pd.to_datetime(df["game_id"].map(start), utc=True)
+    assert (made < st).all(), "an engine prediction was made at or after puck drop"
+
+
+def test_engine_predictions_numbers_are_sane():
+    if not ENGINE_PRED.exists():
+        pytest.skip("live/engine_predictions.csv not there yet")
+    df = pd.read_csv(ENGINE_PRED, dtype={"game_id": str})
+    assert df["game_id"].str.fullmatch(r"\d{10}").all(), "game_id is not a 10-digit NHL id"
+    assert df["lambda_home"].between(0.2, 10).all() and df["lambda_away"].between(0.2, 10).all(), "a goal rate is out of range"
+    assert df["p_home"].between(0, 1).all() and df["p_ot"].between(0, 1).all(), "a probability is out of range"
+
+
+def test_engine_recorder_never_names_a_market_file_or_a_price():
+    text = ENGINE_RECORDER.read_text().lower()
+    for word in ("market", "odds", "med_price", "n_books", "over_nv", "moneyline"):
+        assert word not in text, f"engine_predict.py names {word!r}"
+
+
+def test_no_model_or_prediction_code_reads_the_engine_file():
+    for path in GOAL_FILE_READERS_FORBIDDEN:
+        assert "engine_predictions" not in (ROOT / path).read_text(), f"{path} mentions engine_predictions"
+
+
+def test_nightly_engine_step_is_after_shadow_before_odds_and_cannot_block():
+    text = (ROOT / ".github" / "workflows" / "nightly.yml").read_text()
+    steps = re.split(r"\n\s*- name:", text)
+    idx = {k: next(i for i, s in enumerate(steps) if k in s)
+           for k in ("src/shadow_predict.py", "src/engine_predict.py", "src/market_fetch.py")}
+    assert idx["src/shadow_predict.py"] < idx["src/engine_predict.py"] < idx["src/market_fetch.py"], \
+        "engine step must run after the shadows and before the odds step"
+    assert "continue-on-error: true" in steps[idx["src/engine_predict.py"]], "engine step can block the nightly job"

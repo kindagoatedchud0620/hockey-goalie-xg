@@ -104,3 +104,32 @@ def test_research_page_writes_one_file_and_copies_only_report_pictures(tmp_path)
 def test_the_research_module_writes_no_csv_or_live_file():
     text = (ROOT / "src" / "research_pages.py").read_text()
     assert "to_csv(" not in text and ".unlink(" not in text
+
+
+def _live_with_engine(tmp_path, made_at):
+    live = tmp_path / "live"
+    (live / "engine").mkdir(parents=True)
+    shutil.copy(REAL_LIVE / "engine" / "engine_2026.json", live / "engine" / "engine_2026.json")
+    pd.DataFrame([dict(game_id="2026020001", snapshot_utc="2026-12-09T14:00:00Z", start_utc="2026-12-10T00:00:00Z", line=5.5,
+                       over_nv_prob=0.5, n_books=9, over_med_price=1.91, under_med_price=1.95)]).to_csv(live / "market_totals.csv", index=False)
+    pd.DataFrame([dict(game_id="2026020001", made_at_utc=made_at, lambda_home=3.0, lambda_away=3.0, p_home=0.5, p_ot=0.22)]).to_csv(
+        live / "engine_predictions.csv", index=False)
+    return live
+
+
+def test_totals_compares_the_engine_with_the_market_at_the_same_line(tmp_path):
+    import json
+    import engine_predict as ep
+    live = _live_with_engine(tmp_path, "2026-12-09T14:00:00Z")
+    params = json.loads((live / "engine" / "engine_2026.json").read_text())["params"]
+    expect = float(ep.p_over(3.0, 3.0, 5.5, params=params, live=live)[0])
+    out = rp.totals_block(live)
+    assert f"{expect:.1%}" in out and "50.0%" in out
+    assert "1.91" not in out and "price" not in out.lower()
+
+
+def test_engine_row_made_after_puck_drop_is_not_compared(tmp_path):
+    live = _live_with_engine(tmp_path, "2026-12-10T01:00:00Z")
+    out = rp.totals_block(live)
+    assert "<td>-</td><td>50.0%</td><td>-</td>" in out     # engine blank, market shown, gap blank
+    assert "written before puck drop" in out and "not written yet" not in out

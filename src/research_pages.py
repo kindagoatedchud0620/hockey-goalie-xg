@@ -15,6 +15,7 @@ import pandas as pd
 import plotly.graph_objects as go
 
 import eastern as et
+import engine_predict as ep
 import ingame as ig
 import site_pages as sp
 
@@ -97,8 +98,29 @@ def scorecards_block() -> str:
     return "".join(out)
 
 
+def _engine_over(live, m: pd.DataFrame) -> dict:
+    """game_id -> the engine's P(total goals > line) at the morning line. Only rows the engine made before puck drop count."""
+    f = Path(live) / "engine_predictions.csv"
+    if not f.exists() or not ep.model_path(2026, live).exists():
+        return {}
+    e = pd.read_csv(f, dtype={"game_id": str})
+    if e.empty:
+        return {}
+    e = e.drop_duplicates("game_id", keep="last").set_index("game_id")
+    params = json.loads(ep.model_path(2026, live).read_text())["params"]
+    out = {}
+    for r in m.itertuples():
+        if r.game_id not in e.index:
+            continue
+        er = e.loc[r.game_id]
+        if pd.Timestamp(er["made_at_utc"]) >= pd.Timestamp(r.start_utc):
+            continue                                         # not made before puck drop: not shown
+        out[r.game_id] = float(ep.p_over(er["lambda_home"], er["lambda_away"], float(r.line), params=params, live=live)[0])
+    return out
+
+
 def totals_block(live, teams_by_game=None) -> str:
-    """Morning totals line and the no-vig over chance (D90). Never a price: only the columns in TOTALS_OK are read."""
+    """Morning totals line: the market's no-vig over chance next to the engine's (W3-I3, D95). Never a price: only TOTALS_OK is read."""
     h = "<h2>Morning totals line</h2>"
     f = Path(live) / "market_totals.csv"
     if not f.exists():
@@ -110,13 +132,30 @@ def totals_block(live, teams_by_game=None) -> str:
         return h + _empty("live/market_totals.csv has no rows yet. Nothing is compared until it has rows.")
     m = m.sort_values("snapshot_utc").groupby("game_id", as_index=False).tail(1)
     teams_by_game = teams_by_game or {}
-    rows = "".join(
-        f"<tr><td>{html.escape(teams_by_game.get(r.game_id, r.game_id))}</td><td>{html.escape(et.to_et(r.start_utc))}</td>"
-        f"<td>{r.line:g}</td><td>{r.over_nv_prob:.1%}</td><td>{html.escape(et.to_et(r.snapshot_utc))}</td></tr>"
-        for r in m.itertuples())
-    return (h + "<p>The line most books share, and the over chance with the bookmakers' margin taken out (no-vig). Information only.</p>"
-            "<table><tr><th>Game</th><th>Start</th><th>Line</th><th>Over (no-vig)</th><th>Snapshot</th></tr>" + rows + "</table>"
-            "<p class='small'>The engine's own over chance for live games is not written yet, so no comparison is shown.</p>")
+    eng = _engine_over(live, m)
+    rows = []
+    for r in m.itertuples():
+        mk = float(r.over_nv_prob)
+        if r.game_id in eng:
+            e = eng[r.game_id]
+            ecell, gap = f"{e:.1%}", f"{(e - mk) * 100:+.1f}"
+        else:
+            ecell, gap = "-", "-"
+        rows.append(f"<tr><td>{html.escape(teams_by_game.get(r.game_id, r.game_id))}</td><td>{html.escape(et.to_et(r.start_utc))}</td>"
+                    f"<td>{r.line:g}</td><td>{ecell}</td><td>{mk:.1%}</td><td>{gap}</td>"
+                    f"<td>{html.escape(et.to_et(r.snapshot_utc))}</td></tr>")
+    if eng:
+        note = ("The engine's chance is written before each game (live/engine_predictions.csv). "
+                "Only games the engine called before puck drop are compared. Information only.")
+    elif (Path(live) / "engine_predictions.csv").exists():
+        note = "No engine chance for these games was written before puck drop, so there is no comparison. Information only."
+    else:
+        note = "The engine's chance for live games is not written yet, so there is no comparison. Information only."
+    return (h + "<p>The line most books share. The over chance is with the bookmakers' margin taken out (no-vig). "
+            "Gap is the engine minus the market, in points.</p>"
+            "<table><tr><th>Game</th><th>Start</th><th>Line</th><th>Engine over</th><th>Market over (no-vig)</th><th>Gap (points)</th>"
+            "<th>Snapshot</th></tr>" + "".join(rows) + "</table>"
+            f"<p class='small'>{html.escape(note)}</p>")
 
 
 def win_curve_block() -> str:

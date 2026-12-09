@@ -153,6 +153,17 @@
 3. **Browser check:** the Plotly charts were checked in markup and in the built HTML, not in a browser.
 4. **Totals comparison and the goal chart rely on committed reports and live files:** the research pictures and win-curve parameters come from tracked `reports/` files, which exist now; the goal chart waits for the nightly to write `live/game_goals.csv`.
 
+## DONE (W3-I3): engine nightly step, guardrails, engine vs market on the research page (D95). Not pushed
+- **Nightly step** (`.github/workflows/nightly.yml`): `python src/engine_predict.py`, `continue-on-error: true`, placed after the shadow step and BEFORE the odds step (guardrail checks the order). The commit step already picks up `live/engine_predictions.csv` (`git add live/`).
+- **Guardrails** (`tests/test_guardrails_live.py`, 7; skip until the nightly writes the file, except the recorder and step checks): exact header; append-only against the last commit; made before each game's puck drop (checked against `live/schedule.csv`); one row per game; sane numbers (10-digit ids, goal rates 0.2 to 10, probabilities 0 to 1); the recorder never names a market word (`market`, `odds`, `med_price`, `n_books`, `over_nv`, `moneyline`); no model or prediction file mentions `engine_predictions`; the engine step is after the shadows, before the odds step, and cannot block.
+- **Research page:** the morning totals table now has an "Engine over" column (B's `p_over` on the recorded rates at the market's own line), the market's no-vig over, and the gap in points. The engine's number appears only for games it recorded before puck drop; other games show "-". Three honest notes: no engine file yet, file present but nothing before puck drop, or the comparison. Prices are still never read.
+- **Tests:** `tests/test_research_pages.py` +2 (comparison at the same line matches `p_over` directly; a row made after puck drop is not compared).
+- **Real-data check (scratch copy):** B's recorder wrote 11 real rows for 2026-12-10's games (made 20:00 UTC on 12-09, before their 00:00 UTC on 12-11 start). Committed in the scratch repo: all 7 engine guardrails pass. Broken copies each fail as they should: a row made after puck drop, a duplicate game, a changed committed row, a market word in the recorder, a model file naming the engine file, and the step moved after the odds step.
+- **A mistake I made and fixed:** a scratch command ran some edits in the REAL repo for a moment (cwd did not carry over). Checked afterwards: `engine_predict.py`, `why_pick.py` and the rest unchanged; the nightly diff is only my 4 lines. Used absolute paths in scratch runs after that.
+- **Also found:** my first "made after puck drop" copy was not after the real start time (game starts 00:00 UTC on 12-11). Re-ran with a time after the start; the guardrail then fails as it should.
+- **Full suite:** 444 pass, 10 skip. Committed locally, not pushed.
+- **Flag for the Manager:** the real `live/engine_predictions.csv` is written by the first nightly after the push. Until then the comparison shows its "not written yet" note.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 

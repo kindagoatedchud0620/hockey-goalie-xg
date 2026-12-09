@@ -35,6 +35,10 @@ jobs:
         continue-on-error: true
         run: python src/shadow_predict.py
 
+      - name: Write engine predictions (research only; cannot block predictions; runs before the odds step)
+        continue-on-error: true
+        run: python src/engine_predict.py
+
       - name: Season simulator (cannot block predictions)
         continue-on-error: true
         run: python src/season_sim.py
