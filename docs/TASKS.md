@@ -177,5 +177,7 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] W3-B4 Engineer B: in-game win curves, post-game chart data, goalie-pull optimizer.
 - [x] W3-B5 Engineer B: player value: CANCELLED (D92, no shift data).
 - [x] W3-I1 Intern: guardrails for the new live files; v7cand shadow step (continue-on-error) once it exists.
-- [ ] W3-I2 Intern: pages: totals and Poisson engine, in-game charts on game pages, pull optimizer, player value, feature-test results.
+- [x] W3-I2 Intern: pages: totals and Poisson engine, in-game charts on game pages, pull optimizer, feature-test results (player value out, D92).
+- [ ] W3-B6 Engineer B: freeze the Poisson engine (fit 2025-26) and `src/engine_predict.py` -> `live/engine_predictions.csv` (D95).
+- [ ] W3-I3 Intern: nightly step before the odds step (continue-on-error), guardrails (append-only, made before start, never reads market files), page comparison at the morning line.
 - [ ] W3-M1 Manager: freeze the feature spec; review each; push with the user's OK.

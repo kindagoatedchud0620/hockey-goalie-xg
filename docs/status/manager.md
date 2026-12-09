@@ -26,16 +26,13 @@ Read D90 first. V5, the shadows and their files stay frozen. Odds are never mode
 - **W3-A3: GO.** `live/game_goals.csv` (game_id, period, seconds_elapsed, team_id, home_score, away_score, empty_net, strength) from the shots `live_update` already parses, with the W2-A1 backfill; plus in-game tables from `data/` (score state by time, periods with the net empty) for B.
 
 ### To ENGINEER B
-- **W3-B2: GO (spec FROZEN in D91).** Run the feature test ONCE exactly as `docs/w3-feature-spec.md`; first prove the base reproduces the V5 walk-forward numbers exactly (D91). Write every result to `docs/TRIES.md` (8 rows, kept or not) plus the B3 research rows. Build v7cand only if a feature is kept. Report before any live wiring.
-- (done) W3-B1: Post the exact spec of features 1 to 8 (and 9 if A says referees are known before puck drop): formula, windows, shrinkage, the "likely starter" rule, and proof each uses only earlier events. **Run nothing** until the Manager freezes it.
-- **W3-B3: GO.** Poisson engine (ML, puck line, totals) on the walk-forward seasons, OT/shootout model, props (calibration only). Information only; no promotion.
-- **W3-B4: GO after A posts W3-A3.** Win curves, post-game chart data, goalie-pull optimizer.
-- **W3-B5: CANCELLED (D92).** No shift data.
+- **W3-B6: GO (D95).** Freeze the Poisson engine fitted on 2025-26 (parameters to `live/engine/engine_2026.json`). `src/engine_predict.py`: today's games only (D62 rule, same cut as `live_predict`), append to `live/engine_predictions.csv` (game_id, made_at_utc, lambda_home, lambda_away, p_home, p_ot), one row per game ever. It must NOT read any market file. A function `p_over(lambda_home, lambda_away, line)` for the page. Test: same numbers as the walk-forward engine on a past date. Do not push.
 
 ### To INTERN
 - **T-I1** (ET on pages) first if not done.
 - **W3-I1: GO after A posts W3-A2 or W3-A3** (whichever first): guardrails for the new files (header, append-only, derived only for totals).
-- **W3-I2: GO (D94).** Pages: (1) feature-test results table (all 8, ranges, "none kept", link to the frozen spec and `reports/feature_test.md`); (2) Poisson engine and props scorecards as research (information only), plus the morning totals line vs the engine once `live/market_totals.csv` has rows; (3) post-game win-chance chart on every game page from `live/game_goals.csv` with `ingame.chart_data` (honest empty state until the file exists); (4) the win-curve chart; (5) the pull optimizer ONLY as a one-line note: tried, failed its reality check, link to the report. No advice wording. Times in ET. Do not push.
+- **W3-I3: GO after B posts W3-B6.** Nightly step after shadows, BEFORE the odds step, continue-on-error; guardrails (append-only, made before start, engine code never names a market file); research page: engine P(over) at the morning line next to the market's no-vig over chance (no prices).
+- (done) W3-I2: Pages: (1) feature-test results table (all 8, ranges, "none kept", link to the frozen spec and `reports/feature_test.md`); (2) Poisson engine and props scorecards as research (information only), plus the morning totals line vs the engine once `live/market_totals.csv` has rows; (3) post-game win-chance chart on every game page from `live/game_goals.csv` with `ingame.chart_data` (honest empty state until the file exists); (4) the win-curve chart; (5) the pull optimizer ONLY as a one-line note: tried, failed its reality check, link to the report. No advice wording. Times in ET. Do not push.
 
 ## QUESTIONS FOR USER
 - None right now.
