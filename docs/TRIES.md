@@ -33,6 +33,21 @@ As of 2026-12-08 (after D79). Built by hand from `docs/DECISIONS.md`, the status
 | 23 | Sim study Q3, V5 selection (plain + 4 fixes, D58 rule), no real difference | mean -0.0061 / -0.0043. At least one fix kept when none is better: 80% / 79%. Info only. | D65, D67 |
 | 24 | Market recording test, odds reachable from GitHub | 13 of 13 events matched, 1 credit per call. PASS (reachability only, no model). | D70 |
 | 25 | LightGBM settings grid (6 cells, inside train only) | all cells within 0.0005 log loss. Chosen inside train. | status: engineer-b |
+| 26 | V5 feature 1 rest: rest days and back-to-backs (W3-B2) | pooled log loss 0.67498 vs V5 0.67724; gain +0.00226, 99.375% range -0.00177 to +0.00580; slope 0.811. **Not kept** (range includes 0). | D90, D91 |
+| 27 | V5 feature 2 load: games in the last 7 days (W3-B2) | pooled log loss 0.67546 vs V5 0.67724; gain +0.00179, 99.375% range -0.00109 to +0.00464; slope 0.813. **Not kept** (range includes 0). | D90, D91 |
+| 28 | V5 feature 3 travel: travel distance and time zones (2 columns) (W3-B2) | pooled log loss 0.67729 vs V5 0.67724; gain -0.00004, 99.375% range -0.00245 to +0.00214; slope 0.780. **Not kept** (range includes 0; slope outside 0.8 to 1.2). | D90, D91 |
+| 29 | V5 feature 4 special teams: special-teams xG (W3-B2) | pooled log loss 0.67603 vs V5 0.67724; gain +0.00121, 99.375% range -0.00091 to +0.00336; slope 0.804. **Not kept** (range includes 0). | D90, D91 |
+| 30 | V5 feature 5 score-adjusted: score-adjusted xG ratings (W3-B2) | pooled log loss 0.67715 vs V5 0.67724; gain +0.00010, 99.375% range -0.00087 to +0.00112; slope 0.798. **Not kept** (range includes 0; slope outside 0.8 to 1.2). | D90, D91 |
+| 31 | V5 feature 6 arena home: per-arena home advantage (M 400) (W3-B2) | pooled log loss 0.67669 vs V5 0.67724; gain +0.00055, 99.375% range -0.00213 to +0.00309; slope 0.807. **Not kept** (range includes 0). | D90, D91 |
+| 32 | V5 feature 7 opponent-adjusted: opponent-adjusted ratings (W3-B2) | pooled log loss 0.67686 vs V5 0.67724; gain +0.00038, 99.375% range -0.00055 to +0.00135; slope 0.796. **Not kept** (range includes 0; slope outside 0.8 to 1.2). | D90, D91 |
+| 33 | V5 feature 8 goalie form: team goalie form (likely starter, K 3,000) (W3-B2) | pooled log loss 0.67705 vs V5 0.67724; gain +0.00019, 99.375% range -0.00319 to +0.00371; slope 0.779. **Not kept** (range includes 0; slope outside 0.8 to 1.2). | D90, D91 |
+| 34 | Poisson engine: moneyline (W3-B3) | log loss 0.6762 vs V5 0.6772, gap range -0.0014 to +0.0033, slope 1.10. Info only, no promotion. | D90, D91 |
+| 35 | OT / shootout model (W3-B3) | P(OT) log loss 0.5386 vs constant 0.5376; who wins OT/SO 0.6934 vs 0.6944. No skill. Info only. | D90, D91 |
+| 36 | Poisson engine: puck line (W3-B3) | home -1.5 slope 1.00, gap +0.0072 (range 0.0004 to 0.0141); away -1.5 range includes 0. Info only. | D90, D91 |
+| 37 | Poisson engine: totals (W3-B3) | lines 4.5 to 7.5: slopes 0.07 to 0.66, no better than a constant. Info only. | D90, D91 |
+| 38 | Props: skater shots on goal (W3-B3) | beat the position constant (gap +0.033 to +0.056); over-predicts P(1+) 0.775 vs 0.730 (no ice time). Calibration only. | D90, D91 |
+| 39 | Props: anytime goal scorer (W3-B3) | gap +0.0145 (range 0.0138 to 0.0153), mean 0.1428 vs 0.1424, slope 1.12. Calibration only. | D90, D91 |
+| 40 | Props: goalie saves (W3-B3) | beats the constant at 24+ saves (gap +0.021 to +0.034, slopes 0.87 to 0.90); not at 20 and 22; variance 2x Poisson. Calibration only. | D90, D91 |
 
 ## B. Grid cells (each cell is a trial)
 
@@ -71,7 +86,7 @@ These fix bugs or correct rules. They are not counted as tries.
 
 ## E. Totals
 
-- Counted tries (section A): **25 rows**.
-- Trials with grids expanded: 25 rows, plus Elo grid 384 (1 row = 384 trials, so +383), xG grid 16 (+15), LightGBM grid 6 (+5). Total **428 trials**.
-- Failed, not adopted, or superseded, in A: rows 3, 4 (final test FAIL), 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 19. These count in the total.
-- Information only, in A: rows 10, 11, 20, 21, 22, 23, 24, 25 (plus the kept row 9 and kept fix 18).
+- Counted tries (section A): **40 rows** (rows 26 to 40 added by W3-B2 and W3-B3, 2026-12-09).
+- Trials with grids expanded: 40 rows, plus Elo grid 384 (1 row = 384 trials, so +383), xG grid 16 (+15), LightGBM grid 6 (+5). Total **443 trials**.
+- Failed, not adopted, or superseded, in A: rows 3, 4 (final test FAIL), 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 19, 26 to 33 (no feature kept). These count in the total.
+- Information only, in A: rows 10, 11, 20, 21, 22, 23, 24, 25, 34 to 40 (plus the kept row 9 and kept fix 18).
