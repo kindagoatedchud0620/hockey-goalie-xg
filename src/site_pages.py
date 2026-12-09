@@ -28,7 +28,6 @@ MIN_GAMES = 30
 LEAFS = 10
 BLUE, GREY, RED, GREEN, ORANGE = "#1f6fb4", "#777777", "#c0392b", "#2e8b57", "#d9822b"
 PROGRESS = "PROGRESS ONLY. Nothing here is a pass or a fail before the end of 2027-28."
-DRIFT_WAITING = ("Drift watch is not switched on yet. It waits for the drift inputs and flags (W2-B1 part 3, W2-A3).")
 
 
 # ---------- helpers ----------
@@ -102,8 +101,33 @@ def monthly_block(g: pd.DataFrame, live: Path) -> str:
     return h + banner + "<p>Each dot is one month's slope, with its 95% range. The green band is 0.8 to 1.2.</p>" + plot_div(fig)
 
 
-def drift_block() -> str:
-    return "<h2>Drift watch</h2>" + f"<p>{html.escape(DRIFT_WAITING)}</p>"
+def drift_block(live=LIVE) -> str:
+    """The drift panel (W2-I3, D82 K69): drift_flags() in words. Information only; no retrain, no pass or fail."""
+    import drift_flags as dfl  # noqa: E402  (imported here so the page builds even if the watchdog breaks)
+    r = dfl.drift_flags(live)
+    h = "<h2>Drift watch</h2>"
+    if r["status"] == "no data yet":
+        return h + f"<p>No data yet. {html.escape(r['note'])}</p>"
+    banner = ""
+    if r["status"] == "watch":
+        names = [v["label"] for v in r["metrics"].values() if v["watch"]]
+        banner = (f"<p class='banner'><b>Drift watch:</b> {html.escape(', '.join(names))}. Look at the data feed or the league's play. "
+                  "Information only: nothing is retrained or changed.</p>")
+    rows = []
+    for v in r["metrics"].values():
+        if not v["counted_days"]:
+            rows.append(f"<tr><td>{html.escape(v['label'])}</td><td>{v['range'][0]:.4f} to {v['range'][1]:.4f}</td>"
+                        "<td colspan=4>no counted day yet</td></tr>")
+            continue
+        rows.append(f"<tr><td>{html.escape(v['label'])}</td><td>{v['range'][0]:.4f} to {v['range'][1]:.4f}</td>"
+                    f"<td>{v['latest_value']:.4f} ({html.escape(str(v['latest_date']))})</td>"
+                    f"<td>{v['days_outside']} of {v['counted_days']}</td>"
+                    f"<td>{v['last_days_outside_same_side']} of last {v['last_days_counted']}</td>"
+                    f"<td>{'WATCH' if v['watch'] else 'no'}</td></tr>")
+    table = ("<table><tr><th>Number</th><th>Normal range (1st to 99th)</th><th>Latest</th><th>Days outside</th>"
+             "<th>Recent days on one side</th><th>Watch</th></tr>" + "".join(rows) + "</table>")
+    return (h + banner + f"<p>{html.escape(r['note'])}</p>" + table
+            + "<p class='small'>A single day outside its range happens about 2 times in 100. Warm-up and light days are not judged.</p>")
 
 
 def nav_block() -> str:

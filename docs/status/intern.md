@@ -99,6 +99,13 @@
 - **Not done / waiting:** the **drift panel is a waiting message** (W2-B1 part 3 needs A's drift inputs, not posted). **Goalie form** on the Leafs page is a status note: the live data does not keep the goalie (A's W2-A2 go/no-go is with the Manager). The Plotly charts were not looked at in a browser; the tests check their markup only.
 - **Not done, flag:** `ABBR` is a standard NHL abbreviation map typed in by hand. It matches the simulator's 32 abbreviations as a set, but the id-to-abbreviation pairing is only verified when the real file exists.
 
+## DONE (W2-I3): drift panel wired to drift_flags
+- The index's Drift watch panel now calls `drift_flags.drift_flags(live)` (`site_pages.drift_block(live)`; `dashboard.build` passes the live folder). Shows a plain "No data yet" paragraph with the watchdog's note while `live/game_shots.csv` is missing. Otherwise: a banner when any metric is on watch (information only, no retrain), and a table per metric (normal range, latest value and date, days outside, recent days on one side, WATCH or no), plus the watchdog's own note.
+- Tests in `tests/test_site_pages.py` (+3): no shot file gives "No data yet" and no WATCH; clean made-up shots (30 shots per team-game from the real 2026-27 games) give a table and no watch; four made-up bad days give the watch banner naming shots per team per game on the index page.
+- Full suite: 337 pass, 7 skip. Committed locally, not pushed.
+- W2-I4 (goalie file guardrail, Leafs goalie form) waits for A's W2-A4; not started.
+- Note: the empty-shot-file state is the real state today, so the panel shows "No data yet" on the live site until the nightly writes `game_shots.csv`.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 

@@ -505,7 +505,7 @@ def build(live: Path = LIVE, out: Path = ROOT / "site") -> Path:
                         guarded(section_shadows, data, out), guarded(section_beat_elo, data, out),
                         guarded(section_season, data, live, out), guarded(section_market, live, out),
                         guarded(section_risk, out), guarded(section_rules), guarded(section_monthly, data),
-                        guarded(sp.drift_block), guarded(sp.nav_block), guarded(section_health, data, live)])
+                        guarded(sp.drift_block, live), guarded(sp.nav_block), guarded(section_health, data, live)])
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     page = (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>Hockey game model: live test (PROGRESS ONLY)</title><style>{CSS}</style></head><body>{body}"

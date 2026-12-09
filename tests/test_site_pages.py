@@ -132,3 +132,45 @@ def test_model_code_never_reads_the_site_or_the_pages():
         text = (src / name).read_text()
         for banned in ("site_pages", "site_api", "dashboard", "plotly"):
             assert banned not in text, f"{name} mentions {banned}"
+
+
+# ---- W2-I3: the drift panel shows drift_flags() (D82 K69) ----
+def _made_up_shots(live: Path, bad_days=0):
+    """Shot counts from the real 2026-27 games (B's approach): 30 shots and 3 goals per team-game, and the last `bad_days`
+    judged days far above the range on shots (45 shots, 4.5 goals)."""
+    xg = pd.read_csv(live / "game_xg.csv", dtype={"game_id": str})
+    xg = xg[xg["season"] == 2026]
+    gs = xg[["game_id", "game_date", "season", "team_id"]].assign(shots=30, goals=3.0)
+    n = gs.groupby("game_date")["game_id"].nunique()
+    days = sorted(n[n >= 5].index)
+    if bad_days:
+        gs.loc[gs["game_date"].isin(days[-bad_days:]), ["shots", "goals"]] = [45, 4.5]
+    gs.to_csv(live / "game_shots.csv", index=False)
+
+
+def test_drift_panel_says_no_data_yet_without_shot_file(tmp_path):
+    live = tmp_path / "live"
+    shutil.copytree(REAL_LIVE, live)
+    assert not (live / "game_shots.csv").exists()
+    html_ = sp.drift_block(live)
+    assert "No data yet" in html_ and "does not exist yet" in html_ and "WATCH" not in html_
+
+
+def test_drift_panel_on_clean_made_up_shots_shows_no_watch(tmp_path):
+    live = tmp_path / "live"
+    shutil.copytree(REAL_LIVE, live)
+    _made_up_shots(live)
+    html_ = sp.drift_block(live)
+    assert "<table>" in html_ and "WATCH" not in html_ and "Drift watch:" not in html_
+
+
+def test_drift_panel_shows_a_watch_on_made_up_bad_days_in_the_index(tmp_path):
+    live = tmp_path / "live"
+    shutil.copytree(REAL_LIVE, live)
+    _made_up_shots(live, bad_days=4)
+    out = tmp_path / "site"
+    dashboard.build(live=live, out=out)
+    idx = _text(out / "index.html")
+    assert "Drift watch:</b> shots per team per game" in idx, "the watch banner is missing"
+    assert "WATCH" in idx and "could not be built" not in idx
+    assert "Information only" in idx
