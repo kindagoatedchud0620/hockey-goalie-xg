@@ -1,10 +1,10 @@
-# V5 nightly live job (D62). Runs daily at 13:00 UTC and on the manual button.
+# V5 nightly live job (D62). Runs daily at 10:00 UTC (D88; was 13:00) and on the manual button.
 # Commits only live/ and pushes. Any failed step fails the job.
 name: nightly
 
 on:
   schedule:
-    - cron: "0 13 * * *"
+    - cron: "0 10 * * *"  # 05:00 New York (D88): GitHub can start schedules hours late
   workflow_dispatch:
 
 permissions:
