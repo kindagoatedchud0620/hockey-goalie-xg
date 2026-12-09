@@ -149,8 +149,10 @@ def _made_up_shots(live: Path, bad_days=0):
 
 
 def test_drift_panel_says_no_data_yet_without_shot_file(tmp_path):
-    live = tmp_path / "live"
-    shutil.copytree(REAL_LIVE, live)
+    live = tmp_path / "live"                     # only the files the drift check reads, and no shot file
+    live.mkdir()
+    for f in ("game_xg.csv", "drift_ranges.json"):
+        shutil.copy(REAL_LIVE / f, live / f)
     assert not (live / "game_shots.csv").exists()
     html_ = sp.drift_block(live)
     assert "No data yet" in html_ and "does not exist yet" in html_ and "WATCH" not in html_

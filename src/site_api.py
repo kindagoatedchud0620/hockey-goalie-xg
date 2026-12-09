@@ -8,7 +8,6 @@ checks the written files. Every file is written even when its input is missing (
 """
 import json
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -16,6 +15,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from market_fetch import TEAM_IDS  # noqa: E402
+import eastern as et  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 LIVE = ROOT / "live"
@@ -71,16 +71,16 @@ def _team(i) -> str:
 def feed_xml(live=LIVE, base=REPO) -> str:
     """Atom feed: one entry per game day with that day's picks. `updated` is when the picks were written."""
     pred = _read(live, "predictions.csv")
-    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now = et.now_et(offset=True)
     if pred is None or pred.empty:
         updated, entries = now, ""
     else:
         pred = pred.sort_values(["game_date", "start_utc", "game_id"])
-        updated = str(pred["made_at_utc"].max())
+        updated = et.to_et(pred["made_at_utc"].max(), offset=True)
         parts = []
         for day, g in pred.groupby("game_date", sort=True):
             lines = [f"{_team(r.away_id)} at {_team(r.home_id)}: home win {float(r.p_home):.1%}" for r in g.itertuples()]
-            made = str(g["made_at_utc"].max())
+            made = et.to_et(g["made_at_utc"].max(), offset=True)
             parts.append(
                 "  <entry>\n"
                 f"    <title>Picks for {escape(str(day))} ({len(g)} games)</title>\n"

@@ -11,7 +11,6 @@ import argparse
 import html
 import shutil
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -28,6 +27,7 @@ import live_grade as lg
 import market_grade as mg
 import market_study as ms
 import shadow_grade as sg
+import eastern as et
 import site_api as sa
 import site_pages as sp
 from market_fetch import TEAM_IDS
@@ -109,7 +109,7 @@ def fmt_range(x, lo, hi, d=5):
 # ---------- sections: each returns an HTML string ----------
 def section_header(data, n_graded):
     pred = data["pred"]
-    last = html.escape(str(pred["made_at_utc"].max())) if pred is not None and len(pred) else "no predictions yet"
+    last = html.escape(et.to_et(pred["made_at_utc"].max())) if pred is not None and len(pred) else "no predictions yet"
     return (f"<h1>Hockey game model: live test</h1>"
             f'<p class="banner"><b>PROGRESS ONLY.</b> Nothing here is a pass or a fail. The model is graded once, at the end of the 2027-28 regular season. '
             f"Last model run: {last}. Graded games so far: <b>{n_graded}</b>.</p><p>{html.escape(sim_text(n_graded))}</p>")
@@ -123,7 +123,7 @@ def section_today(data):
     t = pred[pred["game_date"] == day].sort_values(["start_utc", "game_id"])
     rows = []
     for r in t.itertuples():
-        cells = [f"{team(r.away_id)} at {team(r.home_id)}", html.escape(str(r.start_utc)), f"{r.p_home:.3f}"]
+        cells = [f"{team(r.away_id)} at {team(r.home_id)}", html.escape(et.to_et(r.start_utc)), f"{r.p_home:.3f}"]
         for m in sg.CHALLENGERS:
             v = sh[(sh["game_id"] == r.game_id) & (sh["model"] == m)]["p_home"] if sh is not None else []
             cells.append(f"{float(v.iloc[0]):.3f}" if len(v) else "-")
@@ -132,7 +132,7 @@ def section_today(data):
         rr = res[res["game_id"] == r.game_id] if res is not None else []
         cells.append(("home won" if bool(rr.iloc[0]["home_win"]) else "away won") if len(rr) else "-")
         rows.append("<tr>" + "".join(f"<td>{c}</td>" for c in cells) + "</tr>")
-    head = "".join(f"<th>{h}</th>" for h in ["Game", "Start (UTC)", "Main", "recal", "more", "elo", "Market (latest)", "Result"])
+    head = "".join(f"<th>{h}</th>" for h in ["Game", "Start (ET)", "Main", "recal", "more", "elo", "Market (latest)", "Result"])
     return (f"<h2>Latest games ({html.escape(str(day))})</h2><p>Home-win probabilities. Market = the no-vig home probability, median across bookmakers.</p>"
             f"<table><tr>{head}</tr>{''.join(rows)}</table>")
 
@@ -303,7 +303,7 @@ def section_monthly(data):
 def section_health(data, live):
     pred, res, mkt = data["pred"], data["res"], data["mkt"]
     rows = []
-    rows.append(("Last prediction written", html.escape(str(pred["made_at_utc"].max())) if pred is not None and len(pred) else "none yet"))
+    rows.append(("Last prediction written", html.escape(et.to_et(pred["made_at_utc"].max())) if pred is not None and len(pred) else "none yet"))
     rows.append(("Games predicted so far", str(0 if pred is None else len(pred))))
     rows.append(("Latest result date", html.escape(str(res["game_date"].max())) if res is not None and len(res) else "none yet"))
     try:
@@ -312,7 +312,7 @@ def section_health(data, live):
         rows.append(("Scheduled games due but not predicted", str(gp["due_today_not_predicted"])))
     except Exception:
         rows.append(("Gaps", "not available yet"))
-    rows.append(("Last odds snapshot", html.escape(str(mkt["snapshot_utc"].max())) if mkt is not None and len(mkt) else "none yet"))
+    rows.append(("Last odds snapshot", html.escape(et.to_et(mkt["snapshot_utc"].max())) if mkt is not None and len(mkt) else "none yet"))
     q = Path(live) / "odds_quota.txt"
     rows.append(("Odds credits", html.escape(" ".join(q.read_text().split())[:120]) if q.exists() else "no low-credit warning on file"))
     return "<h2>Health</h2><table>" + "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rows) + "</table>"
@@ -506,7 +506,7 @@ def build(live: Path = LIVE, out: Path = ROOT / "site") -> Path:
                         guarded(section_season, data, live, out), guarded(section_market, live, out),
                         guarded(section_risk, out), guarded(section_rules), guarded(section_monthly, data),
                         guarded(sp.drift_block, live), guarded(sp.nav_block), guarded(section_health, data, live)])
-    built = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    built = et.now_et()
     page = (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>Hockey game model: live test (PROGRESS ONLY)</title><style>{CSS}</style></head><body>{body}"
             f"<p class='small'>Page built {built}.</p><script src='plotly.min.js'></script>{FOOTER}</body></html>")

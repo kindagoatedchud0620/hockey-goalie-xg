@@ -115,6 +115,16 @@
 - **Not verified:** the real goalie file does not exist yet, so the live table has not been run on real numbers. The first nightly after the push writes it. The page's numbers are checked only against made-up rows.
 - **Flag for Manager:** the name lookup adds up to two NHL calls per Toronto goalie on each nightly page build. If the API is down, the page falls back to ids and the build still finishes.
 
+## DONE (T-I1): Eastern time on pages and the feed (D89)
+- New `src/eastern.py`: `to_et(utc)` gives `2026-12-08 07:00 PM ET` for pages; `to_et(utc, offset=True)` gives `2026-12-08T19:00:00-05:00` for the feed (RFC 3339, so the offset is explicit). Missing or odd values come back as text, so a page never breaks. `now_et()` for "page built".
+- Shown in ET: dashboard "Start (ET)" column, "Last prediction written", "Last odds snapshot", "Page built"; game page start and "made"; Atom feed `<updated>`.
+- Stays UTC (D89): stored files, cron, the JSON API (`predictions.json`, `shadows.json`, `market.json` keep the `Z` times). Tested.
+- Tests: `tests/test_eastern.py` (6): winter -5, summer -4 (DST), feed offset, bad values as text, now in ET, feed and JSON API on real files.
+- Also fixed my own W2-I3 test: it assumed no `live/game_shots.csv` in the real folder; the nightly now writes it. The test now builds its own folder without the shot file.
+- Checked: scratch build of the dashboard has no UTC time text on the pages (only inside Plotly's JavaScript); the built Leafs page shows the two real Toronto goalies by name with "not ranked yet".
+- Full suite: 365 pass, 1 skip. Committed locally, not pushed.
+- Not mine, left alone: uncommitted `src/market_fetch.py` and `tests/test_data_market_fetch.py` (another engineer's work), untracked `live/arenas.csv` (A's W3-A1).
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 

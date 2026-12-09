@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import live_grade as lg  # noqa: E402
 import market_study as ms  # noqa: E402
 import shadow_grade as sg  # noqa: E402
+import eastern as et  # noqa: E402
 import goalie_live as gl  # noqa: E402
 import why_pick as wp  # noqa: E402
 from market_fetch import TEAM_IDS  # noqa: E402
@@ -184,8 +185,8 @@ def game_page(row, res, mkt, sh, hist, pred, css, footer, out: Path):
               if mk is not None and len(mk) else "<p>Market: no snapshot for this game yet.</p>")
     home, away = int(row["home_id"]), int(row["away_id"])
     body = (f"<p>{html.escape(team_name(away))} at <a href='../teams/{SLUG.get(home, '')}.html'>{html.escape(team_name(home))}</a>. "
-            f"Start {html.escape(str(row['start_utc']))}. Date {html.escape(str(row['game_date']))}.</p>"
-            f"<p>Model home-win chance <b>{float(row['p_home']):.1%}</b>, made {html.escape(str(row['made_at_utc']))}, "
+            f"Start {html.escape(et.to_et(row['start_utc']))}. Date {html.escape(str(row['game_date']))}.</p>"
+            f"<p>Model home-win chance <b>{float(row['p_home']):.1%}</b>, made {html.escape(et.to_et(row['made_at_utc']))}, "
             f"model {html.escape(str(row['model_version']))}. Result: {_result(res, gid)}.</p>"
             f"{why}{shadows}<h2>Market</h2>{market}")
     title = f"{team_name(away)} at {team_name(home)} ({row['game_date']})"
