@@ -520,3 +520,8 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Goalie names are not in `live/`; the Leafs page needs a name source (NHL player endpoint, to be checked on a real response by the Intern in W2-I4).
 - Risk on record: `live_update.py` runs before the predictor, so a crash there would cost a day of predictions. Mitigated by the retries, the skip-and-retry of failed games, and A's full real-data backfill run on a copy.
 - Pushed 2b6eedf (user OK). First GitHub test check (run 48228217791): 328 pass, 16 skip (data-only tests skip on GitHub, as expected).
+
+**D86 — 2026-12-09 — W2-I4 accepted. Wave 2 complete.**
+- Manager checks: full suite 346 pass, 7 skip. **Real-data run (D72 lesson):** `live_update.run` on a scratch copy of `live/` with the real NHL API: 9 new games, 988 shot rows, 1,040 goalie rows, 0 failed downloads. Site built from that copy with no failed section. Leafs page: two Toronto goalies (427 and 468 shots), shrunk goals saved above expected near 0 with 95% ranges of about ±4, both "not ranked yet" (D26's 500-shot floor). Drift panel: all three numbers within range, no watch.
+- Accepted shortcut: the goalie variance uses each goalie's average xG per shot (the file keeps no per-shot probabilities); it slightly overstates the variance, so the ranges are a little wide, never too narrow. Names come from the NHL player endpoint through `nhl_api` (2 tries, falls back to the id).
+- Cosmetic, noted: the table shows both "goals saved above expected" and "above the average goalie". They differ because the average goalie this season allows more goals than xG expects. Both are labelled.
