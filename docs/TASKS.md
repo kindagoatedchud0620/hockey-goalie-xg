@@ -166,3 +166,16 @@ Tick when done and reviewed. Statuses live in docs/status/.
 
 ## SMALL
 - [ ] T-I1 Intern: show all page and feed times in ET (D89).
+
+## WAVE 3 (D90)
+- [ ] W3-A1 Engineer A: arena table (32 arenas: lat, lon, time zone, elevation; source cited); referee check (crew published before puck drop? where?); shift-data check (NHL shift charts: free, terms, fields, seasons).
+- [ ] W3-A2 Engineer A: morning totals odds into `live/market_totals.csv` (D90 columns, derived only), guardrail header; one extra market in the morning call only.
+- [ ] W3-A3 Engineer A: `live/game_goals.csv` from `live_update` (goal times and scores) with backfill; play-by-play tables for the in-game work (score state by time, empty-net periods) from `data/`.
+- [ ] W3-B1 Engineer B: post the exact feature spec (D90 procedure). WAIT for the Manager's freeze before running anything.
+- [ ] W3-B2 Engineer B: run the feature test once; build v7cand if any feature is kept.
+- [ ] W3-B3 Engineer B: Poisson engine (ML, puck line, totals), OT/shootout model, props models (calibration only).
+- [ ] W3-B4 Engineer B: in-game win curves, post-game chart data, goalie-pull optimizer.
+- [ ] W3-B5 Engineer B: player value (only if A's shift check is a yes).
+- [ ] W3-I1 Intern: guardrails for the new live files; v7cand shadow step (continue-on-error) once it exists.
+- [ ] W3-I2 Intern: pages: totals and Poisson engine, in-game charts on game pages, pull optimizer, player value, feature-test results.
+- [ ] W3-M1 Manager: freeze the feature spec; review each; push with the user's OK.
