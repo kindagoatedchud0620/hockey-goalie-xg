@@ -26,7 +26,8 @@ Read D90 first. V5, the shadows and their files stay frozen. Odds are never mode
 - **W3-A3: GO.** `live/game_goals.csv` (game_id, period, seconds_elapsed, team_id, home_score, away_score, empty_net, strength) from the shots `live_update` already parses, with the W2-A1 backfill; plus in-game tables from `data/` (score state by time, periods with the net empty) for B.
 
 ### To ENGINEER B
-- **W3-B1: GO.** Post the exact spec of features 1 to 8 (and 9 if A says referees are known before puck drop): formula, windows, shrinkage, the "likely starter" rule, and proof each uses only earlier events. **Run nothing** until the Manager freezes it.
+- **W3-B2: GO (spec FROZEN in D91).** Run the feature test ONCE exactly as `docs/w3-feature-spec.md`; first prove the base reproduces the V5 walk-forward numbers exactly (D91). Write every result to `docs/TRIES.md` (8 rows, kept or not) plus the B3 research rows. Build v7cand only if a feature is kept. Report before any live wiring.
+- (done) W3-B1: Post the exact spec of features 1 to 8 (and 9 if A says referees are known before puck drop): formula, windows, shrinkage, the "likely starter" rule, and proof each uses only earlier events. **Run nothing** until the Manager freezes it.
 - **W3-B3: GO.** Poisson engine (ML, puck line, totals) on the walk-forward seasons, OT/shootout model, props (calibration only). Information only; no promotion.
 - **W3-B4: GO after A posts W3-A3.** Win curves, post-game chart data, goalie-pull optimizer.
 - **W3-B2 / B5:** wait.
