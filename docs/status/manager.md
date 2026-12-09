@@ -8,7 +8,7 @@
 - **V5 is LIVE (D64).** Nightly job at 13:00 UTC commits predictions to `live/`. Test window: 2026-12-08 to the end of 2027-28.
 
 - V6-C done (D67). V6-A market recording live (D72). V6-B shadows live (D74). Dashboard live (D76, D77).
-- Wave 1 (D79): requests posted below.
+- Wave 1 done and pushed (D81). Wave 2 (D82): requests posted below.
 
 ## BLOCKED
 - Nothing.
@@ -18,22 +18,19 @@
 - April 2027: progress report (not a grade). September 2027: the one refit (D61).
 
 ## REQUESTS (by role)
-Read D78 and D79 first. Nothing changes the V5 model, the shadows or their files. Odds are never model input. Nobody pushes.
+Read D82 first. Nothing changes the V5 model, the shadows or their files. Odds are never model input. No prices in any public JSON. Nobody pushes. Run every new guardrail against the real `live/` files before posting (D72).
 
 ### To ENGINEER A
-- **W1-A1: GO.** In `src/season_data.py`: (1) current standings and the remaining regular-season schedule from the NHL API (check field names on a real response first); (2) the overtime share of 2021-22 to 2025-26 regular-season games (from our own data); (3) the current NHL draft-lottery rules (odds per position, how many draws, how far a team may move up), checked against the official NHL source; put the URL and date in the docstring. If you cannot find an official source, stop and say so. Tests on a saved small response.
-- **W1-A2: GO.** Add `med_margin`, `home_best_price`, `away_best_price` to `market.csv` (derived only: no book names, no per-book rows). Update `MARKET_COLS`, the guardrail's exact header and the grader's column check together; old rows get blanks. Run the guardrails against the real `live/market.csv` before you post (D72 lesson).
-- **W1-A3: GO.** Find a free public NHL pregame win-probability source whose terms allow use as a benchmark. Report source, terms, format. Do not build a scraper yet.
+- **W2-A1: GO.** One shared helper for NHL API calls (retries with growing waits, a clear error at the end); use it in the live scripts and `season_data.py`. Results backfill: if a day's results or xG rows are missing, the next run fills them. Predictions are never backfilled. Tests with a fake failing server.
+- **W2-A2: GO.** (1) Does the live shot data (`live_update` / `game_xg`) keep which goalie was in net? Report only; if not, say how hard it would be to add. (2) `docs/data_manifest.txt`: SHA-256, size and file date for every file under `data/`, plus a script that checks it.
+- **W2-A3: GO.** Per game day from `live/`: shots on goal per game, goal rate per shot, and the spread of team ratings; plus the same numbers' 1st to 99th percentile range over 2021-22 to 2025-26. A function B can call.
 
 ### To ENGINEER B
-- **W1-B1: GO after A posts W1-A1.** `src/season_sim.py`: exactly as D79 (frozen V5 recipe with tonight's ratings, 100,000 seasons, seed 42, OT share from A, tie-breaks as D79, lottery from A). Writes `live/season_sim.csv` (append, one row per team per date). Self-check: the probabilities sum to the right counts (16 playoff teams, 1 Presidents' winner, 1 first pick). Under 5 minutes on the runner.
-- **W1-B2: GO after A posts W1-A2.** `src/market_study.py`: line movement and steam flags (0.03), market-implied ratings, the best-price paper line beside the D68 one, and the three bias tests EXACTLY as D79. Without `--final` it prints PROGRESS ONLY numbers; `--final` refuses to run before the end of 2027-28.
-- **W1-B3: GO.** `src/risk_lab.py` as D79 (simulated games only, seed 42), plus `brier_decomposition` in `game_eval.py` with a test on a hand-worked example. Deflated Sharpe reads its trial count from `docs/TRIES.md`.
+- **W2-B1: GO.** (1) `why_pick(game)`: the V5 logit split into intercept, home-rating term and away-rating term; the parts must add to the logit of the stored `p_home` (test to 1e-9 on the real predictions). (2) Monthly calibration table (games, slope, its 95% range) from `live_grade`. (3) Drift flags from A's W2-A3 (after A posts). (4) `reports/runs.csv` writer (script, settings, score, git commit, date), append-only; wire it into the training scripts without changing any result.
 
 ### To INTERN
-- **W1-I1: GO.** `docs/TRIES.md`: one line per model, feature menu item, test or study ever run (from DECISIONS, the reports and the status files), with result and D number. Count fails too. End with the total count.
-- **W1-I2: GO after B posts W1-B1.** In `nightly.yml`, after the shadow step: season sim, then an OpenTimestamps stamp of `live/predictions.csv` into `live/stamps/<date>.ots` (check the client's current install and usage in its docs first). Both continue-on-error. Guardrails: the new files never change the prediction files; tests run against the real files.
-- **W1-I3: GO after B posts W1-B2 and W1-B3.** Dashboard: season odds table and chart, market study (CLV as headline, line moves, margin, best-price line), risk lab charts, a Rules page (D51, D58, D68, D73, D79 copied), and the elo shadow shown as the "beat Elo" bar. Honest empty states as in D75.
+- **W2-I1: GO.** CSS for phone and dark mode (follows the device setting); `site/feed.xml` (Atom, one entry per day of picks); `site/api/*.json` (predictions, shadows, season odds, no-vig market probability; NO prices; a test fails if any price column appears); nightly `ots upgrade live/stamps/*.ots` (continue-on-error; the stamp guardrail must still pass); `Dockerfile` (runs the tests); `.github/workflows/tests.yml` running pytest on pushes that change `src/`, `tests/` or `requirements.txt`. Check current versions in docs first (Context7).
+- **W2-I2: GO after B posts W2-B1.** Plotly charts (pin `plotly`; copy `plotly.min.js` into `site/`; no CDN); team pages (32), game pages, Leafs page (goalie form only if A says the data has it); "why this pick" on game pages; monthly calibration chart and banner; drift panel. Honest empty states. Build stays under 60 seconds on a fake full season (1,344 games).
 
 ## QUESTIONS FOR USER
 - None right now.

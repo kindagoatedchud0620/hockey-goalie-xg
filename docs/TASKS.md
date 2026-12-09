@@ -151,3 +151,12 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] W1-I2 Intern: nightly steps (season sim, OpenTimestamps stamp), both continue-on-error; tests and guardrails for the new files.
 - [x] W1-I3 Intern: dashboard sections: season odds, market study, risk lab, Rules page, "beat Elo" bar.
 - [ ] W1-M1 Manager: review each, push with the user's OK.
+
+## WAVE 2 (D82)
+- [ ] W2-A1 Engineer A: NHL API retries with waits (one shared helper) and results backfill for missed days.
+- [ ] W2-A2 Engineer A: check whether the live shot data keeps the goalie in net; report. `data/` checksum list (`data/MANIFEST.sha256` -> kept in git as `docs/data_manifest.txt`).
+- [ ] W2-A3 Engineer A: drift inputs per game day from `live/` (shots per game, goal rate, rating spread) and their 2021-22 to 2025-26 ranges.
+- [ ] W2-B1 Engineer B: `why_pick()` (exact logit split), monthly calibration table, drift flags; `reports/runs.csv` writer used by the training scripts.
+- [ ] W2-I1 Intern: CSS (phone, dark mode), Atom feed, JSON API (no prices), nightly `ots upgrade`, Dockerfile, test check on code pushes.
+- [ ] W2-I2 Intern: Plotly charts; team, game and Leafs pages; calibration banner; drift panel; guardrails and tests.
+- [ ] W2-M1 Manager: review each, push with the user's OK.
