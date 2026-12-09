@@ -1,6 +1,6 @@
 # How to pre-register a sports model, and why mine failed its first test
 
-*By {{AUTHOR}}. Part 3 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: reports/report.md -->
+*By Kyle Lai. Part 3 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: reports/report.md -->
 
 Sports models are easy to flatter. Try twenty ideas on last season's games, keep the one that looks best, and report that number. The result is real in the sense that it happened, and useless in the sense that it will not repeat. Pre-registration is the cure: **write down what you will test and what counts as passing before you see the result, then run it once.**
 

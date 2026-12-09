@@ -1,6 +1,6 @@
 # How to build an expected-goals model that tells the truth about its own accuracy
 
-*By {{AUTHOR}}. Part 2 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: reports/report.md -->
+*By Kyle Lai. Part 2 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: reports/report.md -->
 
 An expected-goals (xG) model says things like "this shot goes in 8% of the time." Most write-ups ask whether the model ranks shots well. I care about a different question: **when it says 8%, do about 8% of those shots go in?** That property is called calibration. Without it, every number built on top of the model, like a goalie's "goals saved above expected," is quietly wrong. <!-- src: reports/report.md -->
 

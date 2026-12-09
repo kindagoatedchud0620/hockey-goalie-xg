@@ -589,3 +589,7 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Manager's edit to `docs/case_study.md` (mine): one bullet for the live quant layer (market benchmark, fake money only, graded after 2027-28), and a shorter link label to stay under the one-page limit (600 words). Audit passes.
 - Not checked by the Manager: every sentence of posts 2 to 4, the paper and the talk (read by the audit and scans only); the notebook's run on the real API (its test may skip without network); the PDFs by eye.
 - Publishing stays with the user (D97): blog, Kaggle, arXiv (needs an endorser), PyPI.
+
+**D99 — 2026-12-09 — Byline: Kyle Lai.**
+- The user gave the name. Manager's tiny fix: `{{AUTHOR}}` replaced by "Kyle Lai" in posts 1 to 4, `paper/paper.md` and `talk/talk.md`; `tests/test_w4_b1.py` now checks the name; `paper.pdf` and `talk.pdf` rebuilt with the same commands as W4-B1 and W4-I2. Full suite 470 pass.
+- Old entries and status files keep the placeholder wording as history. `paper/build_pdf.py --author` still works but is no longer needed.

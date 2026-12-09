@@ -11,7 +11,7 @@ title: Is Leafs goaltending bad, or just unlucky?
 
 An honest expected-goals model, five NHL seasons of shots
 
-{{AUTHOR}}
+Kyle Lai
 
 <!-- src: docs/case_study.md -->
 

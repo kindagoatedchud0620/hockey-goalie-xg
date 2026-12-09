@@ -1,6 +1,6 @@
 # Calibration before cleverness: an honest expected-goals model, a goalie evaluator, and a pre-registered forward test of NHL win probabilities
 
-**{{AUTHOR}}** · Draft, December 2026 · Code and data pipeline: github.com/kindagoatedchud0620/hockey-goalie-xg <!-- src: docs/DECISIONS.md -->
+**Kyle Lai** · Draft, December 2026 · Code and data pipeline: github.com/kindagoatedchud0620/hockey-goalie-xg <!-- src: docs/DECISIONS.md -->
 
 ## Abstract
 

@@ -1,6 +1,6 @@
 # Eight features, zero winners: what a strict test taught me about hockey
 
-*By {{AUTHOR}}. Part 4 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: reports/report.md -->
+*By Kyle Lai. Part 4 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: reports/report.md -->
 
 Every hockey fan has a theory about what the numbers miss. Tired teams lose on the second night of a back-to-back. Long flights hurt. Some arenas are loud. Goalies get hot. I took eight of these ideas, wrote down exactly how to test each one before running anything, and ran the test once.
 

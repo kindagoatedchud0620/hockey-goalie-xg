@@ -12,7 +12,7 @@ POSTS = ["posts/02-honest-xg.md", "posts/03-preregistration.md", "posts/04-eight
 def test_post_length_placeholder_and_figure(p):
     t = (ROOT / p).read_text()
     assert 800 <= len(t.split()) <= 1200
-    assert "{{AUTHOR}}" in t
+    assert "Kyle Lai" in t
     figs = re.findall(r"!\[[^\]]*\]\(([^)]+)\)", t)
     assert len(figs) == 1 and (ROOT / "posts" / figs[0]).resolve().exists()
 
@@ -28,7 +28,7 @@ def test_paper_sections_and_figures():
     t = (ROOT / "paper/paper.md").read_text()
     for h in ("Abstract", "Data", "The shot model", "The goalie evaluator", "game-level model", "live forward test", "feature test", "Limits"):
         assert h.lower() in t.lower()
-    assert "{{AUTHOR}}" in t
+    assert "Kyle Lai" in t
     for f in re.findall(r"!\[[^\]]*\]\(([^)]+)\)", t):
         assert (ROOT / "paper" / f).resolve().exists(), f
     assert (ROOT / "paper/paper.pdf").exists()

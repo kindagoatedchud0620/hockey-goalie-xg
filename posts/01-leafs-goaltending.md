@@ -1,6 +1,6 @@
 # It's not the goalies: what 389,000 shots say about the Leafs <!-- src: reports/report.md -->
 
-*By {{AUTHOR}}. Part 1 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: docs/DECISIONS.md -->
+*By Kyle Lai. Part 1 of 4. Code and data pipeline: [github.com/kindagoatedchud0620/hockey-goalie-xg](https://github.com/kindagoatedchud0620/hockey-goalie-xg).* <!-- src: docs/DECISIONS.md -->
 
 Every time the Leafs lose a big game, the same name comes up: the goalie. Too many soft goals, not enough big saves. It feels true. But "it feels true" isn't evidence, so I checked.
 
