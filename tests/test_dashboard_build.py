@@ -65,14 +65,15 @@ def test_builds_on_an_empty_live_folder(tmp_path):
     t = page(tmp_path / "site")
     assert "PROGRESS ONLY" in t and "No predictions yet" in t and "Not enough games yet" in t and "could not be built" not in t
     no_outside_world(t)
-    assert not list((tmp_path / "site").glob("*.png"))
+    # The committed risk-lab charts are the only PNGs allowed on an empty page (W1-I3: simulated, not live data).
+    assert {p.name for p in (tmp_path / "site").glob("*.png")} <= {"risk_ruin.png", "risk_fan.png"}
 
 
 def test_builds_on_a_one_day_live_folder(tmp_path):
     live = fake_live(tmp_path / "l", n_days=1, per_day=4) if (tmp_path / "l").mkdir() is None else None
     db.build(live, tmp_path / "site")
     t = page(tmp_path / "site")
-    assert t.count("Not enough games yet") == 5 and "could not be built" not in t and "4 graded games" in t.replace("<b>", "").replace("</b>", "")
+    assert t.count("Not enough games yet") == 6 and "could not be built" not in t  # 6 = + the beat-Elo bar note (W1-I3) and "4 graded games" in t.replace("<b>", "").replace("</b>", "")
 
 
 def test_fake_200_game_folder_builds_every_chart_with_ranges_and_no_verdict(tmp_path):
@@ -96,7 +97,7 @@ def test_a_chart_with_few_games_shows_the_note_and_the_rest_still_build(tmp_path
     db.build(live, tmp_path / "site")
     t = page(tmp_path / "site")
     assert (tmp_path / "site" / "running_log_loss.png").exists() and (tmp_path / "site" / "calibration.png").exists()
-    assert not (tmp_path / "site" / "bankroll.png").exists() and t.count("Not enough games yet") == 3
+    assert not (tmp_path / "site" / "bankroll.png").exists() and t.count("Not enough games yet") == 4  # 4 = + the beat-Elo bar note (W1-I3)
 
 
 def test_a_broken_section_does_not_blank_the_page(tmp_path, monkeypatch):

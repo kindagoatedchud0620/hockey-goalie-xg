@@ -9,6 +9,7 @@ A section that fails shows an error panel; it never blocks the others. The model
 """
 import argparse
 import html
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game_eval as ev
 import live_grade as lg
 import market_grade as mg
+import market_study as ms
 import shadow_grade as sg
 from market_fetch import TEAM_IDS
 
@@ -322,6 +324,148 @@ def section_health(data, live):
     return "<h2>Health</h2><table>" + "".join(f"<tr><td>{a}</td><td>{b}</td></tr>" for a, b in rows) + "</table>"
 
 
+def _challenger_frames(data):
+    """Each shadow joined to the main model and the result (games with all three). None when there are no shadow rows yet."""
+    main_p, sh, res = data["pred"], data["sh"], data["res"]
+    if sh is None or sh.empty or main_p is None or res is None:
+        return None
+    frames = {m: sg.joined(main_p[["game_id", "p_home"]].rename(columns={"p_home": "p_main"}), sh, res, m) for m in sg.CHALLENGERS}
+    return {m: f.assign(y=f["home_win"].astype(int)) for m, f in frames.items()}
+
+
+def section_beat_elo(data, out):
+    h = "<h2>5b. Does the main model beat Elo?</h2>"
+    frames = _challenger_frames(data)
+    n = 0 if frames is None else len(frames["elo"])
+    if n < MIN_GAMES:
+        return h + note(f"{n} games have a main prediction, an Elo prediction and a result.", f"This bar needs {MIN_GAMES}.")
+    f = frames["elo"]
+    gap, lo, hi = sg.paired_range(f["y"].to_numpy(), f["p_main"].to_numpy(), f["p_home"].to_numpy())
+    beat, b_lo, b_hi = -gap, -hi, -lo          # Elo minus main: above 0 = main model better
+    fig, ax = plt.subplots(figsize=(7, 2.4))
+    ax.barh(["main vs Elo"], [beat], xerr=[[beat - b_lo], [b_hi - beat]], color=BLUE, capsize=5)
+    ax.axvline(0, color="k", lw=.8)
+    ax.set_xlabel("Elo log loss minus main log loss (above 0 = main model better)"); ax.grid(alpha=.3)
+    img = save(fig, out, "beat_elo.png")
+    return (h + f"<p>Main model minus Elo, log loss: <b>{beat:+.5f}</b> (98.33% range {b_lo:+.5f} to {b_hi:+.5f}) on {n} games. "
+            "A challenger is only promoted at the end of 2027-28 if its range is entirely on one side of 0 and its slope is in 0.8 to 1.2.</p>"
+            f'<img src="{img}" alt="Main model minus Elo log loss with 98.33% range">')
+
+
+def section_season(data, live, out):
+    h = "<h2>6. Season simulator (progress, not a forecast)</h2>"
+    s = read(live, "season_sim.csv")
+    if s is None or s.empty:
+        return h + "<p>The season simulator has not written any rows yet. It runs in the nightly job once it is wired in.</p>"
+    day = s["date"].max()
+    t = s[s["date"] == day].sort_values("playoff", ascending=False)
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.bar(t["team"].astype(str), t["playoff"] * 100, color=BLUE, label="chance of making the playoffs")
+    ax.set_ylabel("% of simulated seasons"); ax.tick_params(axis="x", labelsize=7, rotation=90); ax.legend(fontsize=8); ax.grid(alpha=.3)
+    img = save(fig, out, "season_playoffs.png")
+    rows = "".join(f"<tr><td>{html.escape(str(r.team))}</td><td>{r.playoff:.1%}</td><td>{r.presidents:.1%}</td><td>{r.lottery_win_pick1:.1%}</td></tr>"
+                   for r in t.itertuples())
+    return (h + f"<p>As of {html.escape(str(day))}: 100,000 simulated seasons (seed 42) from the frozen model and today's ratings. "
+            "Ratings are not updated inside a simulated season, so the ranges are a little too narrow. Information only.</p>"
+            "<table><tr><th>Team</th><th>Playoffs</th><th>Presidents' Trophy</th><th>First pick</th></tr>" + rows + "</table>"
+            f'<img src="{img}" alt="Chance of making the playoffs by team">')
+
+
+def section_market(live, out):
+    h = "<h2>7. Market study (benchmark only)</h2>"
+    if not (Path(live) / "market.csv").exists() or not (Path(live) / "predictions.csv").exists():
+        return h + "<p>No market or prediction rows yet. The study starts once the odds recording has written its first rows.</p>"
+    s = ms.study(live)
+    parts = []
+    c = s["clv"]
+    if c:
+        parts.append(f"<p><b>Closing line value (headline):</b> from the morning price to the close, the market moved toward the model in "
+                     f"{c['toward']:.1%} of games, away in {c['away']:.1%}, unchanged in {c['unchanged']:.1%}. "
+                     f"Mean move toward the model: {c['mean_move_points']:+.2f} points.</p>")
+    else:
+        parts.append(note("Closing line value needs two graded games with prices.", ""))
+    mv = s["moves"]
+    if mv.get("games"):
+        parts.append(f"<p><b>Line moves:</b> {mv['games']} games have two or more snapshots. Mean absolute move {mv['mean_abs']:.3f}, "
+                     f"90th percentile {mv['p90_abs']:.3f}; {mv['share_ge_steam']:.1%} of games moved at least 0.03.</p>")
+    else:
+        parts.append("<p><b>Line moves:</b> no game has two snapshots yet.</p>")
+    st = s["steam"]
+    txt = (f"{st['steam_moves']} moves of at least 0.03 between two snapshots in a row, in {st['games_with_steam']} games "
+           f"(out of {st['pairs']} snapshot pairs).")
+    if "toward_model_share" in st:
+        txt += f" Toward the model in {st['toward_model_share']:.1%} of {st['with_model']} moves."
+    parts.append(f"<p><b>Steam:</b> {txt}</p>")
+    mg_ = s["margin"]
+    if mg_.get("rows"):
+        parts.append(f"<p><b>Bookmaker margin:</b> median {mg_['median']:.2%} (middle half {mg_['p25']:.2%} to {mg_['p75']:.2%}).</p>")
+    else:
+        parts.append("<p><b>Bookmaker margin:</b> not recorded yet.</p>")
+    r = s["ratings"]
+    if r.get("enough"):
+        corr = f" Rank correlation with the model: {r['rank_corr_with_model']:.2f}." if "rank_corr_with_model" in r else ""
+        parts.append(f"<p><b>Market-implied ratings:</b> fitted on {r['games']} games; home advantage {r['home_advantage_prob']:.1%}.{corr}</p>")
+    else:
+        parts.append(f"<p><b>Market-implied ratings:</b> need {ms.MIN_BT_GAMES} games; {r['games']} so far.</p>")
+    bp = s["best_price"]
+    if bp.get("median"):
+        parts.append(f"<p><b>Best-price line</b> (same {bp['games']} games, fake money): median price profit "
+                     f"{bp['median']['profit']:+.2f} on {bp['median']['bets']} bets; best price profit {bp['best']['profit']:+.2f} on {bp['best']['bets']} bets.</p>")
+    else:
+        parts.append(f"<p><b>Best-price line:</b> needs two games with best prices; {bp.get('games', 0)} so far.</p>")
+    names = {"longshot": ("50 Longshot bias: slope (1 = no bias)", "{:.3f}"),
+             "home_underdog": ("51 Home underdog: mean (win minus price)", "{:+.4f}"),
+             "leafs_tax": ("52 Leafs tax: mean (win minus price), Toronto's side", "{:+.4f}")}
+    rows = []
+    for k, (label, f) in names.items():
+        b = s["bias"][k]
+        if not b["enough"]:
+            rows.append(f"<tr><td>{label}</td><td>{b['n']} games: not enough yet</td></tr>")
+        else:
+            rows.append(f"<tr><td>{label}</td><td>{f.format(b['estimate'])} (98.33% range {f.format(b['low'])} to {f.format(b['high'])}), {b['n']} games</td></tr>")
+    parts.append("<p><b>Bias tests (graded once, after 2027-28):</b> progress numbers only, no verdict here. Toronto's test has low power (about 150 games).</p>"
+                 "<table><tr><th>Test</th><th>Progress</th></tr>" + "".join(rows) + "</table>")
+    return h + "".join(parts)
+
+
+RISK_CHARTS = ("risk_ruin.png", "risk_fan.png")
+
+
+def section_risk(out):
+    h = "<h2>8. Risk lab (simulated games, not the model)</h2>"
+    src = ROOT / "reports"
+    have = [n for n in RISK_CHARTS if (src / n).exists()]
+    if not have:
+        return h + note("The risk lab charts are not in reports/ yet.", "They are made by python src/risk_lab.py.")
+    for n in have:
+        shutil.copy(src / n, out / n)
+    imgs = "".join(f'<img src="{n}" alt="Risk lab chart">' for n in have)
+    return (h + "<p>SIMULATED games only. These charts show how fast each sizing rule loses when the market is better than the model, "
+            "using a flat 1% stake, quarter Kelly, capped Kelly and full Kelly. They are not a plan to win. "
+            f"They come from the committed run in reports/ and do not change with live results. "
+            f'<a href="{REPO}/blob/main/reports/risk_lab.md">Full table</a>.</p>' + imgs)
+
+
+RULES = [
+    ("D51: pass line (game model)", "On the graded games, the model must (1) have lower log loss than always predicting the home-win rate, with the 95% bootstrap range "
+     "(2,000 resamples, seed 42) of the gap entirely above 0, and (2) have a calibration slope between 0.8 and 1.2 inclusive."),
+    ("D58: the live test", "Every regular-season game from 2026-12-08 to the end of 2027-28, graded once, pooled. A game counts only if its prediction is in git before its start. "
+     "One automatic refit in September 2027 with the same frozen recipe. The April 2027 report is progress, not a grade."),
+    ("D68: market benchmark and paper trading", "Betting odds are never model input. They are a benchmark only. Paper trading is fake money: one bet per game at most, "
+     "at the morning median price, only when the model's expected return is above 3%, quarter Kelly capped at 2% of the bankroll, starting at 100 units. No raw odds are stored."),
+    ("D73: shadow models", "Three frozen challengers: recal, more and elo. A challenger is promoted only at the end of 2027-28, and only if its log loss is lower "
+     "with the 98.33% range entirely above 0 and its slope is in 0.8 to 1.2. Nothing is swapped before Version 7."),
+    ("D79: the Wave 1 studies", "The season simulator (100,000 seasons, seed 42), the market bias tests and the risk lab are shown as progress. The bias tests are graded once, "
+     "at the end of 2027-28, with 98.33% ranges (three tests). The risk lab uses simulated games only."),
+]
+
+
+def section_rules():
+    items = "".join(f"<li><b>{html.escape(t)}.</b> {html.escape(d)}</li>" for t, d in RULES)
+    return (f"<h2>10. Rules</h2><p>The rules this page follows, copied from the decision log (docs/DECISIONS.md). They were written before any of these numbers were seen.</p>"
+            f"<ul>{items}</ul>")
+
+
 FOOTER = (f'<hr><p class="small">Odds data: The Odds API. Fake money only. No real bets. Betting odds are never model input: they are only a benchmark. '
           f'<a href="{REPO}">Code and data</a> | <a href="{REPORT}">Report</a></p>')
 CSS = ("body{font-family:system-ui,sans-serif;max-width:900px;margin:2em auto;padding:0 1em;line-height:1.5;color:#222}"
@@ -360,7 +504,9 @@ def build(live: Path = LIVE, out: Path = ROOT / "site") -> Path:
         n = len(data["g"])
         body = "".join([guarded(section_header, data, n), guarded(section_today, data), guarded(section_main, data, out),
                         guarded(section_calibration, data, out), guarded(section_paper, data, out), guarded(section_clv, data, out),
-                        guarded(section_shadows, data, out), guarded(section_health, data, live)])
+                        guarded(section_shadows, data, out), guarded(section_beat_elo, data, out),
+                        guarded(section_season, data, live, out), guarded(section_market, live, out),
+                        guarded(section_risk, out), guarded(section_rules), guarded(section_health, data, live)])
     built = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     page = (f"<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
             f"<title>Hockey game model: live test (PROGRESS ONLY)</title><style>{CSS}</style></head><body>{body}"

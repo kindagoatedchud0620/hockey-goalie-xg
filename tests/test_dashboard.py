@@ -92,3 +92,30 @@ def test_page_builds_from_fake_200_games(tmp_path):
     dashboard.build(live=live, out=out)
     text = _check_page(out)
     assert "200 graded games" in text, "fake 200-game page does not show 200 graded games"
+
+
+def test_new_sections_present_and_season_shows_latest_day(tmp_path):
+    live = tmp_path / "live"
+    shutil.copytree(REAL_LIVE, live)
+    # Two days of simulated seasons: the page must show the latest day only.
+    rows = []
+    for day, chance in (("2026-12-07", 0.10), ("2026-12-08", 0.90)):
+        for team in ("CAR", "TOR"):
+            rows.append({"date": day, "team": team, "playoff": chance, "presidents": 0.1, "division": 0.25, "lottery_win_pick1": 0.03})
+    pd.DataFrame(rows).to_csv(live / "season_sim.csv", index=False)
+    out = tmp_path / "site"
+    dashboard.build(live=live, out=out)
+    text = _check_page(out)
+    for heading in ("Season simulator", "Market study", "Risk lab", "Rules"):
+        assert heading in text, f"section missing: {heading}"
+    assert "2026-12-08" in text and "2026-12-07" not in text.split("Season simulator")[1].split("Market study")[0]
+
+
+def test_season_section_empty_state_is_plain(tmp_path):
+    live = tmp_path / "live"
+    shutil.copytree(REAL_LIVE, live)
+    (live / "season_sim.csv").unlink(missing_ok=True)
+    out = tmp_path / "site"
+    dashboard.build(live=live, out=out)
+    text = _check_page(out)
+    assert "has not written any rows yet" in text

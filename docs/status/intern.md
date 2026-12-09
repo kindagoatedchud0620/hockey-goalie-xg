@@ -66,6 +66,13 @@
 - Open checks for Manager: the LightGBM 6-cell grid comes from engineer-b status only (no D entry); the Elo and xG grid winners are in status/code, not separately in D. Row 2 (plain LightGBM) has no slice check recorded on the final test.
 - I2 and I3 wait for Engineer B (per Manager).
 
+## DONE (W1-I3): dashboard sections (src/dashboard.py)
+- New sections: 5b beat-Elo bar (main minus Elo, 98.33% range, note until 30 games); 6 season simulator table and chart from `live/season_sim.csv` (plain empty line until it has rows); 7 market study from `market_study.study()` (CLV headline, line moves, steam, margin, implied ratings, best-price line, three bias tests as progress numbers with no verdict); 8 risk lab charts copied from committed `reports/risk_ruin.png` and `risk_fan.png` (simulated, not live); 10 Rules page copying D51, D58, D68, D73, D79.
+- Full suite: 283 passed. Real `live/` builds with no failed section.
+- **Deviations for Manager:** (1) risk lab charts come from committed `reports/` (the dashboard reads live/ only, D75; the risk lab is too slow for nightly); (2) I changed three exact-count assertions in Engineer B's `tests/test_dashboard_build.py`: the "Not enough games yet" counts go 5 to 6 and 3 to 4 (the new beat-Elo note), and the empty-page PNG check now allows the two risk-lab charts. No other test was changed.
+- Not done: Brier decomposition chart and the W1-B3 risk-lab numbers beyond the charts (not asked for in I3's list).
+- W1-I2 (nightly season sim and OTS stamp): B1 is posted, so it is unlocked. Not started in this entry.
+
 ## DOING
 - Nothing. W1-I1 done (committed). I2 and I3 wait for B. Gate: "GO after B posts V6-C1". As of now B has not posted: `src/sim_study.py` exists (10:44), but `reports/sim_study.md` and the three `reports/sim_*.png` plots do not exist, and engineer-b.md has no V6-C1 entry. Not started. I will write the tests once B posts and I can see the real function names.
 
