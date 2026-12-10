@@ -593,3 +593,16 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 **D99 — 2026-12-09 — Byline: Kyle Lai.**
 - The user gave the name. Manager's tiny fix: `{{AUTHOR}}` replaced by "Kyle Lai" in posts 1 to 4, `paper/paper.md` and `talk/talk.md`; `tests/test_w4_b1.py` now checks the name; `paper.pdf` and `talk.pdf` rebuilt with the same commands as W4-B1 and W4-I2. Full suite 470 pass.
 - Old entries and status files keep the placeholder wording as history. `paper/build_pdf.py --author` still works but is no longer needed.
+
+**D100 — 2026-12-09 — Second 100 ideas: all approved, six waves.**
+- The user asked to build all 100 (accuracy and dashboard list, bold titles). Order picked: A, six waves.
+  - Wave 5, test bench: 39-46, 48 (grading), 50-56 (data guards), 97 (shadow plug-in kit), 98 (health page).
+  - Wave 6, challengers: 1-16 (inputs), 17-28 (model types). One frozen spec, Bonferroni over every candidate, survivors go live as shadows only.
+  - Wave 7, uncertainty: 29-38, 47 (market check for grading only; odds never input).
+  - Wave 8, model dashboard: 57-72. After Waves 5-7.
+  - Wave 9, hockey dashboard: 73-87. Runs beside Waves 6-7.
+  - Wave 10, polish and running: 88-96, 99, 100, and 49 if its source is settled.
+- V5 stays frozen to the end of 2027-28 (D58). No challenger replaces it before then.
+- Upgrades, not rebuilds: 57, 61, 66, 80, 81, 82.
+- Open rulings, asked one at a time before the wave that needs them: 1 (starter GSAx as an input, near the goalie-id rule), 20 (PyMC outside Version 3), 49 (starter source terms), 12 (use the last game's lineup), 28 (no pass data: rush flag only), 30 (conformal coverage is on average; word it so).
+- Each wave: Manager design, user OK, handoffs, review, push only with the user's OK.

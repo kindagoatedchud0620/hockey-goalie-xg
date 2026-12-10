@@ -189,3 +189,11 @@ Tick when done and reviewed. Statuses live in docs/status/.
 - [x] W4-A1 Engineer A: notebook (`notebooks/xg_walkthrough.ipynb`, downloads its own sample, runs top to bottom); package (`pyproject.toml`, `pip install .` works, tests).
 - [x] W4-I2 Intern: talk slides (`talk/talk.md` -> PDF).
 - [ ] W4-U1 User: give the byline name; do every upload.
+
+## WAVES 5-10 (D100), tickets written at each wave's design
+- [ ] Wave 5 test bench: 39-46, 48, 50-56, 97, 98
+- [ ] Wave 6 challengers: 1-28
+- [ ] Wave 7 uncertainty: 29-38, 47
+- [ ] Wave 8 model dashboard: 57-72
+- [ ] Wave 9 hockey dashboard: 73-87
+- [ ] Wave 10 polish and running: 88-96, 99, 100 (49 if settled)
