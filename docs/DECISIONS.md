@@ -606,3 +606,8 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - Upgrades, not rebuilds: 57, 61, 66, 80, 81, 82.
 - Open rulings, asked one at a time before the wave that needs them: 1 (starter GSAx as an input, near the goalie-id rule), 20 (PyMC outside Version 3), 49 (starter source terms), 12 (use the last game's lineup), 28 (no pass data: rush flag only), 30 (conformal coverage is on average; word it so).
 - Each wave: Manager design, user OK, handoffs, review, push only with the user's OK.
+
+**D101 — 2026-12-09 — Wrap up: Waves 5 to 10 cancelled.**
+- After the honest answer on beating the market (public data, a strong closing line, a 4-5% fee, Wave 3 kept no feature), the user chose to wrap up the project and cancel all new features. D100 is cancelled before any design or code; no tickets were written.
+- The 100-idea list stays in this file's history (D100) as possible future work only.
+- Still open for the user: the external uploads (D97) and whether the nightly live test keeps running.
