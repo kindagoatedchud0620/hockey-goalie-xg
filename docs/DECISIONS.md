@@ -611,3 +611,4 @@ Code pinned: the real run must use `src/` exactly as at commit 013d0ad. Any chan
 - After the honest answer on beating the market (public data, a strong closing line, a 4-5% fee, Wave 3 kept no feature), the user chose to wrap up the project and cancel all new features. D100 is cancelled before any design or code; no tickets were written.
 - The 100-idea list stays in this file's history (D100) as possible future work only.
 - Still open for the user: the external uploads (D97) and whether the nightly live test keeps running.
+- Nightly ruling: keep it running (user, option A). The V5 live test continues untouched to the end of 2027-28. Only failures get attention; hand runs stay emergency-only (D77). Checkpoints kept: April 2027 progress note, September 2027 refit (D61), final verdict after 2027-28.
